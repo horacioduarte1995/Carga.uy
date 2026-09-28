@@ -23,9 +23,13 @@ services:
       DB_DATABASE: ${DB_DATABASE}
     ports:
       - "8080:8080"
+    volumes:
+      #Se utiliza para guardar las colas en caso que le pase algo al componente central
+      - central_data:/opt/jboss/wildfly/standalone/data
     depends_on:
       postgres:
         condition: service_healthy
 
 volumes:
   postgres_data:
+  central_data:

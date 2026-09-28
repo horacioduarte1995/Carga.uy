@@ -22,6 +22,5 @@ public class Position {
     @Column(columnDefinition = "geography(Point,4326)")
     private Point location;
     private String tripId;
-    private Instant processedAt;
 
 }
