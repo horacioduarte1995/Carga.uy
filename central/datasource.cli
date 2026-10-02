@@ -1,5 +1,0 @@
-embed-server --server-config=standalone-full.xml --std-out=echo
-module add --name=org.postgresql --resources=/tmp/postgresql.jar --dependencies=java.se,jakarta.transaction.api
-/subsystem=datasources/jdbc-driver=postgresql:add(driver-name=postgresql,driver-module-name=org.postgresql,driver-class-name=org.postgresql.Driver)
-data-source add --name=CargaDS --jndi-name=java:jboss/datasources/CargaDS --driver-name=postgresql --connection-url=jdbc:postgresql://postgres:5432/${env.DB_DATABASE} --user-name=${env.DB_USER} --password=${env.DB_PASSWORD}
-stop-embedded-server

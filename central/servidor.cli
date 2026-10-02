@@ -1,0 +1,16 @@
+# Recursos del servidor. Van en la configuración de WildFly y no dentro del EAR, para que
+# existan aunque el central se esté redesplegando (R9: con la cola definida en el EAR, el
+# nodo no la encuentra durante un redeploy; medido el 27/9).
+embed-server --server-config=standalone-full.xml --std-out=echo
+
+# Base de datos
+module add --name=org.postgresql --resources=/tmp/postgresql.jar --dependencies=java.se,jakarta.transaction.api
+/subsystem=datasources/jdbc-driver=postgresql:add(driver-name=postgresql,driver-module-name=org.postgresql,driver-class-name=org.postgresql.Driver)
+data-source add --name=CargaDS --jndi-name=java:jboss/datasources/CargaDS --driver-name=postgresql --connection-url=jdbc:postgresql://postgres:5432/${env.DB_DATABASE} --user-name=${env.DB_USER} --password=${env.DB_PASSWORD}
+
+# Cola de posiciones. La entrada es solo interna (java:/) porque la única que la busca por
+# JNDI es el MDB. El nodo tracking no pasa por JNDI: se conecta directo a Artemis, así que no
+# hace falta publicarla en java:jboss/exported/ para clientes remotos (WildFly Admin Guide §7.15.4).
+/subsystem=messaging-activemq/server=default/jms-queue=eventPositionQueue:add(entries=["java:/jms/queue/eventPositionQueue"])
+
+stop-embedded-server
