@@ -1,0 +1,26 @@
+# Quarkus nativo: GraalVM (en su distribución Mandrel) compila la aplicación entera a un
+# ejecutable de Linux. No hay JVM en la imagen final.
+# Etapa 1: el builder de Mandrel que publica Quarkus. Trae Mandrel y no trae Maven: se usa el
+# mvnw del proyecto. Sin BuildKit no anda COPY --chmod; mvnw ya es ejecutable en el repo.
+# jdk-25 y no jdk-21, que es el que muestra la guía: con jdk-21 (Mandrel 23.1) Quarkus 3.40 corta
+# el build con "Quarkus currently supports 25.0.0" (medido el 4/10).
+FROM quay.io/quarkus/ubi9-quarkus-mandrel-builder-image:jdk-25 AS build
+COPY --chown=quarkus:quarkus mvnw /code/mvnw
+COPY --chown=quarkus:quarkus .mvn /code/.mvn
+COPY --chown=quarkus:quarkus pom.xml /code/
+USER quarkus
+WORKDIR /code
+RUN ./mvnw -q -B dependency:go-offline
+COPY --chown=quarkus:quarkus src /code/src
+# Sin pruebas, como el central: la del contrato lee ../contracts, que no está en este contexto
+# El heap de native-image se acota: sin límite toma una parte de la RAM de la máquina entera
+ARG NATIVE_XMX=3g
+RUN ./mvnw -q -B package -DskipTests -Dnative -Dquarkus.native.native-image-xmx=${NATIVE_XMX}
+
+# Etapa 2: la imagen mínima que recomienda Quarkus para ejecutables nativos
+FROM quay.io/quarkus/ubi9-quarkus-micro-image:2.0
+WORKDIR /work/
+COPY --from=build --chown=1001:root /code/target/*-runner /work/application
+EXPOSE 8080
+USER 1001
+ENTRYPOINT ["./application"]

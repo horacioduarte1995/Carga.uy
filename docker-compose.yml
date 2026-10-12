@@ -47,6 +47,22 @@ services:
         condition: service_healthy
       broker:
         condition: service_started
+  nodo-tracking:
+    build:
+      context: nodo-tracking
+      # Nativo, la misma imagen que va a Knative: lo que solo falla en nativo (por ejemplo, una
+      # clase que Jackson usa por reflexión sin registrar) aparece acá y no al desplegar. El build
+      # tarda unos 2,5 min y pide 3-4 GB de RAM; para programar el nodo se usa ./mvnw quarkus:dev
+      dockerfile: Dockerfile.native
+    environment:
+      NODO_TRACKING_USER: ${BROKER_USER}
+      NODO_TRACKING_PASSWORD: ${BROKER_PASSWORD}
+    ports:
+      - "8081:8080"
+    # No espera a que el broker esté sano: se conecta con el primer lote y, si el broker no
+    # está, responde 503 y el celular reintenta
+    depends_on:
+      - broker
 
 volumes:
   postgres_data:
