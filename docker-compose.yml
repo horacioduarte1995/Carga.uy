@@ -15,21 +15,40 @@ services:
       interval: 5s
       timeout: 10s
       retries: 3
+  broker:
+    build: broker
+    environment:
+      ARTEMIS_USER: ${BROKER_USER}
+      ARTEMIS_PASSWORD: ${BROKER_PASSWORD}
+    ports:
+      # Consola web del broker, para ver la cola en desarrollo. Solo en 127.0.0.1: es una
+      # interfaz de administración, y así no llega nadie desde la red
+      - "127.0.0.1:8161:8161"
+    volumes:
+      # Los mensajes en espera sobreviven a recrear el contenedor del broker (R10)
+      - broker_data:/var/lib/artemis-data
   central:
     build: central
     environment:
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
       DB_DATABASE: ${DB_DATABASE}
+      BROKER_USER: ${BROKER_USER}
+      BROKER_PASSWORD: ${BROKER_PASSWORD}
     ports:
       - "8080:8080"
     volumes:
-      #Se utiliza para guardar las colas en caso que le pase algo al componente central
+      # Las colas ya no están acá: los mensajes esperan en el broker (broker_data). Se conserva por
+      # el registro de transacciones de WildFly, que recupera un mensaje que se estaba guardando
+      # cuando se cayó el central, y por los timers de EJB
       - central_data:/opt/jboss/wildfly/standalone/data
     depends_on:
       postgres:
         condition: service_healthy
+      broker:
+        condition: service_started
 
 volumes:
   postgres_data:
   central_data:
+  broker_data:

@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://carga.uy/contracts/position-event.schema.json",
+  "title": "PositionEvent",
+  "description": "Mensaje que el nodo tracking publica en eventPositionQueue y que consume el central (CUC-06). Cada lado tiene su propia clase y una prueba que la valida contra este esquema.",
+  "type": "object",
+  "required": ["id", "licensePlate", "measuredAt", "coordinates", "receivedAt"],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "id": "3f2a9c1e-7b4d-4e8a-9f10-2c6d5e8b1a47",
+      "licensePlate": "SBA1234",
+      "measuredAt": "2026-10-01T14:00:00Z",
+      "coordinates": { "latitude": -34.9, "longitude": -56.16 },
+      "receivedAt": "2026-10-01T14:00:01.123Z"
+    }
+  ],
+  "properties": {
+    "id": {
+      "description": "Lo genera el celular al medir la posición; un reenvío trae el mismo id y el central lo descarta como duplicado.",
+      "type": "string",
+      "minLength": 1
+    },
+    "licensePlate": {
+      "description": "Matrícula del vehículo. El evento lleva el vehículo y no el viaje: el central lo asocia.",
+      "type": "string",
+      "minLength": 1
+    },
+    "measuredAt": {
+      "description": "Cuándo midió el celular la posición. Ordena la ruta y ubica el viaje.",
+      "type": "string",
+      "format": "date-time"
+    },
+    "coordinates": {
+      "type": "object",
+      "required": ["latitude", "longitude"],
+      "additionalProperties": false,
+      "properties": {
+        "latitude": { "type": "number", "minimum": -90, "maximum": 90 },
+        "longitude": { "type": "number", "minimum": -180, "maximum": 180 }
+      }
+    },
+    "receivedAt": {
+      "description": "Cuándo lo recibió el nodo. Lo pone el nodo, no el celular.",
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}
