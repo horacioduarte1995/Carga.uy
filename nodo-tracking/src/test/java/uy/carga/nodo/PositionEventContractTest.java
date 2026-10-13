@@ -41,7 +41,7 @@ class PositionEventContractTest {
 
     private static JsonSchema schema;
 
-    private static final PositionEvent POSITION = new PositionEvent("3f2a-1", "SBA1234",
+    private static final PositionEvent POSITION = new PositionEvent("3f2a9c1e-7b4d-4e8a-9f10-2c6d5e8b1a47", "SBA1234",
             Instant.parse("2026-10-01T14:00:00Z"), new Coordinates(-34.9, -56.16),
             Instant.parse("2026-10-01T14:00:01.123Z"));
 
@@ -73,6 +73,21 @@ class PositionEventContractTest {
     @Test
     void contractRequiresReceivedAt() throws IOException {
         assertFalse(validate(json, POSITION.withReceivedAt(null)).isEmpty());
+    }
+
+    // El esquema y la validación del nodo tienen que decir lo mismo
+    @Test
+    void contractRejectsIdsThatAreNotUuids() throws IOException {
+        PositionEvent notUuid = new PositionEvent("3f2a-1", POSITION.licensePlate(), POSITION.measuredAt(),
+                POSITION.coordinates(), POSITION.receivedAt());
+        assertFalse(validate(json, notUuid).isEmpty());
+    }
+
+    @Test
+    void contractRejectsLicensePlatesOver255() throws IOException {
+        PositionEvent longPlate = new PositionEvent(POSITION.id(), "x".repeat(256), POSITION.measuredAt(),
+                POSITION.coordinates(), POSITION.receivedAt());
+        assertFalse(validate(json, longPlate).isEmpty());
     }
 
     private static Set<ValidationMessage> validate(ObjectMapper json, PositionEvent position) throws IOException {

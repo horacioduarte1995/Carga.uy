@@ -1,8 +1,10 @@
 package uy.carga.nodo.http;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.ObjectReader;
 import io.quarkus.logging.Log;
 import io.quarkus.runtime.annotations.RegisterForReflection;
 import jakarta.ws.rs.Consumes;
@@ -30,7 +32,7 @@ import java.util.List;
  * un lote de una.
  *
  * 202: se publicaron las válidas; las rechazadas vuelven con su motivo.
- * 400: el cuerpo no es un array JSON.
+ * 400: el cuerpo no es un array JSON, o trae algo más después del array.
  * 413: el lote supera maxBatch.
  * 503: no se pudo confirmar la publicación; el celular reintenta el lote entero con los mismos
  *      ids. Casi siempre no se publicó nada, pero si el broker hizo el commit y se perdió su
@@ -55,13 +57,15 @@ public class PositionsResource {
     @RegisterForReflection
     record ErrorResponse(String error) { }
 
-    private final ObjectMapper json;
+    private final ObjectReader json;
     private final BatchValidator validator;
     private final CircuitBreakerPublisher publisher;
     private final NodoConfig config;
 
     public PositionsResource(ObjectMapper json, BatchValidator validator, CircuitBreakerPublisher publisher, NodoConfig config) {
-        this.json = json;
+        // Jackson por defecto lee el primer valor y descarta lo que sigue: "[...] basura" se
+        // publicaba con 202. Un lector propio acota el cambio a este endpoint.
+        this.json = json.reader().with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
         this.validator = validator;
         this.publisher = publisher;
         this.config = config;

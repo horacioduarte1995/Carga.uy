@@ -17,14 +17,15 @@
   ],
   "properties": {
     "id": {
-      "description": "Lo genera el celular al medir la posición; un reenvío trae el mismo id y el central lo descarta como duplicado.",
+      "description": "UUID que genera el celular al medir la posición; un reenvío trae el mismo id y el central lo descarta como duplicado. Admite mayúsculas y minúsculas (RFC 9562 §4).",
       "type": "string",
-      "minLength": 1
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
     },
     "licensePlate": {
-      "description": "Matrícula del vehículo. El evento lleva el vehículo y no el viaje: el central lo asocia.",
+      "description": "Matrícula del vehículo. El evento lleva el vehículo y no el viaje: el central lo asocia. Hasta 255, el largo de su columna.",
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "maxLength": 255
     },
     "measuredAt": {
       "description": "Cuándo midió el celular la posición. Ordena la ruta y ubica el viaje.",

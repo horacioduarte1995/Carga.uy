@@ -64,7 +64,7 @@ class PositionEventContractTest {
 
     @Test
     void centralClassMatchesTheContract() throws IOException {
-        PositionEvent event = new PositionEvent("3f2a-1", "SBA1234", Instant.parse("2026-10-01T14:00:00Z"),
+        PositionEvent event = new PositionEvent("3f2a9c1e-7b4d-4e8a-9f10-2c6d5e8b1a47", "SBA1234", Instant.parse("2026-10-01T14:00:00Z"),
                 new Coordinates(-34.9, -56.16), Instant.parse("2026-10-01T14:00:01.123Z"));
 
         JsonNode message = new ObjectMapper().readTree(jsonb.toJson(event));
