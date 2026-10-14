@@ -53,6 +53,9 @@ services:
       GUBUY_ISSUER: ${GUBUY_ISSUER:-https://auth-testing.iduruguay.gub.uy/oidc/v1}
       # Trazas a Jaeger (on/off); las métricas van siempre a Prometheus, y si no está no pasa nada
       TRACING: ${TRACING:-off}
+      # Métrica del tamaño de la cola. Vacías, el central usa 15 y 5 segundos
+      QUEUE_SIZE_POLL_INTERVAL_SECONDS: ${QUEUE_SIZE_POLL_INTERVAL_SECONDS:-}
+      QUEUE_SIZE_POLL_TIMEOUT_SECONDS: ${QUEUE_SIZE_POLL_TIMEOUT_SECONDS:-}
     ports:
       - "8080:8080"
     volumes:
