@@ -21,4 +21,9 @@ data-source add --name=CargaDS --jndi-name=java:jboss/datasources/CargaDS --driv
 # MDB no cambia: no sabe dónde está el broker
 /subsystem=messaging-activemq/external-jms-queue=eventPositionQueue:add(entries=["java:/jms/queue/eventPositionQueue"], enable-amq1-prefix=false)
 
+# Logs en JSON (T7, letra §4.4.7). Todo el log de consola y no solo el del MDB: así un error de
+# Hibernate al procesar un evento también sale en JSON, con el eventId que el MDB pone en el MDC
+/subsystem=logging/json-formatter=JSON:add(exception-output-type=formatted)
+/subsystem=logging/console-handler=CONSOLE:write-attribute(name=named-formatter, value=JSON)
+
 stop-embedded-server

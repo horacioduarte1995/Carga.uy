@@ -13,11 +13,14 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import org.eclipse.microprofile.faulttolerance.exceptions.CircuitBreakerOpenException;
+import org.jboss.logging.Logger;
+import org.jboss.logging.MDC;
 import org.jboss.resteasy.reactive.RestResponse;
 import uy.carga.nodo.NodoConfig;
 import uy.carga.nodo.batch.BatchResult;
 import uy.carga.nodo.batch.BatchValidator;
 import uy.carga.nodo.batch.Rejection;
+import uy.carga.nodo.domain.PositionEvent;
 import uy.carga.nodo.jms.CircuitBreakerPublisher;
 import uy.carga.nodo.jms.PublishException;
 
@@ -57,6 +60,13 @@ public class PositionsResource {
     @RegisterForReflection
     record ErrorResponse(String error) { }
 
+    // Una línea por posición publicada, para seguirla por su id hasta el central (letra §4.4.7).
+    // Tiene categoría propia para poder apagarla por configuración si el volumen de log pesa.
+    private static final Logger PUBLISHED = Logger.getLogger("uy.carga.nodo.published");
+
+    // Campos que el log en JSON muestra como datos y no dentro del texto (T7)
+    private static final String[] MDC_KEYS = {"eventId", "licensePlate", "reason", "batchSize", "cause"};
+
     private final ObjectReader json;
     private final BatchValidator validator;
     private final CircuitBreakerPublisher publisher;
@@ -93,20 +103,53 @@ public class PositionsResource {
                     new ErrorResponse("más de " + config.maxBatch() + " posiciones; mandarlas en lotes"));
         }
 
-        BatchResult result = validator.validate(batch, Instant.now());
-        for (Rejection rejection : result.rejected()) {
-            Log.infof("event=%s rejected reason=\"%s\"", rejection.id(), rejection.reason());
-        }
-        if (!result.accepted().isEmpty()) {
-            try {
-                publisher.publish(result.accepted());
-            } catch (PublishException | CircuitBreakerOpenException e) {
-                Log.warnf("batch_size=%d confirmed=false cause=\"%s\"", result.accepted().size(), causes(e));
-                return response(RestResponse.Status.SERVICE_UNAVAILABLE,
-                        new ErrorResponse("no se pudo confirmar la publicación; reintentar el lote con los mismos ids"));
+        try {
+            BatchResult result = validator.validate(batch, Instant.now());
+            for (Rejection rejection : result.rejected()) {
+                mdc("eventId", rejection.id());
+                mdc("reason", rejection.reason());
+                Log.info("posición rechazada");
             }
+            if (!result.accepted().isEmpty()) {
+                try {
+                    publisher.publish(result.accepted());
+                } catch (PublishException | CircuitBreakerOpenException e) {
+                    clearMdc();
+                    mdc("batchSize", result.accepted().size());
+                    mdc("cause", causes(e));
+                    Log.warn("no se pudo confirmar la publicación");
+                    return response(RestResponse.Status.SERVICE_UNAVAILABLE,
+                            new ErrorResponse("no se pudo confirmar la publicación; reintentar el lote con los mismos ids"));
+                }
+                if (PUBLISHED.isInfoEnabled()) {
+                    clearMdc();
+                    for (PositionEvent position : result.accepted()) {
+                        mdc("eventId", position.id());
+                        mdc("licensePlate", position.licensePlate());
+                        PUBLISHED.info("posición publicada");
+                    }
+                }
+            }
+            return response(RestResponse.Status.ACCEPTED, new BatchResponse(result.accepted().size(), result.rejected()));
+        } finally {
+            // El hilo vuelve al pool de workers: sin esto el próximo request arrancaría con estos campos
+            clearMdc();
         }
-        return response(RestResponse.Status.ACCEPTED, new BatchResponse(result.accepted().size(), result.rejected()));
+    }
+
+    // El id de una posición ilegible puede venir vacío; el MDC no se queda con un valor viejo
+    private static void mdc(String key, Object value) {
+        if (value == null) {
+            MDC.remove(key);
+        } else {
+            MDC.put(key, value);
+        }
+    }
+
+    private static void clearMdc() {
+        for (String key : MDC_KEYS) {
+            MDC.remove(key);
+        }
     }
 
     private static RestResponse<Object> response(RestResponse.Status status, Object body) {
