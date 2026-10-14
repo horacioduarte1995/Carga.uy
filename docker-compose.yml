@@ -51,6 +51,8 @@ services:
       GUBUY_CLIENT_SECRET: ${GUBUY_CLIENT_SECRET}
       GUBUY_REDIRECT_URI: ${GUBUY_REDIRECT_URI:-http://localhost:8080}
       GUBUY_ISSUER: ${GUBUY_ISSUER:-https://auth-testing.iduruguay.gub.uy/oidc/v1}
+      # Trazas a Jaeger (on/off); las métricas van siempre a Prometheus, y si no está no pasa nada
+      TRACING: ${TRACING:-off}
     ports:
       - "8080:8080"
     volumes:
@@ -58,6 +60,13 @@ services:
       # el registro de transacciones de WildFly, que recupera un mensaje que se estaba guardando
       # cuando se cayó el central, y por los timers de EJB
       - central_data:/opt/jboss/wildfly/standalone/data
+    # Desde adentro del contenedor: la interfaz de administración (9990) no se abre a la red
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:9990/health/ready"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
     depends_on:
       postgres:
         condition: service_healthy
@@ -74,12 +83,41 @@ services:
     environment:
       NODO_TRACKING_USER: ${BROKER_USER}
       NODO_TRACKING_PASSWORD: ${BROKER_PASSWORD}
+      # Trazas a Jaeger (on/off), con el perfil de Quarkus tracing-on o tracing-off
+      QUARKUS_PROFILE: prod,tracing-${TRACING:-off}
     ports:
       - "8081:8080"
     # No espera a que el broker esté sano: se conecta con el primer lote y, si el broker no
     # está, responde 503 y el celular reintenta
     depends_on:
       - broker
+
+  # Observabilidad (D3): solo con el perfil, para no gastar RAM cuando no se usa.
+  # docker compose --profile observabilidad up, o COMPOSE_PROFILES=observabilidad en el .env
+  jaeger:
+    image: cr.jaegertracing.io/jaegertracing/jaeger:2.21.0
+    profiles: [observabilidad]
+    logging: *logging
+    command: ["--config", "/etc/jaeger/jaeger.yaml"]
+    volumes:
+      - ./observabilidad/jaeger.yaml:/etc/jaeger/jaeger.yaml:ro
+    ports:
+      # Interfaz web de Jaeger
+      - "127.0.0.1:16686:16686"
+  prometheus:
+    image: prom/prometheus:v3.15.0
+    profiles: [observabilidad]
+    logging: *logging
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --web.enable-otlp-receiver
+      # Sin volumen: las métricas viven lo que vive el contenedor, y con tope de disco
+      - --storage.tsdb.retention.time=2d
+      - --storage.tsdb.retention.size=200MB
+    volumes:
+      - ./observabilidad/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "127.0.0.1:9090:9090"
 
 volumes:
   postgres_data:

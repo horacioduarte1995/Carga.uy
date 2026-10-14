@@ -1,6 +1,7 @@
 package uy.carga.nodo.jms;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.opentelemetry.api.OpenTelemetry;
 import jakarta.jms.Connection;
 import jakarta.jms.ConnectionFactory;
 import jakarta.jms.ExceptionListener;
@@ -112,7 +113,7 @@ class ArtemisPublisherTest {
             public String queue() { return "eventPositionQueue"; }
             public int maxBatch() { return 120; }
             public Duration futureTolerance() { return Duration.ofMinutes(5); }
-        });
+        }, OpenTelemetry.noop());
     }
 
     private static <T> T fake(Class<T> type, InvocationHandler handler) {

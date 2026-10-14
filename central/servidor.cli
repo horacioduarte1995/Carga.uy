@@ -26,4 +26,22 @@ data-source add --name=CargaDS --jndi-name=java:jboss/datasources/CargaDS --driv
 /subsystem=logging/json-formatter=JSON:add(exception-output-type=formatted)
 /subsystem=logging/console-handler=CONSOLE:write-attribute(name=named-formatter, value=JSON)
 
+# Métricas (D3, letra §4.4.8) con Micrometer. El central las manda a Prometheus por OTLP en lugar
+# de exponerlas en la interfaz de administración (9990), que así sigue cerrada (decisión del 14/10).
+# Si Prometheus no está levantado, no deja errores en el log (medido el 14/10). El subsistema
+# metrics viejo se saca: la guía desaconseja correr los dos juntos (Admin Guide §7.17)
+/subsystem=metrics:remove
+/extension=org.wildfly.extension.metrics:remove
+/extension=org.wildfly.extension.micrometer:add
+# Solo las de la JVM y las de la aplicación: las de cada subsistema suman series y memoria
+/subsystem=micrometer:add(exposed-subsystems=[])
+/subsystem=micrometer/registry=otlp:add(endpoint="${env.METRICS_ENDPOINT:http://prometheus:9090/api/v1/otlp/v1/metrics}", step=15)
+
+# Trazas (D3, letra §4.4.9) con OpenTelemetry, que exporta solo por OTLP (§7.27). TRACING (on/off)
+# decide si se muestrea: apagado no se manda nada, así no hay errores si Jaeger no está levantado
+/extension=org.wildfly.extension.opentelemetry:add
+/subsystem=opentelemetry:add(service-name=central, endpoint="${env.TRACING_ENDPOINT:http://jaeger:4317}", sampler-type="${env.TRACING:off}")
+# Las métricas van por Micrometer; que OpenTelemetry no junte otras (§7.27)
+/system-property=otel.metrics.exporter:add(value=none)
+
 stop-embedded-server
