@@ -1,5 +1,15 @@
+# Docker no rota los logs por defecto (max-size vale "-1 (unlimited)"). Con una línea de unos
+# 400 bytes por posición, a 30 posiciones/s serían cerca de 1 GB por día por servicio: así cada
+# uno guarda como máximo 3 archivos de 10 MB, y lo más viejo se borra.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   postgres:
+    logging: *logging
     image: postgis/postgis:18-3.6-alpine
     container_name: postgres
     environment:
@@ -16,6 +26,7 @@ services:
       timeout: 10s
       retries: 3
   broker:
+    logging: *logging
     build: broker
     environment:
       ARTEMIS_USER: ${BROKER_USER}
@@ -28,6 +39,7 @@ services:
       # Los mensajes en espera sobreviven a recrear el contenedor del broker (R10)
       - broker_data:/var/lib/artemis-data
   central:
+    logging: *logging
     build: central
     environment:
       DB_USER: ${DB_USER}
@@ -52,6 +64,7 @@ services:
       broker:
         condition: service_started
   nodo-tracking:
+    logging: *logging
     build:
       context: nodo-tracking
       # Nativo, la misma imagen que va a Knative: lo que solo falla en nativo (por ejemplo, una
