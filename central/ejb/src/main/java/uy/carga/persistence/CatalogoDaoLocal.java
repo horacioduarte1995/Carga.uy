@@ -28,4 +28,6 @@ public interface CatalogoDaoLocal {
     List<Vehiculo> listarVehiculosPorEmpresa(Long empresaId);
 
     List<Chofer> listarChoferesPorEmpresa(Long empresaId);
+
+    List<Empresa> listarEmpresas();
 }

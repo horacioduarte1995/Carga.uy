@@ -68,4 +68,9 @@ public class CatalogoDaoBean implements CatalogoDaoLocal {
                 .setParameter("empresaId", empresaId)
                 .getResultList();
     }
+
+    @Override
+    public List<Empresa> listarEmpresas() {
+        return em.createQuery("SELECT e FROM Empresa e ORDER BY e.nombre", Empresa.class).getResultList();
+    }
 }

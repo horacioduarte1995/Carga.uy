@@ -10,13 +10,14 @@
 <body>
 <header>
     <h1>carga.uy</h1>
-    <p>Frontoffice Web (mock) — ${usuario.empresaNombre}</p>
+    <p>Frontoffice de empresa — ${usuario.empresaNombre}</p>
     <p class="muted">Usuario: ${usuario.nombre}</p>
 </header>
 
 <nav>
     <a href="${pageContext.request.contextPath}/viajes">Listado de Guias</a>
     <a href="${pageContext.request.contextPath}/viajes/nueva">Nueva Guia</a>
+    <a href="${pageContext.request.contextPath}/logout">Cerrar sesion</a>
 </nav>
 
 <main>

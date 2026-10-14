@@ -15,6 +15,7 @@
 
 <nav>
     <a href="${pageContext.request.contextPath}/viajes">Volver al listado</a>
+    <a href="${pageContext.request.contextPath}/logout">Cerrar sesion</a>
 </nav>
 
 <main>

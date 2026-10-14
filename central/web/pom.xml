@@ -66,6 +66,12 @@
             <scope>provided</scope>
         </dependency>
 
+        <dependency>
+            <groupId>jakarta.json</groupId>
+            <artifactId>jakarta.json-api</artifactId>
+            <scope>provided</scope>
+        </dependency>
+
         <!-- JSP API. Required by Eclipse in order to support taglibraries like JSTL. -->
         <dependency>
             <groupId>jakarta.servlet.jsp</groupId>
