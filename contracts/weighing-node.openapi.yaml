@@ -1,0 +1,165 @@
+openapi: 3.1.0
+info:
+  title: carga.uy - Nodo de balanzas
+  version: 1.0.0
+  description: |
+    Interfaz que expone el nodo de balanzas y que consume el componente
+    central. Es sincrónica, de pedido y respuesta (letra, integración con el
+    Sistema de Balanzas; R007).
+
+    El central pide los pesajes de un vehículo en una fecha y el nodo devuelve
+    todos los que registraron los peajes ese día. El nodo aporta hechos: no
+    sabe de viajes ni decide infracciones. La regla de exceso de carga
+    (CUC-02) usa estos pesajes.
+
+    El central protege esta llamada con timeout, reintentos y corte de
+    circuito (AD-06). Si el nodo no responde, solo se posterga la regla de
+    exceso de carga; el resto del central sigue funcionando.
+servers:
+  - url: http://localhost:8082
+    description: Desarrollo local con docker compose. En producción, HTTPS (R006).
+security:
+  - centralApiKey: []
+tags:
+  - name: weighings
+    description: Pesajes registrados en las balanzas de los peajes
+paths:
+  /weighings:
+    get:
+      tags: [weighings]
+      operationId: getWeighings
+      summary: Pesajes de un vehículo en una fecha
+      parameters:
+        - name: licensePlate
+          in: query
+          required: true
+          description: Matrícula del vehículo.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+        - name: date
+          in: query
+          required: true
+          description: Día a consultar, en hora de Uruguay (America/Montevideo).
+          schema:
+            type: string
+            format: date
+        - name: tripId
+          in: query
+          required: false
+          description: |
+            Viaje para el que el central pide los pesajes. El nodo no lo
+            interpreta: solo lo deja en sus logs para trazabilidad.
+          schema:
+            type: integer
+            format: int64
+        - $ref: '#/components/parameters/Traceparent'
+      responses:
+        '200':
+          description: Pesajes del vehículo en esa fecha. Si no hubo ninguno, la lista viene vacía (no es un 404).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeighingList'
+        '400':
+          description: Faltan parámetros o tienen un formato inválido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Falta la clave del central o no es válida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: El sistema de balanzas no está disponible.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    centralApiKey:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+      description: |
+        Clave con la que el central se identifica ante el nodo. Llega por
+        variable de entorno, nunca desde el repositorio (R010).
+  parameters:
+    Traceparent:
+      name: traceparent
+      in: header
+      required: false
+      description: |
+        Contexto de traza W3C (OpenTelemetry). Si el central lo manda, la traza
+        sigue del central al nodo (AC023).
+      schema:
+        type: string
+        pattern: '^[0-9a-f]{2}-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$'
+  schemas:
+    WeighingList:
+      type: object
+      required: [licensePlate, date, weighings]
+      properties:
+        licensePlate:
+          type: string
+        date:
+          type: string
+          format: date
+        weighings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Weighing'
+      examples:
+        - licensePlate: SBA1234
+          date: '2026-10-02'
+          weighings:
+            - id: 9d2f4b6e-1a3c-4e5f-8b7d-2c4e6a8b0d13
+              tollStation:
+                id: PEAJE-SANTA-LUCIA
+                name: Peaje Santa Lucía
+              measuredAt: '2026-10-02T08:42:10-03:00'
+              grossWeightKg: 41250
+    Weighing:
+      type: object
+      required: [id, tollStation, measuredAt, grossWeightKg]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: |
+            Identificador único del pesaje, generado en el nodo. Junto con la
+            regla forma la clave única del caso de fiscalización, así que
+            reprocesar un pesaje no duplica casos (AD-03).
+        tollStation:
+          $ref: '#/components/schemas/TollStation'
+        measuredAt:
+          type: string
+          format: date-time
+          description: Momento del pesaje, en RFC 3339 con zona horaria.
+        grossWeightKg:
+          type: number
+          exclusiveMinimum: 0
+          description: |
+            Peso total medido (vehículo + carga), en kilogramos. Se compara
+            con el peso del vehículo más su capacidad declarada (regla de
+            exceso de carga).
+    TollStation:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          description: Explicación del error.

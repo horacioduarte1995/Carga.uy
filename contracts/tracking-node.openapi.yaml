@@ -1,0 +1,160 @@
+openapi: 3.1.0
+info:
+  title: carga.uy - Nodo de tracking
+  version: 1.0.0
+  description: |
+    Interfaz que expone el nodo de tracking y que usa el celular del chofer
+    para reportar posiciones GPS (SAD CUC-06). Documenta lo que ya implementa
+    el nodo de tracking (PositionsResource).
+
+    El nodo valida cada posición por separado, publica las válidas en la cola
+    `eventPositionQueue` del broker y responde. No guarda nada. El mensaje que
+    publica en la cola está en `position-event.schema.json`.
+
+    Reglas para el celular:
+    - Manda lotes de hasta 120 posiciones (2 horas sin señal, a un reporte por
+      minuto). Una posición sola es un lote de una.
+    - Cada posición lleva un `id` UUID generado en el celular. Reenviar es
+      seguro: el central descarta los repetidos (AD-03).
+    - Si recibe 503, reintenta el lote entero con los mismos `id`.
+    - Las rechazadas no se reintentan: vuelven con su motivo en la respuesta 202.
+
+    Por ahora el nodo no pide credenciales.
+servers:
+  - url: http://localhost:8081
+    description: Desarrollo local con docker compose. En producción, HTTPS (R006).
+tags:
+  - name: positions
+    description: Recepción de posiciones GPS
+  - name: health
+    description: Estado del nodo
+paths:
+  /positions:
+    post:
+      tags: [positions]
+      operationId: reportPositions
+      summary: Reportar un lote de posiciones GPS
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Traceparent'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              maxItems: 120
+              items:
+                $ref: '#/components/schemas/Position'
+      responses:
+        '202':
+          description: |
+            Se publicaron las posiciones válidas. Las rechazadas vuelven con su
+            motivo y no se reintentan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchResponse'
+        '400':
+          description: El cuerpo no es un array JSON, o el JSON está mal formado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: El lote trae más de 120 posiciones.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: |
+            No se pudo confirmar la publicación en el broker. El celular
+            reintenta el lote entero con los mismos `id`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /health:
+    get:
+      tags: [health]
+      operationId: health
+      summary: Verificar que el nodo responde
+      description: |
+        Responde 200 mientras el proceso está vivo. A propósito no mira el
+        broker: si el broker se cae, el nodo sigue sano y contesta 503 a los
+        lotes.
+      security: []
+      responses:
+        '200':
+          description: El nodo responde.
+components:
+  parameters:
+    Traceparent:
+      name: traceparent
+      in: header
+      required: false
+      description: |
+        Contexto de traza W3C (OpenTelemetry). Si el celular lo manda, la traza
+        sigue del celular al nodo y al central (AC023).
+      schema:
+        type: string
+        pattern: '^[0-9a-f]{2}-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$'
+  schemas:
+    Position:
+      type: object
+      description: Posición tal como la manda el celular.
+      required: [id, licensePlate, measuredAt, coordinates]
+      properties:
+        id:
+          $ref: './position-event.schema.json#/properties/id'
+        licensePlate:
+          $ref: './position-event.schema.json#/properties/licensePlate'
+        measuredAt:
+          description: |
+            Cuándo midió el celular la posición. Si está más de 5 minutos en el
+            futuro respecto del reloj del nodo, la posición se rechaza.
+          type: string
+          format: date-time
+        coordinates:
+          $ref: './position-event.schema.json#/properties/coordinates'
+        receivedAt:
+          description: No hace falta mandarlo. Si viene, el nodo lo pisa con su propia hora.
+          type: string
+          format: date-time
+      examples:
+        - id: 3f2a9c1e-7b4d-4e8a-9f10-2c6d5e8b1a47
+          licensePlate: SBA1234
+          measuredAt: '2026-10-01T14:00:00Z'
+          coordinates:
+            latitude: -34.9
+            longitude: -56.16
+    BatchResponse:
+      type: object
+      required: [accepted, rejected]
+      properties:
+        accepted:
+          type: integer
+          minimum: 0
+          description: Cantidad de posiciones publicadas en la cola.
+        rejected:
+          type: array
+          items:
+            $ref: '#/components/schemas/Rejection'
+    Rejection:
+      type: object
+      required: [id, reason]
+      properties:
+        id:
+          type: [string, 'null']
+          description: El `id` de la posición rechazada, o null si no traía un `id` de texto.
+        reason:
+          type: string
+          description: Motivo del rechazo, por ejemplo "El id debe ser un UUID" o "measuredAt en el futuro".
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          description: Explicación del error.
