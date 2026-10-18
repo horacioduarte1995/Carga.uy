@@ -57,6 +57,7 @@ public class AuthFilter implements Filter {
                 || "/login/gubuy".equals(path)
                 || "/login/callback".equals(path)
                 || "/logout".equals(path)
+                || "/dev/login".equals(path)
                 || path.startsWith("/css/")
                 || path.startsWith("/api");
     }

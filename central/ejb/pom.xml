@@ -94,6 +94,13 @@
             <version>${version.lombok}</version>
             <scope>provided</scope>
         </dependency>
+        <!-- @Immutable y Session. provided: en runtime lo pone WildFly; no se empaqueta. -->
+        <dependency>
+            <groupId>org.hibernate.orm</groupId>
+            <artifactId>hibernate-core</artifactId>
+            <version>7.4.5.Final</version>
+            <scope>provided</scope>
+        </dependency>
         <dependency>
             <groupId>org.hibernate.orm</groupId>
             <artifactId>hibernate-spatial</artifactId>
