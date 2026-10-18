@@ -1,0 +1,1892 @@
+{
+  "info": {
+    "name": "Carga.UY - CU-03 casos adicionales",
+    "description": "Casos de CU-03 que la colección principal no recorre. Correr en orden, empezando por la carpeta 0.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "central",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "jsessionid",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Preparación (correr siempre primero)",
+      "description": "Guarda en variables los ids y versiones de los casos de la empresa A, buscándolos por estado y tipo.",
+      "item": [
+        {
+          "name": "0.1 Login ciudadano A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200: sesión ciudadano-a\", () => pm.response.to.have.status(200));",
+                  "const cookie = pm.response.headers.get(\"Set-Cookie\") || \"\";",
+                  "const sid = /JSESSIONID=([^;]+)/.exec(cookie);",
+                  "if (sid) pm.collectionVariables.set(\"jsessionid\", sid[1]);",
+                  "pm.test(\"Quedó la cookie\", () => pm.expect(sid).to.not.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{central}}/dev/login?perfil=ciudadano-a",
+              "host": [
+                "{{central}}"
+              ],
+              "path": [
+                "dev",
+                "login?perfil=ciudadano-a"
+              ]
+            }
+          }
+        },
+        {
+          "name": "0.2 Mis casos A: identifica los casos de prueba",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const casos = pm.response.json();",
+                  "pm.test(\"Es una lista\", () => pm.expect(casos).to.be.an(\"array\"));",
+                  "const set = (k, v) => pm.collectionVariables.set(k, v === undefined || v === null ? \"\" : String(v));",
+                  "const porFecha = (a, b) => String(a.fechaNotificacion).localeCompare(String(b.fechaNotificacion));",
+                  "const det  = casos.find(c => c.estado === \"DETECTADA\");",
+                  "const enD  = casos.find(c => c.estado === \"EN_DESCARGO\");",
+                  "const hoy  = casos.filter(c => c.estado === \"NOTIFICADA\" && c.tipo === \"VEHICULO_SIN_HABILITACION\").sort(porFecha).pop();",
+                  "const venc = casos.filter(c => c.estado === \"NOTIFICADA\" && c.tipo === \"VIAJE_SIN_GUIA\").sort(porFecha)[0];",
+                  "const fin  = casos.find(c => c.estado === \"CONFIRMADA\" || c.estado === \"DESESTIMADA\");",
+                  "set(\"cu3_empresaA\", casos.length ? casos[0].empresaId : \"\");",
+                  "set(\"cu3_idsA\", casos.map(c => c.id).join(\",\"));",
+                  "[[\"det\", det], [\"enD\", enD], [\"hoy\", hoy], [\"venc\", venc], [\"fin\", fin]].forEach(([n, c]) => {",
+                  "    set(\"cu3_id_\" + n, c && c.id);",
+                  "    set(\"cu3_ver_\" + n, c && c.version);",
+                  "});",
+                  "const faltan = [[\"DETECTADA\", det], [\"EN_DESCARGO\", enD], [\"NOTIFICADA de hoy (VEHICULO_SIN_HABILITACION)\", hoy],",
+                  "                [\"NOTIFICADA vencida (VIAJE_SIN_GUIA)\", venc], [\"CONFIRMADA/DESESTIMADA\", fin]].filter(x => !x[1]).map(x => x[0]);",
+                  "pm.test(\"Están los 5 casos de prueba\" + (faltan.length ? \" (faltan: \" + faltan.join(\", \") + \")\" : \"\"), () => pm.expect(faltan).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{central}}/api/fiscalizacion/mis-casos",
+              "host": [
+                "{{central}}"
+              ],
+              "path": [
+                "api",
+                "fiscalizacion",
+                "mis-casos"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Funcionario: validaciones y errores (no cambian datos)",
+      "description": "",
+      "item": [
+        {
+          "name": "1.1 Login funcionario",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200: sesión funcionario\", () => pm.response.to.have.status(200));",
+                  "const cookie = pm.response.headers.get(\"Set-Cookie\") || \"\";",
+                  "const sid = /JSESSIONID=([^;]+)/.exec(cookie);",
+                  "if (sid) pm.collectionVariables.set(\"jsessionid\", sid[1]);",
+                  "pm.test(\"Quedó la cookie\", () => pm.expect(sid).to.not.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{central}}/dev/login?perfil=funcionario",
+              "host": [
+                "{{central}}"
+              ],
+              "path": [
+                "dev",
+                "login?perfil=funcionario"
+              ]
+            }
+          }
+        },
+        {
+          "name": "1.2 Resolver: fundamento de menos de 10 caracteres",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const _id = pm.collectionVariables.get(\"cu3_id_enD\");",
+                  "if (!_id) {",
+                  "    console.warn(\"OMITIDA: no hay un caso EN_DESCARGO. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"codigo DATO_INVALIDO\", () => pm.expect(pm.response.json().codigo).to.eql(\"DATO_INVALIDO\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{central}}/api/fiscalizacion/casos/{{cu3_id_enD}}/resolucion",
+              "host": [
+                "{{central}}"
+              ],
+              "path": [
+                "api",
+                "fiscalizacion",
+                "casos",
+                "{{cu3_id_enD}}",
+                "resolucion"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"CONFIRMAR\",\n  \"fundamento\": \"corto\",\n  \"version\": {{cu3_ver_enD}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "1.3 Resolver: caso inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"codigo CASO_NO_ENCONTRADO\", () => pm.expect(pm.response.json().codigo).to.eql(\"CASO_NO_ENCONTRADO\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{central}}/api/fiscalizacion/casos/999999999/resolucion",
+              "host": [
+                "{{central}}"
+              ],
+              "path": [
+                "api",
+                "fiscalizacion",
+                "casos",
+                "999999999",
+                "resolucion"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"CONFIRMAR\",\n  \"fundamento\": \"Fundamento de prueba suficiente.\",\n  \"version\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "1.4 Resolver: versión vieja",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const _id = pm.collectionVariables.get(\"cu3_id_enD\");",
+                  "if (!_id) {",
+                  "    console.warn(\"OMITIDA: no hay un caso EN_DESCARGO. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"codigo CONFLICTO_VERSION\", () => pm.expect(pm.response.json().codigo).to.eql(\"CONFLICTO_VERSION\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{central}}/api/fiscalizacion/casos/{{cu3_id_enD}}/resolucion",
+              "host": [
+                "{{central}}"
+              ],
+              "path": [
+                "api",
+                "fiscalizacion",
+                "casos",
+                "{{cu3_id_enD}}",
+                "resolucion"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"CONFIRMAR\",\n  \"fundamento\": \"Fundamento de prueba suficiente.\",\n  \"version\": 999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "1.5 Resolver un caso DETECTADA",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const _id = pm.collectionVariables.get(\"cu3_id_det\");",
+                  "if (!_id) {",
+                  "    console.warn(\"OMITIDA: no hay un caso DETECTADA. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"codigo ESTADO_INVALIDO\", () => pm.expect(pm.response.json().codigo).to.eql(\"ESTADO_INVALIDO\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{central}}/api/fiscalizacion/casos/{{cu3_id_det}}/resolucion",
+              "host": [
+                "{{central}}"
+              ],
+              "path": [
+                "api",
+                "fiscalizacion",
+                "casos",
+                "{{cu3_id_det}}",
+                "resolucion"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"CONFIRMAR\",\n  \"fundamento\": \"Fundamento de prueba suficiente.\",\n  \"version\": {{cu3_ver_det}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "1.6 Detalle del caso inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"codigo CASO_NO_ENCONTRADO\", () => pm.expect(pm.response.json().codigo).to.eql(\"CASO_NO_ENCONTRADO\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{central}}/api/fiscalizacion/casos/999999999",
+              "host": [
+                "{{central}}"
+              ],
+              "path": [
+                "api",
+                "fiscalizacion",
+                "casos",
+                "999999999"
+              ]
+            }
+          }
+        },
+        {
+          "name": "1.7 Detalle del funcionario: campos y descargo",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const _id = pm.collectionVariables.get(\"cu3_id_enD\");",
+                  "if (!_id) {",
+                  "    console.warn(\"OMITIDA: no hay un caso EN_DESCARGO. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const c = pm.response.json();",
+                  "pm.test(\"Trae id, tipo, estado y versión\", () => pm.expect(c).to.include.all.keys(\"id\", \"tipo\", \"estado\", \"version\"));",
+                  "pm.test(\"EN_DESCARGO trae el texto del descargo\", () => pm.expect(c.descargo).to.be.a(\"string\").and.not.empty);",
+                  "pm.test(\"[PENDIENTE] Trae la evidencia del caso (hoy el detalle no la modela)\", () => pm.expect(c).to.have.property(\"evidencia\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{central}}/api/fiscalizacion/casos/{{cu3_id_enD}}",
+              "host": [
+                "{{central}}"
+              ],
+              "path": [
+                "api",
+                "fiscalizacion",
+                "casos",
+                "{{cu3_id_enD}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "1.8 Bandeja: contenido y orden",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"Solo NOTIFICADA o EN_DESCARGO\", () => pm.expect(b.every(c => [\"NOTIFICADA\", \"EN_DESCARGO\"].includes(c.estado))).to.eql(true));",
+                  "const fechas = b.map(c => c.fechaNotificacion).filter(Boolean);",
+                  "pm.test(\"Orden por fechaNotificacion ascendente\", () => pm.expect(fechas).to.eql([...fechas].sort()));",
+                  "const ids = b.map(c => String(c.id));",
+                  "const hoy = pm.collectionVariables.get(\"cu3_id_hoy\");",
+                  "const venc = pm.collectionVariables.get(\"cu3_id_venc\");",
+                  "const enD = pm.collectionVariables.get(\"cu3_id_enD\");",
+                  "if (hoy)  pm.test(\"La NOTIFICADA con plazo vigente NO está en la bandeja\", () => pm.expect(ids).to.not.include(String(hoy)));",
+                  "if (venc) pm.test(\"La NOTIFICADA con plazo vencido SÍ está\", () => pm.expect(ids).to.include(String(venc)));",
+                  "if (enD)  pm.test(\"La EN_DESCARGO SÍ está\", () => pm.expect(ids).to.include(String(enD)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{central}}/api/fiscalizacion/bandeja",
+              "host": [
+                "{{central}}"
+              ],
+              "path": [
+                "api",
+                "fiscalizacion",
+                "bandeja"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Ciudadano A: validaciones y errores (no cambian datos)",
+      "description": "",
+      "item": [
+        {
+          "name": "2.1 Login ciudadano A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200: sesión ciudadano-a\", () => pm.response.to.have.status(200));",
+                  "const cookie = pm.response.headers.get(\"Set-Cookie\") || \"\";",
+                  "const sid = /JSESSIONID=([^;]+)/.exec(cookie);",
+                  "if (sid) pm.collectionVariables.set(\"jsessionid\", sid[1]);",
+                  "pm.test(\"Quedó la cookie\", () => pm.expect(sid).to.not.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{central}}/dev/login?perfil=ciudadano-a",
+              "host": [
+                "{{central}}"
+              ],
+              "path": [
+                "dev",
+                "login?perfil=ciudadano-a"
+              ]
+            }
+          }
+        },
+        {
+          "name": "2.2 Detalle propio (mis-casos/{id})",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const _id = pm.collectionVariables.get(\"cu3_id_enD\");",
+                  "if (!_id) {",
+                  "    console.warn(\"OMITIDA: no hay un caso EN_DESCARGO. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.test(\"Es el caso pedido\", () => pm.expect(String(d.id)).to.eql(String(pm.collectionVariables.get(\"cu3_id_enD\"))));",
+                  "pm.test(\"Trae el texto del descargo\", () => pm.expect(d.descargo).to.be.a(\"string\").and.not.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{central}}/api/fiscalizacion/mis-casos/{{cu3_id_enD}}",
+              "host": [
+                "{{central}}"
+              ],
+              "path": [
+                "api",
+                "fiscalizacion",
+                "mis-casos",
+                "{{cu3_id_enD}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "2.3 Descargo: caso inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"codigo CASO_NO_ENCONTRADO\", () => pm.expect(pm.response.json().codigo).to.eql(\"CASO_NO_ENCONTRADO\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{central}}/api/fiscalizacion/casos/999999999/descargo",
+              "host": [
+                "{{central}}"
+              ],
+              "path": [
+                "api",
+                "fiscalizacion",
+                "casos",
+                "999999999",
+                "descargo"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"texto\": \"Descargo de prueba.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "2.4 Descargo de más de 2000 caracteres",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const _id = pm.collectionVariables.get(\"cu3_id_hoy\");",
+                  "if (!_id) {",
+                  "    console.warn(\"OMITIDA: no hay un caso NOTIFICADA de hoy. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
+                  "}",
+                  "",
+                  "pm.collectionVariables.set(\"cu3_texto_largo\", \"x\".repeat(2001));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"codigo DATO_INVALIDO\", () => pm.expect(pm.response.json().codigo).to.eql(\"DATO_INVALIDO\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{central}}/api/fiscalizacion/casos/{{cu3_id_hoy}}/descargo",
+              "host": [
+                "{{central}}"
+              ],
+              "path": [
+                "api",
+                "fiscalizacion",
+                "casos",
+                "{{cu3_id_hoy}}",
+                "descargo"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"texto\": \"{{cu3_texto_largo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "2.5 Segundo descargo sobre un caso que ya está EN_DESCARGO",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const _id = pm.collectionVariables.get(\"cu3_id_enD\");",
+                  "if (!_id) {",
+                  "    console.warn(\"OMITIDA: no hay un caso EN_DESCARGO. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"codigo ESTADO_INVALIDO\", () => pm.expect(pm.response.json().codigo).to.eql(\"ESTADO_INVALIDO\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{central}}/api/fiscalizacion/casos/{{cu3_id_enD}}/descargo",
+              "host": [
+                "{{central}}"
+              ],
+              "path": [
+                "api",
+                "fiscalizacion",
+                "casos",
+                "{{cu3_id_enD}}",
+                "descargo"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"texto\": \"Otro descargo de prueba.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "2.6 Descargo sobre un caso ya resuelto",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const _id = pm.collectionVariables.get(\"cu3_id_fin\");",
+                  "if (!_id) {",
+                  "    console.warn(\"OMITIDA: no hay un caso CONFIRMADA/DESESTIMADA. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"codigo ESTADO_INVALIDO\", () => pm.expect(pm.response.json().codigo).to.eql(\"ESTADO_INVALIDO\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{central}}/api/fiscalizacion/casos/{{cu3_id_fin}}/descargo",
+              "host": [
+                "{{central}}"
+              ],
+              "path": [
+                "api",
+                "fiscalizacion",
+                "casos",
+                "{{cu3_id_fin}}",
+                "descargo"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"texto\": \"Descargo de prueba.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "2.7 Descargo con plazo vencido",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const _id = pm.collectionVariables.get(\"cu3_id_venc\");",
+                  "if (!_id) {",
+                  "    console.warn(\"OMITIDA: no hay un caso NOTIFICADA vencida. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"codigo PLAZO_VENCIDO\", () => pm.expect(pm.response.json().codigo).to.eql(\"PLAZO_VENCIDO\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{central}}/api/fiscalizacion/casos/{{cu3_id_venc}}/descargo",
+              "host": [
+                "{{central}}"
+              ],
+              "path": [
+                "api",
+                "fiscalizacion",
+                "casos",
+                "{{cu3_id_venc}}",
+                "descargo"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"texto\": \"Descargo de prueba.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Aislamiento entre empresas y roles (no cambian datos)",
+      "description": "",
+      "item": [
+        {
+          "name": "3.1 Login ciudadano B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200: sesión ciudadano-b\", () => pm.response.to.have.status(200));",
+                  "const cookie = pm.response.headers.get(\"Set-Cookie\") || \"\";",
+                  "const sid = /JSESSIONID=([^;]+)/.exec(cookie);",
+                  "if (sid) pm.collectionVariables.set(\"jsessionid\", sid[1]);",
+                  "pm.test(\"Quedó la cookie\", () => pm.expect(sid).to.not.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{central}}/dev/login?perfil=ciudadano-b",
+              "host": [
+                "{{central}}"
+              ],
+              "path": [
+                "dev",
+                "login?perfil=ciudadano-b"
+              ]
+            }
+          }
+        },
+        {
+          "name": "3.2 Mis casos B: solo los de su empresa",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const casos = pm.response.json();",
+                  "const empresaA = pm.collectionVariables.get(\"cu3_empresaA\");",
+                  "const idsA = (pm.collectionVariables.get(\"cu3_idsA\") || \"\").split(\",\").filter(Boolean);",
+                  "pm.test(\"Ningún caso es de la empresa A\", () => pm.expect(casos.every(c => String(c.empresaId) !== String(empresaA))).to.eql(true));",
+                  "pm.test(\"Ningún id coincide con los de A\", () => pm.expect(casos.map(c => String(c.id)).filter(i => idsA.includes(i))).to.eql([]));",
+                  "pm.test(\"Todos son de la misma empresa\", () => pm.expect(new Set(casos.map(c => c.empresaId)).size).to.be.at.most(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{central}}/api/fiscalizacion/mis-casos",
+              "host": [
+                "{{central}}"
+              ],
+              "path": [
+                "api",
+                "fiscalizacion",
+                "mis-casos"
+              ]
+            }
+          }
+        },
+        {
+          "name": "3.3 B pide el detalle de un caso de A",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const _id = pm.collectionVariables.get(\"cu3_id_enD\");",
+                  "if (!_id) {",
+                  "    console.warn(\"OMITIDA: no hay un caso EN_DESCARGO. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"codigo NO_AUTORIZADO\", () => pm.expect(pm.response.json().codigo).to.eql(\"NO_AUTORIZADO\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{central}}/api/fiscalizacion/mis-casos/{{cu3_id_enD}}",
+              "host": [
+                "{{central}}"
+              ],
+              "path": [
+                "api",
+                "fiscalizacion",
+                "mis-casos",
+                "{{cu3_id_enD}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "3.4 B presenta descargo en un caso de A",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const _id = pm.collectionVariables.get(\"cu3_id_hoy\");",
+                  "if (!_id) {",
+                  "    console.warn(\"OMITIDA: no hay un caso NOTIFICADA de hoy. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"codigo NO_AUTORIZADO\", () => pm.expect(pm.response.json().codigo).to.eql(\"NO_AUTORIZADO\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{central}}/api/fiscalizacion/casos/{{cu3_id_hoy}}/descargo",
+              "host": [
+                "{{central}}"
+              ],
+              "path": [
+                "api",
+                "fiscalizacion",
+                "casos",
+                "{{cu3_id_hoy}}",
+                "descargo"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"texto\": \"Descargo ajeno.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "3.5 B intenta ver la bandeja",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"codigo NO_AUTORIZADO\", () => pm.expect(pm.response.json().codigo).to.eql(\"NO_AUTORIZADO\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{central}}/api/fiscalizacion/bandeja",
+              "host": [
+                "{{central}}"
+              ],
+              "path": [
+                "api",
+                "fiscalizacion",
+                "bandeja"
+              ]
+            }
+          }
+        },
+        {
+          "name": "3.6 B intenta ver el detalle de funcionario",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const _id = pm.collectionVariables.get(\"cu3_id_enD\");",
+                  "if (!_id) {",
+                  "    console.warn(\"OMITIDA: no hay un caso EN_DESCARGO. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"codigo NO_AUTORIZADO\", () => pm.expect(pm.response.json().codigo).to.eql(\"NO_AUTORIZADO\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{central}}/api/fiscalizacion/casos/{{cu3_id_enD}}",
+              "host": [
+                "{{central}}"
+              ],
+              "path": [
+                "api",
+                "fiscalizacion",
+                "casos",
+                "{{cu3_id_enD}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "3.7 Login chofer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200: sesión chofer\", () => pm.response.to.have.status(200));",
+                  "const cookie = pm.response.headers.get(\"Set-Cookie\") || \"\";",
+                  "const sid = /JSESSIONID=([^;]+)/.exec(cookie);",
+                  "if (sid) pm.collectionVariables.set(\"jsessionid\", sid[1]);",
+                  "pm.test(\"Quedó la cookie\", () => pm.expect(sid).to.not.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{central}}/dev/login?perfil=chofer",
+              "host": [
+                "{{central}}"
+              ],
+              "path": [
+                "dev",
+                "login?perfil=chofer"
+              ]
+            }
+          }
+        },
+        {
+          "name": "3.8 Chofer presenta descargo",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const _id = pm.collectionVariables.get(\"cu3_id_hoy\");",
+                  "if (!_id) {",
+                  "    console.warn(\"OMITIDA: no hay un caso NOTIFICADA de hoy. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"codigo NO_AUTORIZADO\", () => pm.expect(pm.response.json().codigo).to.eql(\"NO_AUTORIZADO\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{central}}/api/fiscalizacion/casos/{{cu3_id_hoy}}/descargo",
+              "host": [
+                "{{central}}"
+              ],
+              "path": [
+                "api",
+                "fiscalizacion",
+                "casos",
+                "{{cu3_id_hoy}}",
+                "descargo"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"texto\": \"Descargo de chofer.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "3.9 Chofer intenta ver mis-casos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"codigo NO_AUTORIZADO\", () => pm.expect(pm.response.json().codigo).to.eql(\"NO_AUTORIZADO\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{central}}/api/fiscalizacion/mis-casos",
+              "host": [
+                "{{central}}"
+              ],
+              "path": [
+                "api",
+                "fiscalizacion",
+                "mis-casos"
+              ]
+            }
+          }
+        },
+        {
+          "name": "3.10 Sin sesión: descargo",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const _id = pm.collectionVariables.get(\"cu3_id_hoy\");",
+                  "if (!_id) {",
+                  "    console.warn(\"OMITIDA: no hay un caso NOTIFICADA de hoy. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"codigo NO_AUTENTICADO\", () => pm.expect(pm.response.json().codigo).to.eql(\"NO_AUTENTICADO\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{central}}/api/fiscalizacion/casos/{{cu3_id_hoy}}/descargo",
+              "host": [
+                "{{central}}"
+              ],
+              "path": [
+                "api",
+                "fiscalizacion",
+                "casos",
+                "{{cu3_id_hoy}}",
+                "descargo"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"texto\": \"Sin sesión.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Cambian datos (para repetir: docker compose restart central, y volver a la carpeta 0)",
+      "description": "Estas peticiones consumen los casos del seed. Después de correrlas hay que reiniciar central para que el seed regenere los casos.",
+      "item": [
+        {
+          "name": "4.1 Login funcionario",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200: sesión funcionario\", () => pm.response.to.have.status(200));",
+                  "const cookie = pm.response.headers.get(\"Set-Cookie\") || \"\";",
+                  "const sid = /JSESSIONID=([^;]+)/.exec(cookie);",
+                  "if (sid) pm.collectionVariables.set(\"jsessionid\", sid[1]);",
+                  "pm.test(\"Quedó la cookie\", () => pm.expect(sid).to.not.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{central}}/dev/login?perfil=funcionario",
+              "host": [
+                "{{central}}"
+              ],
+              "path": [
+                "dev",
+                "login?perfil=funcionario"
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.2 Resolver la NOTIFICADA de hoy: plazo vigente",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const _id = pm.collectionVariables.get(\"cu3_id_hoy\");",
+                  "if (!_id) {",
+                  "    console.warn(\"OMITIDA: no hay un caso NOTIFICADA de hoy. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"codigo PLAZO_VIGENTE\", () => pm.expect(pm.response.json().codigo).to.eql(\"PLAZO_VIGENTE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{central}}/api/fiscalizacion/casos/{{cu3_id_hoy}}/resolucion",
+              "host": [
+                "{{central}}"
+              ],
+              "path": [
+                "api",
+                "fiscalizacion",
+                "casos",
+                "{{cu3_id_hoy}}",
+                "resolucion"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"CONFIRMAR\",\n  \"fundamento\": \"Fundamento de prueba suficiente.\",\n  \"version\": {{cu3_ver_hoy}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "4.3 Resolver la NOTIFICADA vencida: 200",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const _id = pm.collectionVariables.get(\"cu3_id_venc\");",
+                  "if (!_id) {",
+                  "    console.warn(\"OMITIDA: no hay un caso NOTIFICADA vencida. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.test(\"Estado CONFIRMADA\", () => pm.expect(d.estado).to.eql(\"CONFIRMADA\"));",
+                  "pm.collectionVariables.set(\"cu3_ver_venc\", d.version);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{central}}/api/fiscalizacion/casos/{{cu3_id_venc}}/resolucion",
+              "host": [
+                "{{central}}"
+              ],
+              "path": [
+                "api",
+                "fiscalizacion",
+                "casos",
+                "{{cu3_id_venc}}",
+                "resolucion"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"CONFIRMAR\",\n  \"fundamento\": \"Fundamento de prueba suficiente.\",\n  \"version\": {{cu3_ver_venc}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "4.4 Resolver de nuevo el caso ya confirmado (versión nueva)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const _id = pm.collectionVariables.get(\"cu3_id_venc\");",
+                  "if (!_id) {",
+                  "    console.warn(\"OMITIDA: no hay un caso NOTIFICADA vencida. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"codigo ESTADO_INVALIDO\", () => pm.expect(pm.response.json().codigo).to.eql(\"ESTADO_INVALIDO\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{central}}/api/fiscalizacion/casos/{{cu3_id_venc}}/resolucion",
+              "host": [
+                "{{central}}"
+              ],
+              "path": [
+                "api",
+                "fiscalizacion",
+                "casos",
+                "{{cu3_id_venc}}",
+                "resolucion"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"CONFIRMAR\",\n  \"fundamento\": \"Fundamento de prueba suficiente.\",\n  \"version\": {{cu3_ver_venc}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "4.5 Resolver con DESESTIMAR un caso EN_DESCARGO: 200",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const _id = pm.collectionVariables.get(\"cu3_id_enD\");",
+                  "if (!_id) {",
+                  "    console.warn(\"OMITIDA: no hay un caso EN_DESCARGO. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.test(\"Estado DESESTIMADA\", () => pm.expect(d.estado).to.eql(\"DESESTIMADA\"));",
+                  "pm.collectionVariables.set(\"cu3_ver_enD\", d.version);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{central}}/api/fiscalizacion/casos/{{cu3_id_enD}}/resolucion",
+              "host": [
+                "{{central}}"
+              ],
+              "path": [
+                "api",
+                "fiscalizacion",
+                "casos",
+                "{{cu3_id_enD}}",
+                "resolucion"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"DESESTIMAR\",\n  \"fundamento\": \"Fundamento de prueba suficiente.\",\n  \"version\": {{cu3_ver_enD}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "4.6 Resolver de nuevo el caso desestimado (versión nueva)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const _id = pm.collectionVariables.get(\"cu3_id_enD\");",
+                  "if (!_id) {",
+                  "    console.warn(\"OMITIDA: no hay un caso EN_DESCARGO. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"codigo ESTADO_INVALIDO\", () => pm.expect(pm.response.json().codigo).to.eql(\"ESTADO_INVALIDO\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{central}}/api/fiscalizacion/casos/{{cu3_id_enD}}/resolucion",
+              "host": [
+                "{{central}}"
+              ],
+              "path": [
+                "api",
+                "fiscalizacion",
+                "casos",
+                "{{cu3_id_enD}}",
+                "resolucion"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"CONFIRMAR\",\n  \"fundamento\": \"Fundamento de prueba suficiente.\",\n  \"version\": {{cu3_ver_enD}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "4.7 Login ciudadano A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200: sesión ciudadano-a\", () => pm.response.to.have.status(200));",
+                  "const cookie = pm.response.headers.get(\"Set-Cookie\") || \"\";",
+                  "const sid = /JSESSIONID=([^;]+)/.exec(cookie);",
+                  "if (sid) pm.collectionVariables.set(\"jsessionid\", sid[1]);",
+                  "pm.test(\"Quedó la cookie\", () => pm.expect(sid).to.not.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{central}}/dev/login?perfil=ciudadano-a",
+              "host": [
+                "{{central}}"
+              ],
+              "path": [
+                "dev",
+                "login?perfil=ciudadano-a"
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.8 Descargo válido en la NOTIFICADA de hoy: 201",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const _id = pm.collectionVariables.get(\"cu3_id_hoy\");",
+                  "if (!_id) {",
+                  "    console.warn(\"OMITIDA: no hay un caso NOTIFICADA de hoy. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                  "const d = pm.response.json();",
+                  "pm.test(\"Estado EN_DESCARGO\", () => pm.expect(d.estado).to.eql(\"EN_DESCARGO\"));",
+                  "pm.test(\"Guarda el texto\", () => pm.expect(d.descargo).to.include(\"habilitación vigente\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{central}}/api/fiscalizacion/casos/{{cu3_id_hoy}}/descargo",
+              "host": [
+                "{{central}}"
+              ],
+              "path": [
+                "api",
+                "fiscalizacion",
+                "casos",
+                "{{cu3_id_hoy}}",
+                "descargo"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"texto\": \"El vehículo contaba con la habilitación vigente al momento del viaje.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "4.9 Segundo descargo sobre ese mismo caso",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const _id = pm.collectionVariables.get(\"cu3_id_hoy\");",
+                  "if (!_id) {",
+                  "    console.warn(\"OMITIDA: no hay un caso NOTIFICADA de hoy. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"codigo ESTADO_INVALIDO\", () => pm.expect(pm.response.json().codigo).to.eql(\"ESTADO_INVALIDO\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{central}}/api/fiscalizacion/casos/{{cu3_id_hoy}}/descargo",
+              "host": [
+                "{{central}}"
+              ],
+              "path": [
+                "api",
+                "fiscalizacion",
+                "casos",
+                "{{cu3_id_hoy}}",
+                "descargo"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"texto\": \"Otro descargo.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
