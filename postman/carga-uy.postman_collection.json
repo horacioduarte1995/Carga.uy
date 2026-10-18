@@ -1,0 +1,386 @@
+{
+  "info": {
+    "name": "Carga.UY",
+    "description": "Requests para probar a mano el camino de las posiciones (CUC-06) y la Guía que las agrupa (CUC-05).\n\n**Orden:** las carpetas van numeradas. Crear la Guía guarda su id en waybillId, y el lote guarda sus posiciones en lastBatch para el reenvío. Se puede correr todo junto con el Runner.\n\n**Variables de la colección:** central y node (las URLs del compose), plate, vehicleId y driverId (los datos de prueba del central) y jsessionid, para la ruta con sesión.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "central",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "node",
+      "value": "http://localhost:8081"
+    },
+    {
+      "key": "plate",
+      "value": "STP 4521"
+    },
+    {
+      "key": "vehicleId",
+      "value": "1"
+    },
+    {
+      "key": "driverId",
+      "value": "1"
+    },
+    {
+      "key": "waybillId",
+      "value": ""
+    },
+    {
+      "key": "tripDate",
+      "value": ""
+    },
+    {
+      "key": "lastBatch",
+      "value": ""
+    },
+    {
+      "key": "jsessionid",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Guía (central)",
+      "item": [
+        {
+          "name": "Crear Guía para hoy",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// El día en Uruguay y no en UTC: entre las 21 y las 24 de Uruguay, en UTC ya es mañana, y la",
+                  "// Guía no tomaría las posiciones de hoy",
+                  "pm.collectionVariables.set(\"tripDate\", new Date().toLocaleDateString(\"en-CA\", { timeZone: \"America/Montevideo\" }));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201: Guía creada\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set(\"waybillId\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{central}}/api/waybills",
+            "description": "Crea una Guía con fecha de hoy (CUC-05) y guarda su id en la variable waybillId.\n\n**Una sola vez por día:** si el vehículo tiene dos Guías el mismo día, las posiciones quedan sin Guía (regla de T8).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"industryId\": 1,\n  \"cargoTypeId\": 1,\n  \"volume\": 20,\n  \"tripDate\": \"{{tripDate}}\",\n  \"origin\": \"Montevideo\",\n  \"destination\": \"Paysandú\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Asignar vehículo y chofer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200: Guía asignada\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Estado ASSIGNED\", () => pm.expect(pm.response.json().status).to.eql(\"ASSIGNED\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{central}}/api/waybills/{{waybillId}}/assignment",
+            "description": "Asigna el vehículo y el chofer de las variables (por defecto el 1, STP 4521, y el 1). Desde acá la Guía toma las posiciones de ese vehículo de hoy.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vehicleId\": {{vehicleId}},\n  \"driverId\": {{driverId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Ver la Guía",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Es la Guía creada\", () => pm.expect(String(pm.response.json().id)).to.eql(String(pm.collectionVariables.get(\"waybillId\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{central}}/api/waybills/{{waybillId}}",
+            "description": "La Guía con su vehículo, su chofer y su estado."
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Posiciones (nodo de tracking)",
+      "item": [
+        {
+          "name": "Health del nodo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{node}}/health",
+            "description": "200 si el nodo está andando. No mira el broker: si el broker se cae, el nodo sigue sano y responde 503 a los lotes."
+          }
+        },
+        {
+          "name": "Lote de 3 posiciones",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const batch = [3, 1, 2].map(minutesAgo => ({",
+                  "    id: pm.variables.replaceIn(\"{{$guid}}\"),",
+                  "    licensePlate: pm.collectionVariables.get(\"plate\"),",
+                  "    measuredAt: new Date(Date.now() - minutesAgo * 60000).toISOString(),",
+                  "    coordinates: { latitude: -34.90 - minutesAgo / 100, longitude: -56.16 - minutesAgo / 100 }",
+                  "}));",
+                  "pm.collectionVariables.set(\"lastBatch\", JSON.stringify(batch, null, 2));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"202\", () => pm.response.to.have.status(202));",
+                  "pm.test(\"Aceptó las 3\", () => pm.expect(pm.response.json()).to.eql({ accepted: 3, rejected: [] }));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{node}}/positions",
+            "description": "Tres posiciones del vehículo de la variable plate, de hace 3, 1 y 2 minutos: llegan desordenadas a propósito, y la ruta tiene que salir ordenada (R6.2). Cada una lleva un id nuevo, como el que genera el celular (R2.2). El lote queda en lastBatch para reenviarlo.",
+            "body": {
+              "mode": "raw",
+              "raw": "{{lastBatch}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reenviar el último lote",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"202\", () => pm.response.to.have.status(202));",
+                  "pm.test(\"El nodo lo acepta: los duplicados los descarta el central\", () => pm.expect(pm.response.json().accepted).to.eql(3));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{node}}/positions",
+            "description": "Manda de nuevo lastBatch, con los mismos ids, como un celular que no recibió la respuesta. El nodo lo acepta, y el central descarta los duplicados: en la base siguen siendo 3 (R3).",
+            "body": {
+              "mode": "raw",
+              "raw": "{{lastBatch}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Lote con una posición inválida",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"invalidBatch\", JSON.stringify([{",
+                  "    id: pm.variables.replaceIn(\"{{$guid}}\"),",
+                  "    licensePlate: pm.collectionVariables.get(\"plate\"),",
+                  "    measuredAt: new Date().toISOString(),",
+                  "    coordinates: { latitude: 95, longitude: -56.16 }",
+                  "}], null, 2));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"202\", () => pm.response.to.have.status(202));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Rechazó la posición\", () => pm.expect(body.accepted).to.eql(0));",
+                  "pm.test(\"Con el motivo\", () => pm.expect(body.rejected[0].reason).to.include(\"latitude\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{node}}/positions",
+            "description": "Una posición con latitud 95. El nodo responde 202 y la devuelve en rejected con el motivo; si hubiera válidas en el lote, esas se publican igual.",
+            "body": {
+              "mode": "raw",
+              "raw": "{{invalidBatch}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Ruta (central)",
+      "item": [
+        {
+          "name": "Ruta sin sesión",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{central}}/api/waybills/{{waybillId}}/route",
+            "description": "Sin la cookie de sesión, el central responde 401."
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Ruta con la sesión del navegador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// pm.variables busca en todos los ámbitos: jsessionid puede estar en un environment, que no se",
+                  "// exporta con la colección (la sesión no tiene que terminar en el repo)",
+                  "const sid = pm.variables.get(\"jsessionid\");",
+                  "if (!sid) {",
+                  "    pm.test(\"Sin la variable jsessionid: 401\", () => pm.response.to.have.status(401));",
+                  "} else {",
+                  "    pm.test(\"200 si el rol es OFFICIAL, 403 si no\", () => pm.expect(pm.response.code).to.be.oneOf([200, 403]));",
+                  "    if (pm.response.code === 200) {",
+                  "        const route = pm.response.json();",
+                  "        pm.test(\"Es un FeatureCollection\", () => pm.expect(route.type).to.eql(\"FeatureCollection\"));",
+                  "        const times = route.features.map(f => f.properties.measuredAt);",
+                  "        pm.test(\"Ordenada por measuredAt (R6.2)\", () => pm.expect(times).to.eql([...times].sort()));",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/waybills/{{waybillId}}/route",
+            "description": "La ruta de la Guía en GeoJSON. Necesita la sesión de gub.uy: entrá en el navegador, copiá la cookie JSESSIONID (DevTools, Application, Cookies, http://localhost:8080) en la variable jsessionid, mejor en un environment que en la colección, y mandá esta request. Con el rol OFFICIAL da 200, con otro rol 403. Sin la variable, 401."
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        }
+      ]
+    }
+  ]
+}
