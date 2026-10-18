@@ -6,6 +6,9 @@ services:
       POSTGRES_DB: ${DB_DATABASE}
       POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
+      TZ: America/Montevideo
+    # El volumen ya se inicializó en UTC. -c pisa postgresql.conf en cada arranque.
+    command: ["postgres", "-c", "timezone=America/Montevideo", "-c", "log_timezone=America/Montevideo"]
     ports:
       - "5432:5432"
     volumes:
@@ -39,6 +42,8 @@ services:
       GUBUY_CLIENT_SECRET: ${GUBUY_CLIENT_SECRET}
       GUBUY_REDIRECT_URI: ${GUBUY_REDIRECT_URI:-http://localhost:8080}
       GUBUY_ISSUER: ${GUBUY_ISSUER:-https://auth-testing.iduruguay.gub.uy/oidc/v1}
+      TZ: America/Montevideo
+      JAVA_TOOL_OPTIONS: -Duser.timezone=America/Montevideo
     ports:
       - "8080:8080"
     volumes:
