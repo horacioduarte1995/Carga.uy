@@ -14,11 +14,11 @@ import java.nio.charset.StandardCharsets;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import uy.carga.business.AuthServiceLocal;
-import uy.carga.domain.PerfilCiudadano;
-import uy.carga.mock.UsuarioSesion;
-import uy.carga.web.oidc.GubuyCliente;
+import uy.carga.domain.CitizenProfile;
+import uy.carga.mock.SessionUser;
+import uy.carga.web.oidc.GubuyClient;
 import uy.carga.web.oidc.GubuyException;
-import uy.carga.web.oidc.IdentidadGubuy;
+import uy.carga.web.oidc.GubuyIdentity;
 
 @WebServlet("/login/callback")
 public class GubuyCallbackServlet extends HttpServlet {
@@ -29,66 +29,66 @@ public class GubuyCallbackServlet extends HttpServlet {
     @EJB
     private AuthServiceLocal auth;
 
-    private final GubuyCliente cliente = new GubuyCliente();
+    private final GubuyClient client = new GubuyClient();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String error = req.getParameter("error");
         if (error != null && !error.isBlank()) {
-            auth.registrarEvento(null, "ERROR", error);
-            redirigirError(req, resp, "gub.uy rechazo el ingreso.");
+            auth.recordLoginEvent(null, "ERROR", error);
+            redirectWithError(req, resp, "gub.uy rechazo el ingreso.");
             return;
         }
 
         HttpSession session = req.getSession(false);
-        String esperado = session == null ? null : (String) session.getAttribute(SesionWeb.STATE);
-        String recibido = req.getParameter("state");
-        if (esperado == null || !esperado.equals(recibido)) {
-            auth.registrarEvento(null, "ERROR", "state invalido");
-            redirigirError(req, resp, "El state no coincide. Volve a iniciar sesion.");
+        String expected = session == null ? null : (String) session.getAttribute(WebSession.STATE);
+        String received = req.getParameter("state");
+        if (expected == null || !expected.equals(received)) {
+            auth.recordLoginEvent(null, "ERROR", "invalid state");
+            redirectWithError(req, resp, "El state no coincide. Volve a iniciar sesion.");
             return;
         }
 
         String code = req.getParameter("code");
         if (code == null || code.isBlank()) {
-            auth.registrarEvento(null, "ERROR", "sin code");
-            redirigirError(req, resp, "gub.uy no devolvio el codigo de autorizacion.");
+            auth.recordLoginEvent(null, "ERROR", "missing code");
+            redirectWithError(req, resp, "gub.uy no devolvio el codigo de autorizacion.");
             return;
         }
 
         try {
-            GubuyCliente.Token token = cliente.canjear(code);
-            JsonObject claims = cliente.validarIdToken(token.idToken());
+            GubuyClient.Token token = client.exchangeCode(code);
+            JsonObject claims = client.validateIdToken(token.idToken());
             JsonObject userinfo = null;
             try {
-                userinfo = cliente.userinfo(token.accessToken());
+                userinfo = client.userinfo(token.accessToken());
             } catch (GubuyException ex) {
-                LOG.warning("userinfo no disponible, se usan los claims del id_token");
+                LOG.warning("userinfo not available, using the id_token claims");
             }
-            IdentidadGubuy identidad = IdentidadGubuy.desde(userinfo, claims);
+            GubuyIdentity identity = GubuyIdentity.from(userinfo, claims);
 
-            PerfilCiudadano perfil = auth.buscarPorUid(identidad.getUid());
-            if (perfil == null) {
-                perfil = auth.alta(identidad.getUid(), identidad.getNombre(), identidad.getEmail(), identidad.getCedula());
+            CitizenProfile profile = auth.findByUid(identity.getUid());
+            if (profile == null) {
+                profile = auth.createProfile(identity.getUid(), identity.getName(), identity.getEmail(), identity.getNationalId());
             }
-            auth.registrarEvento(identidad.getUid(), "OK", "inicio de sesion");
+            auth.recordLoginEvent(identity.getUid(), "OK", "login");
 
-            UsuarioSesion usuario = UsuarioSesion.desde(perfil);
-            SesionWeb.iniciar(req, usuario, token.idToken());
-            resp.sendRedirect(req.getContextPath() + usuario.getHome());
+            SessionUser user = SessionUser.from(profile);
+            WebSession.start(req, user, token.idToken());
+            resp.sendRedirect(req.getContextPath() + user.getHome());
         } catch (GubuyException ex) {
-            auth.registrarEvento(null, "ERROR", ex.getMessage());
-            redirigirError(req, resp, ex.getMessage());
+            auth.recordLoginEvent(null, "ERROR", ex.getMessage());
+            redirectWithError(req, resp, ex.getMessage());
         } catch (RuntimeException ex) {
-            LOG.log(Level.SEVERE, "Error al cerrar el login con gub.uy", ex);
-            auth.registrarEvento(null, "ERROR", "error interno");
-            redirigirError(req, resp, "No se pudo completar el inicio de sesion.");
+            LOG.log(Level.SEVERE, "Could not complete the gub.uy login", ex);
+            auth.recordLoginEvent(null, "ERROR", "internal error");
+            redirectWithError(req, resp, "No se pudo completar el inicio de sesion.");
         }
     }
 
-    private static void redirigirError(HttpServletRequest req, HttpServletResponse resp, String mensaje)
+    private static void redirectWithError(HttpServletRequest req, HttpServletResponse resp, String message)
             throws IOException {
         resp.sendRedirect(req.getContextPath() + "/login?error="
-                + URLEncoder.encode(mensaje, StandardCharsets.UTF_8));
+                + URLEncoder.encode(message, StandardCharsets.UTF_8));
     }
 }

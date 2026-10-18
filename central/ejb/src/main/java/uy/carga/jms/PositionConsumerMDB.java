@@ -115,7 +115,7 @@ public class PositionConsumerMDB implements MessageListener {
             // receivedAt lo pone el nodo; sin él (por ejemplo, probando con curl) no se pueden
             // calcular los tiempos, pero el evento igual tiene que quedar en el log
             if (positionEvent.receivedAt() == null) {
-                LOG.info("posición procesada");
+                LOG.info("position processed");
                 return;
             }
 
@@ -128,7 +128,7 @@ public class PositionConsumerMDB implements MessageListener {
             MDC.put("waitQueueMs", waitQueueMs);
             MDC.put("arrivalDelayMs", arrivalDelayMs);
             metrics.timer("positions.queue.wait").record(waitQueueMs, TimeUnit.MILLISECONDS);
-            LOG.info("posición procesada");
+            LOG.info("position processed");
 
         } catch (JMSException | RuntimeException e) {
             // Errores por tipo (letra §4.4.8). El contenedor deshace la transacción y el broker

@@ -26,60 +26,60 @@ import javax.crypto.spec.SecretKeySpec;
  */
 public final class JwtValidator {
 
-    private static final long TOLERANCIA_SEGUNDOS = 60;
+    private static final long TOLERANCE_SECONDS = 60;
 
     private JwtValidator() {
     }
 
-    public static JsonObject validar(String jwt, String issuer, String audience, String clientSecret, JsonObject jwks)
+    public static JsonObject validate(String jwt, String issuer, String audience, String clientSecret, JsonObject jwks)
             throws GubuyException {
-        String[] partes = jwt.split("\\.");
-        if (partes.length != 3) {
+        String[] parts = jwt.split("\\.");
+        if (parts.length != 3) {
             throw new GubuyException("El id_token no tiene el formato esperado.");
         }
-        JsonObject header = leerJson(partes[0]);
-        String alg = texto(header, "alg");
+        JsonObject header = readJson(parts[0]);
+        String alg = text(header, "alg");
         if (alg == null || "none".equalsIgnoreCase(alg)) {
             throw new GubuyException("El id_token no trae un algoritmo de firma aceptado.");
         }
-        byte[] firma = base64Url(partes[2]);
-        byte[] firmado = (partes[0] + "." + partes[1]).getBytes(StandardCharsets.US_ASCII);
+        byte[] signatureBytes = base64Url(parts[2]);
+        byte[] signedBytes = (parts[0] + "." + parts[1]).getBytes(StandardCharsets.US_ASCII);
         if ("RS256".equals(alg)) {
-            verificarRsa(firmado, firma, texto(header, "kid"), jwks);
+            verifyRsa(signedBytes, signatureBytes, text(header, "kid"), jwks);
         } else if ("HS256".equals(alg)) {
-            verificarHmac(firmado, firma, clientSecret);
+            verifyHmac(signedBytes, signatureBytes, clientSecret);
         } else {
             throw new GubuyException("Algoritmo de firma no soportado: " + alg);
         }
 
-        JsonObject payload = leerJson(partes[1]);
-        if (!issuer.equals(texto(payload, "iss"))) {
+        JsonObject payload = readJson(parts[1]);
+        if (!issuer.equals(text(payload, "iss"))) {
             throw new GubuyException("El emisor del id_token no es gub.uy.");
         }
-        if (!audienciaValida(payload.get("aud"), audience)) {
+        if (!isValidAudience(payload.get("aud"), audience)) {
             throw new GubuyException("El id_token no es para este cliente.");
         }
         if (!payload.containsKey("exp") || payload.isNull("exp")) {
             throw new GubuyException("El id_token no trae vencimiento.");
         }
         JsonNumber exp = payload.getJsonNumber("exp");
-        long ahora = Instant.now().getEpochSecond();
-        if (exp.longValue() < ahora - TOLERANCIA_SEGUNDOS) {
+        long now = Instant.now().getEpochSecond();
+        if (exp.longValue() < now - TOLERANCE_SECONDS) {
             throw new GubuyException("El id_token esta vencido.");
         }
         return payload;
     }
 
-    private static void verificarRsa(byte[] firmado, byte[] firma, String kid, JsonObject jwks) throws GubuyException {
-        JsonObject jwk = buscarClave(jwks, kid);
+    private static void verifyRsa(byte[] signedBytes, byte[] signatureBytes, String kid, JsonObject jwks) throws GubuyException {
+        JsonObject jwk = findKey(jwks, kid);
         try {
-            BigInteger modulo = new BigInteger(1, base64Url(texto(jwk, "n")));
-            BigInteger exponente = new BigInteger(1, base64Url(texto(jwk, "e")));
-            PublicKey clave = KeyFactory.getInstance("RSA").generatePublic(new RSAPublicKeySpec(modulo, exponente));
+            BigInteger modulus = new BigInteger(1, base64Url(text(jwk, "n")));
+            BigInteger exponent = new BigInteger(1, base64Url(text(jwk, "e")));
+            PublicKey key = KeyFactory.getInstance("RSA").generatePublic(new RSAPublicKeySpec(modulus, exponent));
             Signature signature = Signature.getInstance("SHA256withRSA");
-            signature.initVerify(clave);
-            signature.update(firmado);
-            if (!signature.verify(firma)) {
+            signature.initVerify(key);
+            signature.update(signedBytes);
+            if (!signature.verify(signatureBytes)) {
                 throw new GubuyException("La firma del id_token no es valida.");
             }
         } catch (GeneralSecurityException ex) {
@@ -87,12 +87,12 @@ public final class JwtValidator {
         }
     }
 
-    private static void verificarHmac(byte[] firmado, byte[] firma, String clientSecret) throws GubuyException {
+    private static void verifyHmac(byte[] signedBytes, byte[] signatureBytes, String clientSecret) throws GubuyException {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(clientSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
-            byte[] esperada = mac.doFinal(firmado);
-            if (!java.security.MessageDigest.isEqual(esperada, firma)) {
+            byte[] expected = mac.doFinal(signedBytes);
+            if (!java.security.MessageDigest.isEqual(expected, signatureBytes)) {
                 throw new GubuyException("La firma del id_token no es valida.");
             }
         } catch (GeneralSecurityException ex) {
@@ -100,7 +100,7 @@ public final class JwtValidator {
         }
     }
 
-    private static JsonObject buscarClave(JsonObject jwks, String kid) throws GubuyException {
+    private static JsonObject findKey(JsonObject jwks, String kid) throws GubuyException {
         if (jwks == null) {
             throw new GubuyException("gub.uy no publico sus claves de firma.");
         }
@@ -108,29 +108,29 @@ public final class JwtValidator {
         if (keys == null || keys.isEmpty()) {
             throw new GubuyException("gub.uy no publico sus claves de firma.");
         }
-        JsonObject unica = null;
-        for (JsonValue valor : keys) {
-            if (valor.getValueType() != JsonValue.ValueType.OBJECT) {
+        JsonObject single = null;
+        for (JsonValue value : keys) {
+            if (value.getValueType() != JsonValue.ValueType.OBJECT) {
                 continue;
             }
-            JsonObject clave = valor.asJsonObject();
-            if (!"RSA".equals(texto(clave, "kty"))) {
+            JsonObject key = value.asJsonObject();
+            if (!"RSA".equals(text(key, "kty"))) {
                 continue;
             }
-            if (kid != null && kid.equals(texto(clave, "kid"))) {
-                return clave;
+            if (kid != null && kid.equals(text(key, "kid"))) {
+                return key;
             }
-            if (unica == null) {
-                unica = clave;
+            if (single == null) {
+                single = key;
             }
         }
-        if (kid == null && unica != null) {
-            return unica;
+        if (kid == null && single != null) {
+            return single;
         }
         throw new GubuyException("No esta la clave que firmo el id_token.");
     }
 
-    private static boolean audienciaValida(JsonValue aud, String clientId) {
+    private static boolean isValidAudience(JsonValue aud, String clientId) {
         if (aud == null) {
             return false;
         }
@@ -138,9 +138,9 @@ public final class JwtValidator {
             return clientId.equals(((JsonString) aud).getString());
         }
         if (aud.getValueType() == JsonValue.ValueType.ARRAY) {
-            for (JsonValue valor : aud.asJsonArray()) {
-                if (valor.getValueType() == JsonValue.ValueType.STRING
-                        && clientId.equals(((JsonString) valor).getString())) {
+            for (JsonValue value : aud.asJsonArray()) {
+                if (value.getValueType() == JsonValue.ValueType.STRING
+                        && clientId.equals(((JsonString) value).getString())) {
                     return true;
                 }
             }
@@ -148,34 +148,34 @@ public final class JwtValidator {
         return false;
     }
 
-    private static JsonObject leerJson(String parte) throws GubuyException {
-        try (JsonReader reader = Json.createReader(new StringReader(new String(base64Url(parte), StandardCharsets.UTF_8)))) {
+    private static JsonObject readJson(String part) throws GubuyException {
+        try (JsonReader reader = Json.createReader(new StringReader(new String(base64Url(part), StandardCharsets.UTF_8)))) {
             return reader.readObject();
         } catch (RuntimeException ex) {
             throw new GubuyException("No se pudo leer el id_token.");
         }
     }
 
-    private static String texto(JsonObject json, String clave) {
-        if (json == null || !json.containsKey(clave) || json.isNull(clave)) {
+    private static String text(JsonObject json, String key) {
+        if (json == null || !json.containsKey(key) || json.isNull(key)) {
             return null;
         }
-        JsonValue valor = json.get(clave);
-        if (valor.getValueType() != JsonValue.ValueType.STRING) {
+        JsonValue value = json.get(key);
+        if (value.getValueType() != JsonValue.ValueType.STRING) {
             return null;
         }
-        return ((JsonString) valor).getString();
+        return ((JsonString) value).getString();
     }
 
-    static byte[] base64Url(String valor) {
-        return Base64.getUrlDecoder().decode(pad(valor));
+    static byte[] base64Url(String value) {
+        return Base64.getUrlDecoder().decode(pad(value));
     }
 
-    private static String pad(String valor) {
-        int resto = valor.length() % 4;
-        if (resto == 0) {
-            return valor;
+    private static String pad(String value) {
+        int remainder = value.length() % 4;
+        if (remainder == 0) {
+            return value;
         }
-        return valor + "====".substring(resto);
+        return value + "====".substring(remainder);
     }
 }

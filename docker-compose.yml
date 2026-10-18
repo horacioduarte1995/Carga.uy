@@ -75,17 +75,17 @@ services:
         condition: service_healthy
       broker:
         condition: service_started
-  nodo-tracking:
+  tracking-node:
     logging: *logging
     build:
-      context: nodo-tracking
+      context: tracking-node
       # Nativo, la misma imagen que va a Knative: lo que solo falla en nativo (por ejemplo, una
       # clase que Jackson usa por reflexión sin registrar) aparece acá y no al desplegar. El build
       # tarda unos 2,5 min y pide 3-4 GB de RAM; para programar el nodo se usa ./mvnw quarkus:dev
       dockerfile: Dockerfile.native
     environment:
-      NODO_TRACKING_USER: ${BROKER_USER}
-      NODO_TRACKING_PASSWORD: ${BROKER_PASSWORD}
+      TRACKING_NODE_USER: ${BROKER_USER}
+      TRACKING_NODE_PASSWORD: ${BROKER_PASSWORD}
       # Trazas a Jaeger (on/off), con el perfil de Quarkus tracing-on o tracing-off
       QUARKUS_PROFILE: prod,tracing-${TRACING:-off}
     ports:
@@ -96,20 +96,20 @@ services:
       - broker
 
   # Observabilidad (D3): solo con el perfil, para no gastar RAM cuando no se usa.
-  # docker compose --profile observabilidad up, o COMPOSE_PROFILES=observabilidad en el .env
+  # docker compose --profile observability up, o COMPOSE_PROFILES=observability en el .env
   jaeger:
     image: cr.jaegertracing.io/jaegertracing/jaeger:2.21.0
-    profiles: [observabilidad]
+    profiles: [observability]
     logging: *logging
     command: ["--config", "/etc/jaeger/jaeger.yaml"]
     volumes:
-      - ./observabilidad/jaeger.yaml:/etc/jaeger/jaeger.yaml:ro
+      - ./observability/jaeger.yaml:/etc/jaeger/jaeger.yaml:ro
     ports:
       # Interfaz web de Jaeger
       - "127.0.0.1:16686:16686"
   prometheus:
     image: prom/prometheus:v3.15.0
-    profiles: [observabilidad]
+    profiles: [observability]
     logging: *logging
     command:
       - --config.file=/etc/prometheus/prometheus.yml
@@ -118,7 +118,7 @@ services:
       - --storage.tsdb.retention.time=2d
       - --storage.tsdb.retention.size=200MB
     volumes:
-      - ./observabilidad/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     ports:
       - "127.0.0.1:9090:9090"
 

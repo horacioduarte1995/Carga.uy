@@ -74,7 +74,7 @@ public class QueueSizeMetric {
         if (timeout.compareTo(interval) >= 0) {
             // Si no, una consulta podría seguir esperando cuando ya toca la siguiente
             throw new IllegalStateException(
-                    "QUEUE_SIZE_POLL_TIMEOUT_SECONDS tiene que ser menor que QUEUE_SIZE_POLL_INTERVAL_SECONDS");
+                    "QUEUE_SIZE_POLL_TIMEOUT_SECONDS must be less than QUEUE_SIZE_POLL_INTERVAL_SECONDS");
         }
         String credentials = System.getenv("BROKER_USER") + ":" + System.getenv("BROKER_PASSWORD");
         http = HttpClient.newBuilder().connectTimeout(timeout).build();
@@ -86,7 +86,7 @@ public class QueueSizeMetric {
                 .POST(HttpRequest.BodyPublishers.ofString(READ_MESSAGE_COUNT))
                 .build();
         Gauge.builder("positions.queue.size", this, metric -> metric.size)
-                .description("Posiciones esperando en " + QUEUE)
+                .description("Positions waiting in " + QUEUE)
                 .register(metrics);
         // Sin persistir: un timer de métricas no tiene que sobrevivir a un reinicio
         timers.createIntervalTimer(0, interval.toMillis(), new TimerConfig(null, false));
@@ -98,14 +98,14 @@ public class QueueSizeMetric {
             HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
             size = messageCount(response.body());
             if (failing) {
-                LOG.info("se volvió a leer el tamaño de la cola");
+                LOG.info("the queue size can be read again");
                 failing = false;
             }
         } catch (IOException | RuntimeException e) {
             size = Double.NaN;
             // Una sola vez por caída, no cada 15 s: la caída del broker ya se ve en el nodo y el MDB
             if (!failing) {
-                LOG.warnf("no se pudo leer el tamaño de la cola: %s", e.getMessage());
+                LOG.warnf("could not read the queue size: %s", e.getMessage());
                 failing = true;
             }
         } catch (InterruptedException e) {
@@ -118,7 +118,7 @@ public class QueueSizeMetric {
     private double messageCount(String body) {
         Map<String, Object> response = jsonb.fromJson(body, Map.class);
         if (!(response.get("value") instanceof Map<?, ?> queues) || queues.isEmpty()) {
-            throw new IllegalStateException("el broker no devolvió la cola " + QUEUE + ": " + response.get("error"));
+            throw new IllegalStateException("the broker did not return the queue " + QUEUE + ": " + response.get("error"));
         }
         Map<String, Object> queue = (Map<String, Object>) queues.values().iterator().next();
         return ((Number) queue.get("MessageCount")).doubleValue();
@@ -138,7 +138,7 @@ public class QueueSizeMetric {
         } catch (NumberFormatException e) {
             // cae al error de abajo
         }
-        throw new IllegalStateException(name + " tiene que ser una cantidad de segundos mayor que 0, no '" + value + "'");
+        throw new IllegalStateException(name + " must be a number of seconds greater than 0, not '" + value + "'");
     }
 
     private static String env(String name, String defaultValue) {
