@@ -14,29 +14,29 @@ import java.util.regex.Pattern;
  */
 public final class ScriptSql {
 
-    static final String RECURSO_AUDITORIA = "db/auditoria-fiscalizacion-append-only.sql";
-    static final String RECURSO_SEED = "db/seed-fiscalizacion-dev.sql";
+    static final String RESOURCE_AUDIT = "db/inspection-audit-append-only.sql";
+    static final String RESOURCE_SEED = "db/seed-inspection-dev.sql";
 
-    private static final Pattern SEPARADOR = Pattern.compile("(?m)^---\\s*$");
+    private static final Pattern SEPARATOR = Pattern.compile("(?m)^---\\s*$");
 
     private ScriptSql() {
     }
 
-    public static List<String> sentencias(String script) {
-        List<String> sentencias = new ArrayList<>();
-        for (String parte : SEPARADOR.split(script)) {
-            String sentencia = parte.trim();
-            if (!sentencia.isEmpty()) {
-                sentencias.add(sentencia);
+    public static List<String> statements(String script) {
+        List<String> statements = new ArrayList<>();
+        for (String parte : SEPARATOR.split(script)) {
+            String statement = parte.trim();
+            if (!statement.isEmpty()) {
+                statements.add(statement);
             }
         }
-        return sentencias;
+        return statements;
     }
 
-    static String leer(String recurso) {
-        InputStream in = ScriptSql.class.getClassLoader().getResourceAsStream(recurso);
+    static String read(String resource) {
+        InputStream in = ScriptSql.class.getClassLoader().getResourceAsStream(resource);
         if (in == null) {
-            throw new IllegalStateException("No está el script " + recurso);
+            throw new IllegalStateException("No está el script " + resource);
         }
         try (InputStream recursoAbierto = in) {
             return new String(recursoAbierto.readAllBytes(), StandardCharsets.UTF_8);

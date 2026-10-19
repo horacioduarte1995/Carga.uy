@@ -9,31 +9,31 @@ import uy.carga.domain.RolUsuario;
  */
 public final class Actor {
 
-    public static final String ATRIBUTO = "uy.carga.actor";
+    public static final String ATTRIBUTE = "uy.carga.actor";
 
-    private final String usuarioId;
-    private final RolUsuario rol;
-    private final Long empresaId;
+    private final String userId;
+    private final RolUsuario role;
+    private final Long companyId;
 
-    public Actor(String usuarioId, RolUsuario rol, Long empresaId) {
-        if (usuarioId == null || usuarioId.isBlank()) {
+    public Actor(String userId, RolUsuario role, Long companyId) {
+        if (userId == null || userId.isBlank()) {
             throw new IllegalArgumentException("El usuario es obligatorio.");
         }
-        this.usuarioId = usuarioId;
-        this.rol = rol;
-        this.empresaId = empresaId;
+        this.userId = userId;
+        this.role = role;
+        this.companyId = companyId;
     }
 
-    public String getUsuarioId() {
-        return usuarioId;
+    public String getUserId() {
+        return userId;
     }
 
-    public RolUsuario getRol() {
-        return rol;
+    public RolUsuario getRole() {
+        return role;
     }
 
-    public Long getEmpresaId() {
-        return empresaId;
+    public Long getCompanyId() {
+        return companyId;
     }
 
     @Override
@@ -44,11 +44,11 @@ public final class Actor {
         if (!(otro instanceof Actor actor)) {
             return false;
         }
-        return usuarioId.equals(actor.usuarioId) && rol == actor.rol && Objects.equals(empresaId, actor.empresaId);
+        return userId.equals(actor.userId) && role == actor.role && Objects.equals(companyId, actor.companyId);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(usuarioId, rol, empresaId);
+        return Objects.hash(userId, role, companyId);
     }
 }

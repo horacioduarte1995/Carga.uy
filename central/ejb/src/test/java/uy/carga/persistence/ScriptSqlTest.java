@@ -12,15 +12,15 @@ class ScriptSqlTest {
 
     @Test
     void elScriptDeAuditoriaQuedaEnTresSentenciasIdempotentes() {
-        List<String> sentencias = ScriptSql.sentencias(ScriptSql.leer(ScriptSql.RECURSO_AUDITORIA));
+        List<String> statements = ScriptSql.statements(ScriptSql.read(ScriptSql.RESOURCE_AUDIT));
 
-        assertEquals(3, sentencias.size());
-        assertTrue(sentencias.get(0).contains("CREATE OR REPLACE FUNCTION fn_auditoria_fiscalizacion_append_only"));
-        assertTrue(sentencias.get(0).contains("RAISE EXCEPTION"));
-        assertTrue(sentencias.get(1).startsWith("DROP TRIGGER IF EXISTS trg_auditoria_fiscalizacion_append_only"));
-        assertTrue(sentencias.get(2).contains("CREATE TRIGGER trg_auditoria_fiscalizacion_append_only"));
-        assertTrue(sentencias.get(2).contains("BEFORE UPDATE OR DELETE ON auditoria_fiscalizacion"));
-        assertFalse(String.join("\n", sentencias).contains("REVOKE"));
+        assertEquals(3, statements.size());
+        assertTrue(statements.get(0).contains("CREATE OR REPLACE FUNCTION fn_inspection_audit_append_only"));
+        assertTrue(statements.get(0).contains("RAISE EXCEPTION"));
+        assertTrue(statements.get(1).startsWith("DROP TRIGGER IF EXISTS trg_inspection_audit_append_only"));
+        assertTrue(statements.get(2).contains("CREATE TRIGGER trg_inspection_audit_append_only"));
+        assertTrue(statements.get(2).contains("BEFORE UPDATE OR DELETE ON inspection_audit"));
+        assertFalse(String.join("\n", statements).contains("REVOKE"));
     }
 
     @Test
@@ -33,22 +33,22 @@ class ScriptSqlTest {
                 END;
                 $$;
                 ---
-                DROP TRIGGER IF EXISTS t ON auditoria_fiscalizacion;
+                DROP TRIGGER IF EXISTS t ON inspection_audit;
                 """;
 
-        List<String> sentencias = ScriptSql.sentencias(script);
+        List<String> statements = ScriptSql.statements(script);
 
-        assertEquals(2, sentencias.size());
-        assertTrue(sentencias.get(0).contains("RAISE EXCEPTION"));
-        assertTrue(sentencias.get(1).startsWith("DROP TRIGGER IF EXISTS"));
+        assertEquals(2, statements.size());
+        assertTrue(statements.get(0).contains("RAISE EXCEPTION"));
+        assertTrue(statements.get(1).startsWith("DROP TRIGGER IF EXISTS"));
     }
 
     @Test
     void elSeedDeDesarrolloEsIdempotenteYCubreEstadosYRoles() {
-        List<String> sentencias = ScriptSql.sentencias(ScriptSql.leer(ScriptSql.RECURSO_SEED));
-        String script = String.join("\n", sentencias);
+        List<String> statements = ScriptSql.statements(ScriptSql.read(ScriptSql.RESOURCE_SEED));
+        String script = String.join("\n", statements);
 
-        assertEquals(16, sentencias.size());
+        assertEquals(16, statements.size());
         assertTrue(script.contains("ON CONFLICT (id) DO NOTHING"));
         assertTrue(script.contains("WHERE NOT EXISTS"));
         assertTrue(script.contains("214567890012"));
@@ -57,15 +57,15 @@ class ScriptSqlTest {
         assertTrue(script.contains("dev-ciudadano-a"));
         assertTrue(script.contains("dev-ciudadano-b"));
         assertTrue(script.contains("dev-chofer"));
-        assertTrue(script.contains("'DETECTADA'"));
-        assertTrue(script.contains("'NOTIFICADA'"));
-        assertTrue(script.contains("'EN_DESCARGO'"));
-        assertTrue(script.contains("'CONFIRMADA'"));
-        assertTrue(script.contains("'DESESTIMADA'"));
-        assertTrue(script.contains("EXCESO_CARGA"));
-        assertTrue(script.contains("VEHICULO_SIN_HABILITACION"));
-        assertTrue(script.contains("VIAJE_SIN_GUIA"));
-        assertTrue(script.contains("DESVIO_DE_RUTA"));
+        assertTrue(script.contains("'DETECTED'"));
+        assertTrue(script.contains("'NOTIFIED'"));
+        assertTrue(script.contains("'IN_DEFENSE'"));
+        assertTrue(script.contains("'CONFIRMED'"));
+        assertTrue(script.contains("'DISMISSED'"));
+        assertTrue(script.contains("OVERLOAD"));
+        assertTrue(script.contains("UNAUTHORIZED_VEHICLE"));
+        assertTrue(script.contains("TRIP_WITHOUT_WAYBILL"));
+        assertTrue(script.contains("ROUTE_DEVIATION"));
         assertTrue(script.contains("VALUES (1, 10)"));
         assertTrue(script.contains("AT TIME ZONE 'America/Montevideo'"));
         assertFalse(script.contains("CURRENT_DATE"));

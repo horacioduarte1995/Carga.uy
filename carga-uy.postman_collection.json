@@ -415,7 +415,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{central}}/dev/login?perfil=funcionario",
+            "url": "{{central}}/dev/login?profile=funcionario",
             "description": "Login de prueba. Crea la sesión de funcionario y guarda JSESSIONID. No es gub.uy."
           }
         },
@@ -428,7 +428,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"401\", () => pm.response.to.have.status(401));",
-                  "pm.test(\"NO_AUTENTICADO\", () => pm.expect(pm.response.json().codigo).to.eql(\"NO_AUTENTICADO\"));"
+                  "pm.test(\"UNAUTHENTICATED\", () => pm.expect(pm.response.json().code).to.eql(\"UNAUTHENTICATED\"));"
                 ]
               }
             }
@@ -436,7 +436,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{central}}/api/fiscalizacion/bandeja",
+            "url": "{{central}}/api/inspection/inbox",
             "description": "Sin cookie responde 401. El rol del body o de un header no alcanza."
           },
           "protocolProfileBehavior": {
@@ -470,7 +470,7 @@
                 "value": "JSESSIONID={{jsessionid}}"
               }
             ],
-            "url": "{{central}}/api/fiscalizacion/bandeja",
+            "url": "{{central}}/api/inspection/inbox",
             "description": "Casos en descargo y notificados con plazo vencido. Guarda el primero en casoId y casoVersion. Necesita el seed y la sesión de funcionario."
           },
           "protocolProfileBehavior": {
@@ -499,7 +499,7 @@
                 "value": "JSESSIONID={{jsessionid}}"
               }
             ],
-            "url": "{{central}}/api/fiscalizacion/casos/{{casoId}}",
+            "url": "{{central}}/api/inspection/cases/{{casoId}}",
             "description": "Detalle para el funcionario, con la versión que hay que reenviar al resolver."
           },
           "protocolProfileBehavior": {
@@ -515,7 +515,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"DATO_INVALIDO\", () => pm.expect(pm.response.json().codigo).to.eql(\"DATO_INVALIDO\"));"
+                  "pm.test(\"INVALID_DATA\", () => pm.expect(pm.response.json().code).to.eql(\"INVALID_DATA\"));"
                 ]
               }
             }
@@ -532,8 +532,8 @@
                 "value": "JSESSIONID={{jsessionid}}"
               }
             ],
-            "url": "{{central}}/api/fiscalizacion/casos/{{casoId}}/resolucion",
-            "description": "Solo se acepta CONFIRMAR o DESESTIMAR.",
+            "url": "{{central}}/api/inspection/cases/{{casoId}}/resolution",
+            "description": "Solo se acepta CONFIRM o DISMISS.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"decision\": \"ARCHIVAR\",\n  \"fundamento\": \"Fundamento de prueba suficiente.\",\n  \"version\": {{casoVersion}}\n}",
@@ -558,7 +558,7 @@
                 "exec": [
                   "pm.test(\"200 resuelto, o 409 si el caso ya no admite esa transición\", () => pm.expect(pm.response.code).to.be.oneOf([200, 409]));",
                   "if (pm.response.code === 409) {",
-                  "    pm.test(\"codigo\", () => pm.expect(pm.response.json().codigo).to.be.oneOf([\"ESTADO_INVALIDO\", \"PLAZO_VIGENTE\", \"CONFLICTO_VERSION\"]));",
+                  "    pm.test(\"codigo\", () => pm.expect(pm.response.json().code).to.be.oneOf([\"INVALID_STATUS\", \"DEADLINE_STILL_OPEN\", \"VERSION_CONFLICT\"]));",
                   "}"
                 ]
               }
@@ -576,11 +576,11 @@
                 "value": "JSESSIONID={{jsessionid}}"
               }
             ],
-            "url": "{{central}}/api/fiscalizacion/casos/{{casoId}}/resolucion",
+            "url": "{{central}}/api/inspection/cases/{{casoId}}/resolution",
             "description": "Confirma el primer caso de la bandeja. Si se corre dos veces, la segunda responde 409.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"decision\": \"CONFIRMAR\",\n  \"fundamento\": \"Fundamento de prueba suficiente.\",\n  \"version\": {{casoVersion}},\n  \"usuarioId\": \"dev-ciudadano-a\",\n  \"rol\": \"CIUDADANO\"\n}",
+              "raw": "{\n  \"decision\": \"CONFIRM\",\n  \"fundamento\": \"Fundamento de prueba suficiente.\",\n  \"version\": {{casoVersion}},\n  \"usuarioId\": \"dev-ciudadano-a\",\n  \"rol\": \"CIUDADANO\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -611,7 +611,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{central}}/dev/login?perfil=ciudadano-a",
+            "url": "{{central}}/dev/login?profile=ciudadano-a",
             "description": "Reemplaza la sesión por el ciudadano de la empresa A."
           }
         },
@@ -625,7 +625,7 @@
                 "exec": [
                   "pm.test(\"200\", () => pm.response.to.have.status(200));",
                   "const casos = pm.response.json();",
-                  "const propio = casos.find(c => c.estado === \"NOTIFICADA\") || casos[0];",
+                  "const propio = casos.find(c => c.status === \"NOTIFIED\") || casos[0];",
                   "if (propio) pm.collectionVariables.set(\"casoCiudadanoId\", propio.id);"
                 ]
               }
@@ -639,7 +639,7 @@
                 "value": "JSESSIONID={{jsessionid}}"
               }
             ],
-            "url": "{{central}}/api/fiscalizacion/mis-casos",
+            "url": "{{central}}/api/inspection/my-cases",
             "description": "Casos de la empresa del ciudadano. Guarda uno para el descargo."
           },
           "protocolProfileBehavior": {
@@ -655,7 +655,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"DATO_INVALIDO\", () => pm.expect(pm.response.json().codigo).to.eql(\"DATO_INVALIDO\"));"
+                  "pm.test(\"INVALID_DATA\", () => pm.expect(pm.response.json().code).to.eql(\"INVALID_DATA\"));"
                 ]
               }
             }
@@ -672,7 +672,7 @@
                 "value": "JSESSIONID={{jsessionid}}"
               }
             ],
-            "url": "{{central}}/api/fiscalizacion/casos/{{casoCiudadanoId}}/descargo",
+            "url": "{{central}}/api/inspection/cases/{{casoCiudadanoId}}/defense",
             "description": "Texto vacío o solo espacios: 400, sin cambiar el caso.",
             "body": {
               "mode": "raw",
@@ -697,7 +697,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"403\", () => pm.response.to.have.status(403));",
-                  "pm.test(\"NO_AUTORIZADO\", () => pm.expect(pm.response.json().codigo).to.eql(\"NO_AUTORIZADO\"));"
+                  "pm.test(\"UNAUTHORIZED\", () => pm.expect(pm.response.json().code).to.eql(\"UNAUTHORIZED\"));"
                 ]
               }
             }
@@ -718,11 +718,11 @@
                 "value": "FUNCIONARIO"
               }
             ],
-            "url": "{{central}}/api/fiscalizacion/casos/{{casoCiudadanoId}}/resolucion",
+            "url": "{{central}}/api/inspection/cases/{{casoCiudadanoId}}/resolution",
             "description": "La sesión es de ciudadano. El rol del body y del header se ignoran.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"decision\": \"CONFIRMAR\",\n  \"fundamento\": \"Fundamento de prueba suficiente.\",\n  \"version\": 0,\n  \"usuarioId\": \"dev-funcionario\",\n  \"rol\": \"FUNCIONARIO\"\n}",
+              "raw": "{\n  \"decision\": \"CONFIRM\",\n  \"fundamento\": \"Fundamento de prueba suficiente.\",\n  \"version\": 0,\n  \"usuarioId\": \"dev-funcionario\",\n  \"rol\": \"FUNCIONARIO\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -753,7 +753,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{central}}/dev/login?perfil=chofer",
+            "url": "{{central}}/dev/login?profile=chofer",
             "description": "Sesión de chofer de la empresa A."
           }
         },
@@ -766,7 +766,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"403\", () => pm.response.to.have.status(403));",
-                  "pm.test(\"NO_AUTORIZADO\", () => pm.expect(pm.response.json().codigo).to.eql(\"NO_AUTORIZADO\"));"
+                  "pm.test(\"UNAUTHORIZED\", () => pm.expect(pm.response.json().code).to.eql(\"UNAUTHORIZED\"));"
                 ]
               }
             }
@@ -779,7 +779,7 @@
                 "value": "JSESSIONID={{jsessionid}}"
               }
             ],
-            "url": "{{central}}/api/fiscalizacion/bandeja",
+            "url": "{{central}}/api/inspection/inbox",
             "description": "El chofer no es funcionario, aunque sea de la empresa del caso."
           },
           "protocolProfileBehavior": {
