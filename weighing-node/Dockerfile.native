@@ -1,0 +1,23 @@
+# Quarkus nativo, igual que el nodo de tracking: Mandrel compila la aplicación entera a un
+# ejecutable de Linux y la imagen final no tiene JVM.
+# jdk-25 y no jdk-21: con jdk-21 (Mandrel 23.1) Quarkus 3.40 corta el build con
+# "Quarkus currently supports 25.0.0".
+FROM quay.io/quarkus/ubi9-quarkus-mandrel-builder-image:jdk-25 AS build
+COPY --chown=quarkus:quarkus mvnw /code/mvnw
+COPY --chown=quarkus:quarkus .mvn /code/.mvn
+COPY --chown=quarkus:quarkus pom.xml /code/
+USER quarkus
+WORKDIR /code
+RUN ./mvnw -q -B dependency:go-offline
+COPY --chown=quarkus:quarkus src /code/src
+# El heap de native-image se acota: sin límite toma una parte de la RAM de la máquina entera
+ARG NATIVE_XMX=3g
+RUN ./mvnw -q -B package -DskipTests -Dnative -Dquarkus.native.native-image-xmx=${NATIVE_XMX}
+
+# Etapa 2: la imagen mínima que recomienda Quarkus para ejecutables nativos
+FROM quay.io/quarkus/ubi9-quarkus-micro-image:2.0
+WORKDIR /work/
+COPY --from=build --chown=1001:root /code/target/*-runner /work/application
+EXPOSE 8080
+USER 1001
+ENTRYPOINT ["./application"]
