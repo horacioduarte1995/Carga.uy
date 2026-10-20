@@ -26,10 +26,10 @@ public final class InspectionInbox {
     }
 
     private static boolean applies(InspectionCase inspectionCase, int dias, LocalDate hoy) {
-        if (inspectionCase.getStatus() == InspectionCaseStatus.IN_DEFENSE) {
+        if (inspectionCase.getStatus() == InspectionCaseStatus.EN_DESCARGO) {
             return true;
         }
-        if (inspectionCase.getStatus() != InspectionCaseStatus.NOTIFIED) {
+        if (inspectionCase.getStatus() != InspectionCaseStatus.NOTIFICADA) {
             return false;
         }
         LocalDate fecha = CaseNotificationDate.from(inspectionCase);

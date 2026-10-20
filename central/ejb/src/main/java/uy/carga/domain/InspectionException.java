@@ -16,38 +16,38 @@ public class InspectionException extends Exception {
     }
 
     public static InspectionException unauthenticated() {
-        return new InspectionException(InspectionErrorCode.UNAUTHENTICATED, "Tenés que iniciar sesión.");
+        return new InspectionException(InspectionErrorCode.NO_AUTENTICADO, "Tenés que iniciar sesión.");
     }
 
     public static InspectionException unauthorized() {
-        return new InspectionException(InspectionErrorCode.UNAUTHORIZED, "No estás autorizado para esta operación.");
+        return new InspectionException(InspectionErrorCode.NO_AUTORIZADO, "No estás autorizado para esta operación.");
     }
 
     public static InspectionException caseNotFound() {
-        return new InspectionException(InspectionErrorCode.CASE_NOT_FOUND, "No existe el caso.");
+        return new InspectionException(InspectionErrorCode.CASO_NO_ENCONTRADO, "No existe el caso.");
     }
 
     public static InspectionException versionConflict() {
         return new InspectionException(
-                InspectionErrorCode.VERSION_CONFLICT, "El caso fue modificado. Volvé a cargarlo.");
+                InspectionErrorCode.CONFLICTO_VERSION, "El caso fue modificado. Volvé a cargarlo.");
     }
 
     public static InspectionException invalidData(String message) {
-        return new InspectionException(InspectionErrorCode.INVALID_DATA, message);
+        return new InspectionException(InspectionErrorCode.DATO_INVALIDO, message);
     }
 
     public static InspectionException deadlineExpired() {
         return new InspectionException(
-                InspectionErrorCode.DEADLINE_EXPIRED, "El plazo de descargo está vencido.");
+                InspectionErrorCode.PLAZO_VENCIDO, "El plazo de descargo está vencido.");
     }
 
     public static InspectionException isDeadlineOpen() {
         return new InspectionException(
-                InspectionErrorCode.DEADLINE_STILL_OPEN, "El plazo de descargo sigue vigente.");
+                InspectionErrorCode.PLAZO_VIGENTE, "El plazo de descargo sigue vigente.");
     }
 
     public static InspectionException invalidStatus() {
         return new InspectionException(
-                InspectionErrorCode.INVALID_STATUS, "El caso no admite esa transición.");
+                InspectionErrorCode.ESTADO_INVALIDO, "El caso no admite esa transición.");
     }
 }

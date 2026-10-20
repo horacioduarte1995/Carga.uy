@@ -70,73 +70,73 @@ WHERE e.rut = '214567890012'
 ---
 
 INSERT INTO inspection_case (violation_type, status, version, company_id, vehicle_id, notification_date)
-SELECT 'OVERLOAD', 'DETECTED', 0, e.id, v.id, NULL
+SELECT 'EXCESO_CARGA', 'DETECTADA', 0, e.id, v.id, NULL
 FROM empresa e
 JOIN vehiculo v ON v.empresa_id = e.id AND v.matricula = 'FIS-SEED-A'
 WHERE e.rut = '214567890012'
   AND NOT EXISTS (
       SELECT 1 FROM inspection_case c
-      WHERE c.company_id = e.id AND c.status = 'DETECTED' AND c.violation_type = 'OVERLOAD'
+      WHERE c.company_id = e.id AND c.status = 'DETECTADA' AND c.violation_type = 'EXCESO_CARGA'
   );
 
 ---
 
 INSERT INTO inspection_case (violation_type, status, version, company_id, vehicle_id, notification_date)
-SELECT 'UNAUTHORIZED_VEHICLE', 'NOTIFIED', 0, e.id, v.id, (CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date
+SELECT 'VEHICULO_SIN_HABILITACION', 'NOTIFICADA', 0, e.id, v.id, (CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date
 FROM empresa e
 JOIN vehiculo v ON v.empresa_id = e.id AND v.matricula = 'FIS-SEED-A'
 WHERE e.rut = '214567890012'
   AND NOT EXISTS (
       SELECT 1 FROM inspection_case c
-      WHERE c.company_id = e.id AND c.status = 'NOTIFIED' AND c.violation_type = 'UNAUTHORIZED_VEHICLE'
+      WHERE c.company_id = e.id AND c.status = 'NOTIFICADA' AND c.violation_type = 'VEHICULO_SIN_HABILITACION'
   );
 
 ---
 
 INSERT INTO inspection_case (violation_type, status, version, company_id, vehicle_id, notification_date)
-SELECT 'TRIP_WITHOUT_WAYBILL', 'NOTIFIED', 0, e.id, v.id, (CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 30
+SELECT 'VIAJE_SIN_GUIA', 'NOTIFICADA', 0, e.id, v.id, (CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 30
 FROM empresa e
 JOIN vehiculo v ON v.empresa_id = e.id AND v.matricula = 'FIS-SEED-A'
 WHERE e.rut = '214567890012'
   AND NOT EXISTS (
       SELECT 1 FROM inspection_case c
-      WHERE c.company_id = e.id AND c.status = 'NOTIFIED' AND c.violation_type = 'TRIP_WITHOUT_WAYBILL'
+      WHERE c.company_id = e.id AND c.status = 'NOTIFICADA' AND c.violation_type = 'VIAJE_SIN_GUIA'
   );
 
 ---
 
 INSERT INTO inspection_case (violation_type, status, version, company_id, vehicle_id, notification_date)
-SELECT 'ROUTE_DEVIATION', 'IN_DEFENSE', 0, e.id, v.id, (CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 1
+SELECT 'DESVIO_DE_RUTA', 'EN_DESCARGO', 0, e.id, v.id, (CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 1
 FROM empresa e
 JOIN vehiculo v ON v.empresa_id = e.id AND v.matricula = 'FIS-SEED-A'
 WHERE e.rut = '214567890012'
   AND NOT EXISTS (
       SELECT 1 FROM inspection_case c
-      WHERE c.company_id = e.id AND c.status = 'IN_DEFENSE' AND c.violation_type = 'ROUTE_DEVIATION'
+      WHERE c.company_id = e.id AND c.status = 'EN_DESCARGO' AND c.violation_type = 'DESVIO_DE_RUTA'
   );
 
 ---
 
 INSERT INTO inspection_case (violation_type, status, version, company_id, vehicle_id, notification_date)
-SELECT 'OVERLOAD', 'CONFIRMED', 0, e.id, v.id, (CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 20
+SELECT 'EXCESO_CARGA', 'CONFIRMADA', 0, e.id, v.id, (CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 20
 FROM empresa e
 JOIN vehiculo v ON v.empresa_id = e.id AND v.matricula = 'FIS-SEED-B'
 WHERE e.rut = '219876540013'
   AND NOT EXISTS (
       SELECT 1 FROM inspection_case c
-      WHERE c.company_id = e.id AND c.status = 'CONFIRMED' AND c.violation_type = 'OVERLOAD'
+      WHERE c.company_id = e.id AND c.status = 'CONFIRMADA' AND c.violation_type = 'EXCESO_CARGA'
   );
 
 ---
 
 INSERT INTO inspection_case (violation_type, status, version, company_id, vehicle_id, notification_date)
-SELECT 'UNAUTHORIZED_VEHICLE', 'DISMISSED', 0, e.id, v.id, (CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 20
+SELECT 'VEHICULO_SIN_HABILITACION', 'DESESTIMADA', 0, e.id, v.id, (CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 20
 FROM empresa e
 JOIN vehiculo v ON v.empresa_id = e.id AND v.matricula = 'FIS-SEED-B'
 WHERE e.rut = '219876540013'
   AND NOT EXISTS (
       SELECT 1 FROM inspection_case c
-      WHERE c.company_id = e.id AND c.status = 'DISMISSED' AND c.violation_type = 'UNAUTHORIZED_VEHICLE'
+      WHERE c.company_id = e.id AND c.status = 'DESESTIMADA' AND c.violation_type = 'VEHICULO_SIN_HABILITACION'
   );
 
 ---
@@ -148,6 +148,6 @@ JOIN empresa e ON e.id = c.company_id
 JOIN vehiculo v ON v.id = c.vehicle_id
 WHERE e.rut = '214567890012'
   AND v.matricula = 'FIS-SEED-A'
-  AND c.status = 'IN_DEFENSE'
-  AND c.violation_type = 'ROUTE_DEVIATION'
+  AND c.status = 'EN_DESCARGO'
+  AND c.violation_type = 'DESVIO_DE_RUTA'
   AND NOT EXISTS (SELECT 1 FROM defense d WHERE d.case_id = c.id);

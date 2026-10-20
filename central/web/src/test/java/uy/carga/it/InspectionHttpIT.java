@@ -31,8 +31,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class InspectionHttpIT {
 
     private static final String RESOLUCION = """
-            {"decision":"CONFIRM","fundamento":"Fundamento de prueba suficiente.","version":1,\
-            "usuarioId":"dev-funcionario","rol":"FUNCIONARIO","companyId":1}""";
+            {"decision":"CONFIRMAR","fundamento":"Fundamento de prueba suficiente.","version":1,\
+            "usuarioId":"dev-funcionario","rol":"FUNCIONARIO","empresaId":1}""";
 
     @ArquillianResource
     private URL base;
@@ -62,7 +62,7 @@ class InspectionHttpIT {
                 HttpRequest.newBuilder(uri("api/inspection/inbox")).GET().build(),
                 HttpResponse.BodyHandlers.ofString());
         assertEquals(401, bandeja.statusCode());
-        assertTrue(bandeja.body().contains("UNAUTHENTICATED"));
+        assertTrue(bandeja.body().contains("NO_AUTENTICADO"));
 
         HttpResponse<String> resolucion = cliente().send(
                 HttpRequest.newBuilder(uri("api/inspection/cases/1/resolution"))
@@ -73,14 +73,14 @@ class InspectionHttpIT {
                         .build(),
                 HttpResponse.BodyHandlers.ofString());
         assertEquals(401, resolucion.statusCode());
-        assertTrue(resolucion.body().contains("UNAUTHENTICATED"));
+        assertTrue(resolucion.body().contains("NO_AUTENTICADO"));
     }
 
     @Test
     void laSesionMandaYElActorDelPedidoSeIgnora() throws Exception {
         HttpClient cliente = HttpClient.newBuilder().cookieHandler(new CookieManager()).build();
         HttpResponse<String> login = cliente.send(
-                HttpRequest.newBuilder(uri("dev/login?profile=ciudadano-a")).GET().build(),
+                HttpRequest.newBuilder(uri("dev/login?perfil=ciudadano-a")).GET().build(),
                 HttpResponse.BodyHandlers.ofString());
         assertEquals(200, login.statusCode(), login.body());
 
@@ -93,7 +93,7 @@ class InspectionHttpIT {
                         .build(),
                 HttpResponse.BodyHandlers.ofString());
         assertEquals(403, resolucion.statusCode(), resolucion.body());
-        assertTrue(resolucion.body().contains("UNAUTHORIZED"));
+        assertTrue(resolucion.body().contains("NO_AUTORIZADO"));
     }
 
     private HttpClient cliente() {

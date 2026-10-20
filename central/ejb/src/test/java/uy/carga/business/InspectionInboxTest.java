@@ -16,13 +16,13 @@ class InspectionInboxTest {
 
     @Test
     void entranEnDescargoYNotificadaConPlazoVencidoOrdenadasPorFecha() {
-        InspectionCase notificadaVencida = inspectionCase(1L, InspectionCaseStatus.NOTIFIED, LocalDate.of(2026, 10, 1));
-        InspectionCase notificadaVigente = inspectionCase(2L, InspectionCaseStatus.NOTIFIED, LocalDate.of(2026, 10, 2));
-        InspectionCase inDefense = inspectionCase(3L, InspectionCaseStatus.IN_DEFENSE, LocalDate.of(2026, 10, 5));
-        InspectionCase sinFecha = inspectionCase(4L, InspectionCaseStatus.IN_DEFENSE, null);
-        InspectionCase notificadaSinFecha = inspectionCase(5L, InspectionCaseStatus.NOTIFIED, null);
-        InspectionCase confirmada = inspectionCase(6L, InspectionCaseStatus.CONFIRMED, LocalDate.of(2026, 10, 1));
-        InspectionCase detectada = inspectionCase(7L, InspectionCaseStatus.DETECTED, null);
+        InspectionCase notificadaVencida = inspectionCase(1L, InspectionCaseStatus.NOTIFICADA, LocalDate.of(2026, 10, 1));
+        InspectionCase notificadaVigente = inspectionCase(2L, InspectionCaseStatus.NOTIFICADA, LocalDate.of(2026, 10, 2));
+        InspectionCase inDefense = inspectionCase(3L, InspectionCaseStatus.EN_DESCARGO, LocalDate.of(2026, 10, 5));
+        InspectionCase sinFecha = inspectionCase(4L, InspectionCaseStatus.EN_DESCARGO, null);
+        InspectionCase notificadaSinFecha = inspectionCase(5L, InspectionCaseStatus.NOTIFICADA, null);
+        InspectionCase confirmada = inspectionCase(6L, InspectionCaseStatus.CONFIRMADA, LocalDate.of(2026, 10, 1));
+        InspectionCase detectada = inspectionCase(7L, InspectionCaseStatus.DETECTADA, null);
 
         List<InspectionCase> bandeja = InspectionInbox.select(
                 List.of(sinFecha, confirmada, inDefense, notificadaVigente, detectada, notificadaSinFecha, notificadaVencida),

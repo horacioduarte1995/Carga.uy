@@ -1,12 +1,12 @@
 package uy.carga.domain;
 
 public enum ResolutionDecision {
-    CONFIRM,
-    DISMISS;
+    CONFIRMAR,
+    DESESTIMAR;
 
     public InspectionCaseStatus targetStatus() {
-        return this == CONFIRM
-                ? InspectionCaseStatus.CONFIRMED
-                : InspectionCaseStatus.DISMISSED;
+        return this == CONFIRMAR
+                ? InspectionCaseStatus.CONFIRMADA
+                : InspectionCaseStatus.DESESTIMADA;
     }
 }

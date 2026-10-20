@@ -20,25 +20,25 @@ class InspectionAuthorizationTest {
         InspectionAuthorization.citizen(CIUDADANO);
         InspectionAuthorization.sameCompany(CIUDADANO, 1L);
 
-        assertEquals(InspectionErrorCode.UNAUTHORIZED, code(() -> InspectionAuthorization.citizen(CHOFER)));
-        assertEquals(InspectionErrorCode.UNAUTHORIZED, code(() -> InspectionAuthorization.citizen(FUNCIONARIO)));
-        assertEquals(InspectionErrorCode.UNAUTHORIZED, code(() -> InspectionAuthorization.sameCompany(OTRO_CIUDADANO, 1L)));
+        assertEquals(InspectionErrorCode.NO_AUTORIZADO, code(() -> InspectionAuthorization.citizen(CHOFER)));
+        assertEquals(InspectionErrorCode.NO_AUTORIZADO, code(() -> InspectionAuthorization.citizen(FUNCIONARIO)));
+        assertEquals(InspectionErrorCode.NO_AUTORIZADO, code(() -> InspectionAuthorization.sameCompany(OTRO_CIUDADANO, 1L)));
         assertEquals(
-                InspectionErrorCode.UNAUTHORIZED,
+                InspectionErrorCode.NO_AUTORIZADO,
                 code(() -> InspectionAuthorization.sameCompany(new Actor("sin-empresa", RolUsuario.CIUDADANO, null), 1L)));
     }
 
     @Test
     void soloElFuncionarioResuelve() throws InspectionException {
         InspectionAuthorization.official(FUNCIONARIO);
-        assertEquals(InspectionErrorCode.UNAUTHORIZED, code(() -> InspectionAuthorization.official(CIUDADANO)));
-        assertEquals(InspectionErrorCode.UNAUTHORIZED, code(() -> InspectionAuthorization.official(CHOFER)));
+        assertEquals(InspectionErrorCode.NO_AUTORIZADO, code(() -> InspectionAuthorization.official(CIUDADANO)));
+        assertEquals(InspectionErrorCode.NO_AUTORIZADO, code(() -> InspectionAuthorization.official(CHOFER)));
     }
 
     @Test
     void sinActorNoHaySesion() {
-        assertEquals(InspectionErrorCode.UNAUTHENTICATED, code(() -> InspectionAuthorization.citizen(null)));
-        assertEquals(InspectionErrorCode.UNAUTHENTICATED, code(() -> InspectionAuthorization.official(null)));
+        assertEquals(InspectionErrorCode.NO_AUTENTICADO, code(() -> InspectionAuthorization.citizen(null)));
+        assertEquals(InspectionErrorCode.NO_AUTENTICADO, code(() -> InspectionAuthorization.official(null)));
     }
 
     private static InspectionErrorCode code(Action action) {

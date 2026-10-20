@@ -7,30 +7,30 @@ import uy.carga.domain.InspectionErrorCode;
  */
 public class InspectionError {
 
-    private String code;
-    private String message;
+    private String codigo;
+    private String mensaje;
 
     public InspectionError() {
     }
 
     public InspectionError(InspectionErrorCode code, String message) {
-        this.code = code.name();
-        this.message = message;
+        this.codigo = code.name();
+        this.mensaje = message;
     }
 
-    public String getCode() {
-        return code;
+    public String getCodigo() {
+        return codigo;
     }
 
-    public void setCode(String code) {
-        this.code = code;
+    public void setCodigo(String codigo) {
+        this.codigo = codigo;
     }
 
-    public String getMessage() {
-        return message;
+    public String getMensaje() {
+        return mensaje;
     }
 
-    public void setMessage(String message) {
-        this.message = message;
+    public void setMensaje(String mensaje) {
+        this.mensaje = mensaje;
     }
 }

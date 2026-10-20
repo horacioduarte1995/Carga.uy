@@ -1,13 +1,13 @@
 package uy.carga.domain;
 
 public enum InspectionCaseStatus {
-    DETECTED,
-    NOTIFIED,
-    IN_DEFENSE,
-    CONFIRMED,
-    DISMISSED;
+    DETECTADA,
+    NOTIFICADA,
+    EN_DESCARGO,
+    CONFIRMADA,
+    DESESTIMADA;
 
     public boolean isFinal() {
-        return this == CONFIRMED || this == DISMISSED;
+        return this == CONFIRMADA || this == DESESTIMADA;
     }
 }

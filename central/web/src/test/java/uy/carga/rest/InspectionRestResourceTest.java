@@ -12,23 +12,23 @@ class InspectionRestResourceTest {
 
     @Test
     void cadaCodigoSaleConSuHttp() {
-        assertEquals(401, InspectionResponse.status(InspectionErrorCode.UNAUTHENTICATED).getStatusCode());
-        assertEquals(403, InspectionResponse.status(InspectionErrorCode.UNAUTHORIZED).getStatusCode());
-        assertEquals(404, InspectionResponse.status(InspectionErrorCode.CASE_NOT_FOUND).getStatusCode());
-        assertEquals(400, InspectionResponse.status(InspectionErrorCode.INVALID_DATA).getStatusCode());
-        assertEquals(409, InspectionResponse.status(InspectionErrorCode.DEADLINE_EXPIRED).getStatusCode());
-        assertEquals(409, InspectionResponse.status(InspectionErrorCode.INVALID_STATUS).getStatusCode());
-        assertEquals(409, InspectionResponse.status(InspectionErrorCode.DEADLINE_STILL_OPEN).getStatusCode());
-        assertEquals(409, InspectionResponse.status(InspectionErrorCode.VERSION_CONFLICT).getStatusCode());
+        assertEquals(401, InspectionResponse.status(InspectionErrorCode.NO_AUTENTICADO).getStatusCode());
+        assertEquals(403, InspectionResponse.status(InspectionErrorCode.NO_AUTORIZADO).getStatusCode());
+        assertEquals(404, InspectionResponse.status(InspectionErrorCode.CASO_NO_ENCONTRADO).getStatusCode());
+        assertEquals(400, InspectionResponse.status(InspectionErrorCode.DATO_INVALIDO).getStatusCode());
+        assertEquals(409, InspectionResponse.status(InspectionErrorCode.PLAZO_VENCIDO).getStatusCode());
+        assertEquals(409, InspectionResponse.status(InspectionErrorCode.ESTADO_INVALIDO).getStatusCode());
+        assertEquals(409, InspectionResponse.status(InspectionErrorCode.PLAZO_VIGENTE).getStatusCode());
+        assertEquals(409, InspectionResponse.status(InspectionErrorCode.CONFLICTO_VERSION).getStatusCode());
     }
 
     @Test
     void laDecisionSoloAceptaConfirmarODesestimar() throws InspectionException {
-        assertEquals(ResolutionDecision.CONFIRM, InspectionRestResource.decision(" CONFIRM "));
-        assertEquals(ResolutionDecision.DISMISS, InspectionRestResource.decision("DISMISS"));
-        assertEquals(InspectionErrorCode.INVALID_DATA, code(() -> InspectionRestResource.decision(null)));
-        assertEquals(InspectionErrorCode.INVALID_DATA, code(() -> InspectionRestResource.decision(" ")));
-        assertEquals(InspectionErrorCode.INVALID_DATA, code(() -> InspectionRestResource.decision("ARCHIVAR")));
+        assertEquals(ResolutionDecision.CONFIRMAR, InspectionRestResource.decision(" CONFIRMAR "));
+        assertEquals(ResolutionDecision.DESESTIMAR, InspectionRestResource.decision("DESESTIMAR"));
+        assertEquals(InspectionErrorCode.DATO_INVALIDO, code(() -> InspectionRestResource.decision(null)));
+        assertEquals(InspectionErrorCode.DATO_INVALIDO, code(() -> InspectionRestResource.decision(" ")));
+        assertEquals(InspectionErrorCode.DATO_INVALIDO, code(() -> InspectionRestResource.decision("ARCHIVAR")));
     }
 
     private static InspectionErrorCode code(Action action) {

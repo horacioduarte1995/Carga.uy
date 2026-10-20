@@ -12,9 +12,9 @@ class CaseVersionTest {
     @Test
     void laVersionLeidaTieneQueCoincidir() throws InspectionException {
         CaseVersion.require(3L, 3L);
-        assertEquals(InspectionErrorCode.INVALID_DATA, code(() -> CaseVersion.require(null, 3L)));
-        assertEquals(InspectionErrorCode.VERSION_CONFLICT, code(() -> CaseVersion.require(2L, 3L)));
-        assertEquals(InspectionErrorCode.VERSION_CONFLICT, code(() -> CaseVersion.require(3L, null)));
+        assertEquals(InspectionErrorCode.DATO_INVALIDO, code(() -> CaseVersion.require(null, 3L)));
+        assertEquals(InspectionErrorCode.CONFLICTO_VERSION, code(() -> CaseVersion.require(2L, 3L)));
+        assertEquals(InspectionErrorCode.CONFLICTO_VERSION, code(() -> CaseVersion.require(3L, null)));
     }
 
     private static InspectionErrorCode code(Action action) {

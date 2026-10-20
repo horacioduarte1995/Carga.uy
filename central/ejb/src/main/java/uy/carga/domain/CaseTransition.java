@@ -16,17 +16,17 @@ public final class CaseTransition {
         if (origen == null || destino == null) {
             throw new IllegalArgumentException("El estado es obligatorio.");
         }
-        if (origen == InspectionCaseStatus.NOTIFIED && destino == InspectionCaseStatus.IN_DEFENSE) {
+        if (origen == InspectionCaseStatus.NOTIFICADA && destino == InspectionCaseStatus.EN_DESCARGO) {
             if (!isDeadlineOpen) {
                 throw InspectionException.deadlineExpired();
             }
             return destino;
         }
         if (isResolution(destino)) {
-            if (origen == InspectionCaseStatus.IN_DEFENSE) {
+            if (origen == InspectionCaseStatus.EN_DESCARGO) {
                 return destino;
             }
-            if (origen == InspectionCaseStatus.NOTIFIED) {
+            if (origen == InspectionCaseStatus.NOTIFICADA) {
                 if (isDeadlineOpen) {
                     throw InspectionException.isDeadlineOpen();
                 }
@@ -37,6 +37,6 @@ public final class CaseTransition {
     }
 
     private static boolean isResolution(InspectionCaseStatus destino) {
-        return destino == InspectionCaseStatus.CONFIRMED || destino == InspectionCaseStatus.DISMISSED;
+        return destino == InspectionCaseStatus.CONFIRMADA || destino == InspectionCaseStatus.DESESTIMADA;
     }
 }

@@ -39,7 +39,7 @@ class InspectionTextsTest {
 
     private static void assertInvalidData(Action action) {
         InspectionException ex = assertThrows(InspectionException.class, action::execute);
-        assertEquals(InspectionErrorCode.INVALID_DATA, ex.getCode());
+        assertEquals(InspectionErrorCode.DATO_INVALIDO, ex.getCode());
     }
 
     @FunctionalInterface

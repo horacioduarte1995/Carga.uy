@@ -1,5 +1,6 @@
 package uy.carga.business.dto;
 
+import jakarta.json.bind.annotation.JsonbProperty;
 import java.time.LocalDate;
 import uy.carga.domain.InspectionCaseStatus;
 import uy.carga.domain.ViolationType;
@@ -41,10 +42,12 @@ public class CaseDetail {
         return id;
     }
 
+    @JsonbProperty("tipo")
     public ViolationType getType() {
         return type;
     }
 
+    @JsonbProperty("estado")
     public InspectionCaseStatus getStatus() {
         return status;
     }
@@ -53,18 +56,22 @@ public class CaseDetail {
         return version;
     }
 
+    @JsonbProperty("empresaId")
     public Long getCompanyId() {
         return companyId;
     }
 
+    @JsonbProperty("vehiculoId")
     public Long getVehicleId() {
         return vehicleId;
     }
 
+    @JsonbProperty("fechaNotificacion")
     public LocalDate getNotificationDate() {
         return notificationDate;
     }
 
+    @JsonbProperty("descargo")
     public String getDefense() {
         return defense;
     }

@@ -61,7 +61,7 @@ public class InspectionServiceBean implements InspectionServiceLocal {
         String normalizado = InspectionTexts.defense(text);
         InspectionCaseStatus anterior = inspectionCase.getStatus();
         InspectionCaseStatus nuevo = CaseTransition.transition(
-                anterior, InspectionCaseStatus.IN_DEFENSE, isDeadlineOpen(inspectionCase));
+                anterior, InspectionCaseStatus.EN_DESCARGO, isDeadlineOpen(inspectionCase));
         if (defenseDao.findByCase(inspectionCase.getId()) != null) {
             throw InspectionException.invalidStatus();
         }
@@ -69,7 +69,7 @@ public class InspectionServiceBean implements InspectionServiceLocal {
         Defense defense = new Defense();
         defense.setInspectionCase(inspectionCase);
         defense.setText(normalizado);
-        save(defense, inspectionCase, anterior, nuevo, actor, AuditAction.SUBMIT_DEFENSE, normalizado);
+        save(defense, inspectionCase, anterior, nuevo, actor, AuditAction.PRESENTAR_DESCARGO, normalizado);
         return toDetail(inspectionCase, normalizado);
     }
 
@@ -94,7 +94,7 @@ public class InspectionServiceBean implements InspectionServiceLocal {
     public List<CaseSummary> getInbox(Actor actor) throws InspectionException {
         InspectionAuthorization.official(actor);
         List<InspectionCase> candidatos = caseDao.listByStatuses(
-                List.of(InspectionCaseStatus.NOTIFIED, InspectionCaseStatus.IN_DEFENSE));
+                List.of(InspectionCaseStatus.NOTIFICADA, InspectionCaseStatus.EN_DESCARGO));
         return InspectionInbox.select(candidatos, deadlineDays(), LocalDate.now()).stream()
                 .map(this::toSummary)
                 .toList();
@@ -124,7 +124,7 @@ public class InspectionServiceBean implements InspectionServiceLocal {
         InspectionCaseStatus nuevo = CaseTransition.transition(
                 anterior, decision.targetStatus(), isDeadlineOpen(inspectionCase));
         inspectionCase.setStatus(nuevo);
-        save(null, inspectionCase, anterior, nuevo, actor, AuditAction.RESOLVE, normalizado);
+        save(null, inspectionCase, anterior, nuevo, actor, AuditAction.RESOLVER, normalizado);
         return toDetail(inspectionCase);
     }
 
@@ -184,7 +184,7 @@ public class InspectionServiceBean implements InspectionServiceLocal {
     }
 
     private boolean isDeadlineOpen(InspectionCase inspectionCase) {
-        if (inspectionCase.getStatus() != InspectionCaseStatus.NOTIFIED) {
+        if (inspectionCase.getStatus() != InspectionCaseStatus.NOTIFICADA) {
             return false;
         }
         LocalDate fecha = CaseNotificationDate.from(inspectionCase);

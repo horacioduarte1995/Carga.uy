@@ -40,13 +40,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{central}}/dev/login?profile=ciudadano-a",
+              "raw": "{{central}}/dev/login?perfil=ciudadano-a",
               "host": [
                 "{{central}}"
               ],
               "path": [
                 "dev",
-                "login?profile=ciudadano-a"
+                "login?perfil=ciudadano-a"
               ]
             }
           }
@@ -63,20 +63,20 @@
                   "const casos = pm.response.json();",
                   "pm.test(\"Es una lista\", () => pm.expect(casos).to.be.an(\"array\"));",
                   "const set = (k, v) => pm.collectionVariables.set(k, v === undefined || v === null ? \"\" : String(v));",
-                  "const porFecha = (a, b) => String(a.notificationDate).localeCompare(String(b.notificationDate));",
-                  "const det  = casos.find(c => c.status === \"DETECTED\");",
-                  "const enD  = casos.find(c => c.status === \"IN_DEFENSE\");",
-                  "const hoy  = casos.filter(c => c.status === \"NOTIFIED\" && c.type === \"UNAUTHORIZED_VEHICLE\").sort(porFecha).pop();",
-                  "const venc = casos.filter(c => c.status === \"NOTIFIED\" && c.type === \"TRIP_WITHOUT_WAYBILL\").sort(porFecha)[0];",
-                  "const fin  = casos.find(c => c.status === \"CONFIRMED\" || c.status === \"DISMISSED\");",
-                  "set(\"cu3_empresaA\", casos.length ? casos[0].companyId : \"\");",
+                  "const porFecha = (a, b) => String(a.fechaNotificacion).localeCompare(String(b.fechaNotificacion));",
+                  "const det  = casos.find(c => c.estado === \"DETECTADA\");",
+                  "const enD  = casos.find(c => c.estado === \"EN_DESCARGO\");",
+                  "const hoy  = casos.filter(c => c.estado === \"NOTIFICADA\" && c.tipo === \"VEHICULO_SIN_HABILITACION\").sort(porFecha).pop();",
+                  "const venc = casos.filter(c => c.estado === \"NOTIFICADA\" && c.tipo === \"VIAJE_SIN_GUIA\").sort(porFecha)[0];",
+                  "const fin  = casos.find(c => c.estado === \"CONFIRMADA\" || c.estado === \"DESESTIMADA\");",
+                  "set(\"cu3_empresaA\", casos.length ? casos[0].empresaId : \"\");",
                   "set(\"cu3_idsA\", casos.map(c => c.id).join(\",\"));",
                   "[[\"det\", det], [\"enD\", enD], [\"hoy\", hoy], [\"venc\", venc], [\"fin\", fin]].forEach(([n, c]) => {",
                   "    set(\"cu3_id_\" + n, c && c.id);",
                   "    set(\"cu3_ver_\" + n, c && c.version);",
                   "});",
-                  "const faltan = [[\"DETECTED\", det], [\"IN_DEFENSE\", enD], [\"NOTIFIED de hoy (UNAUTHORIZED_VEHICLE)\", hoy],",
-                  "                [\"NOTIFIED vencida (TRIP_WITHOUT_WAYBILL)\", venc], [\"CONFIRMED/DISMISSED\", fin]].filter(x => !x[1]).map(x => x[0]);",
+                  "const faltan = [[\"DETECTADA\", det], [\"EN_DESCARGO\", enD], [\"NOTIFICADA de hoy (VEHICULO_SIN_HABILITACION)\", hoy],",
+                  "                [\"NOTIFICADA vencida (VIAJE_SIN_GUIA)\", venc], [\"CONFIRMADA/DESESTIMADA\", fin]].filter(x => !x[1]).map(x => x[0]);",
                   "pm.test(\"Están los 5 casos de prueba\" + (faltan.length ? \" (faltan: \" + faltan.join(\", \") + \")\" : \"\"), () => pm.expect(faltan).to.eql([]));"
                 ]
               }
@@ -130,13 +130,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{central}}/dev/login?profile=funcionario",
+              "raw": "{{central}}/dev/login?perfil=funcionario",
               "host": [
                 "{{central}}"
               ],
               "path": [
                 "dev",
-                "login?profile=funcionario"
+                "login?perfil=funcionario"
               ]
             }
           }
@@ -151,7 +151,7 @@
                 "exec": [
                   "const _id = pm.collectionVariables.get(\"cu3_id_enD\");",
                   "if (!_id) {",
-                  "    console.warn(\"OMITIDA: no hay un caso IN_DEFENSE. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    console.warn(\"OMITIDA: no hay un caso EN_DESCARGO. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
                   "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
                   "}"
                 ]
@@ -163,7 +163,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"codigo INVALID_DATA\", () => pm.expect(pm.response.json().code).to.eql(\"INVALID_DATA\"));"
+                  "pm.test(\"codigo DATO_INVALIDO\", () => pm.expect(pm.response.json().codigo).to.eql(\"DATO_INVALIDO\"));"
                 ]
               }
             }
@@ -195,7 +195,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"decision\": \"CONFIRM\",\n  \"fundamento\": \"corto\",\n  \"version\": {{cu3_ver_enD}}\n}",
+              "raw": "{\n  \"decision\": \"CONFIRMAR\",\n  \"fundamento\": \"corto\",\n  \"version\": {{cu3_ver_enD}}\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -213,7 +213,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"404\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"codigo CASE_NOT_FOUND\", () => pm.expect(pm.response.json().code).to.eql(\"CASE_NOT_FOUND\"));"
+                  "pm.test(\"codigo CASO_NO_ENCONTRADO\", () => pm.expect(pm.response.json().codigo).to.eql(\"CASO_NO_ENCONTRADO\"));"
                 ]
               }
             }
@@ -245,7 +245,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"decision\": \"CONFIRM\",\n  \"fundamento\": \"Fundamento de prueba suficiente.\",\n  \"version\": 0\n}",
+              "raw": "{\n  \"decision\": \"CONFIRMAR\",\n  \"fundamento\": \"Fundamento de prueba suficiente.\",\n  \"version\": 0\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -264,7 +264,7 @@
                 "exec": [
                   "const _id = pm.collectionVariables.get(\"cu3_id_enD\");",
                   "if (!_id) {",
-                  "    console.warn(\"OMITIDA: no hay un caso IN_DEFENSE. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    console.warn(\"OMITIDA: no hay un caso EN_DESCARGO. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
                   "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
                   "}"
                 ]
@@ -276,7 +276,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"409\", () => pm.response.to.have.status(409));",
-                  "pm.test(\"codigo VERSION_CONFLICT\", () => pm.expect(pm.response.json().code).to.eql(\"VERSION_CONFLICT\"));"
+                  "pm.test(\"codigo CONFLICTO_VERSION\", () => pm.expect(pm.response.json().codigo).to.eql(\"CONFLICTO_VERSION\"));"
                 ]
               }
             }
@@ -308,7 +308,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"decision\": \"CONFIRM\",\n  \"fundamento\": \"Fundamento de prueba suficiente.\",\n  \"version\": 999\n}",
+              "raw": "{\n  \"decision\": \"CONFIRMAR\",\n  \"fundamento\": \"Fundamento de prueba suficiente.\",\n  \"version\": 999\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -318,7 +318,7 @@
           }
         },
         {
-          "name": "1.5 Resolver un caso DETECTED",
+          "name": "1.5 Resolver un caso DETECTADA",
           "event": [
             {
               "listen": "prerequest",
@@ -327,7 +327,7 @@
                 "exec": [
                   "const _id = pm.collectionVariables.get(\"cu3_id_det\");",
                   "if (!_id) {",
-                  "    console.warn(\"OMITIDA: no hay un caso DETECTED. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    console.warn(\"OMITIDA: no hay un caso DETECTADA. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
                   "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
                   "}"
                 ]
@@ -339,7 +339,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"409\", () => pm.response.to.have.status(409));",
-                  "pm.test(\"codigo INVALID_STATUS\", () => pm.expect(pm.response.json().code).to.eql(\"INVALID_STATUS\"));"
+                  "pm.test(\"codigo ESTADO_INVALIDO\", () => pm.expect(pm.response.json().codigo).to.eql(\"ESTADO_INVALIDO\"));"
                 ]
               }
             }
@@ -371,7 +371,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"decision\": \"CONFIRM\",\n  \"fundamento\": \"Fundamento de prueba suficiente.\",\n  \"version\": {{cu3_ver_det}}\n}",
+              "raw": "{\n  \"decision\": \"CONFIRMAR\",\n  \"fundamento\": \"Fundamento de prueba suficiente.\",\n  \"version\": {{cu3_ver_det}}\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -389,7 +389,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"404\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"codigo CASE_NOT_FOUND\", () => pm.expect(pm.response.json().code).to.eql(\"CASE_NOT_FOUND\"));"
+                  "pm.test(\"codigo CASO_NO_ENCONTRADO\", () => pm.expect(pm.response.json().codigo).to.eql(\"CASO_NO_ENCONTRADO\"));"
                 ]
               }
             }
@@ -426,7 +426,7 @@
                 "exec": [
                   "const _id = pm.collectionVariables.get(\"cu3_id_enD\");",
                   "if (!_id) {",
-                  "    console.warn(\"OMITIDA: no hay un caso IN_DEFENSE. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    console.warn(\"OMITIDA: no hay un caso EN_DESCARGO. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
                   "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
                   "}"
                 ]
@@ -440,7 +440,7 @@
                   "pm.test(\"200\", () => pm.response.to.have.status(200));",
                   "const c = pm.response.json();",
                   "pm.test(\"Trae id, tipo, estado y versión\", () => pm.expect(c).to.include.all.keys(\"id\", \"tipo\", \"estado\", \"version\"));",
-                  "pm.test(\"IN_DEFENSE trae el texto del descargo\", () => pm.expect(c.defense).to.be.a(\"string\").and.not.empty);",
+                  "pm.test(\"EN_DESCARGO trae el texto del descargo\", () => pm.expect(c.descargo).to.be.a(\"string\").and.not.empty);",
                   "pm.test(\"[PENDIENTE] Trae la evidencia del caso (hoy el detalle no la modela)\", () => pm.expect(c).to.have.property(\"evidencia\"));"
                 ]
               }
@@ -478,16 +478,16 @@
                 "exec": [
                   "pm.test(\"200\", () => pm.response.to.have.status(200));",
                   "const b = pm.response.json();",
-                  "pm.test(\"Solo NOTIFIED o IN_DEFENSE\", () => pm.expect(b.every(c => [\"NOTIFIED\", \"IN_DEFENSE\"].includes(c.status))).to.eql(true));",
-                  "const fechas = b.map(c => c.notificationDate).filter(Boolean);",
+                  "pm.test(\"Solo NOTIFICADA o EN_DESCARGO\", () => pm.expect(b.every(c => [\"NOTIFICADA\", \"EN_DESCARGO\"].includes(c.estado))).to.eql(true));",
+                  "const fechas = b.map(c => c.fechaNotificacion).filter(Boolean);",
                   "pm.test(\"Orden por fechaNotificacion ascendente\", () => pm.expect(fechas).to.eql([...fechas].sort()));",
                   "const ids = b.map(c => String(c.id));",
                   "const hoy = pm.collectionVariables.get(\"cu3_id_hoy\");",
                   "const venc = pm.collectionVariables.get(\"cu3_id_venc\");",
                   "const enD = pm.collectionVariables.get(\"cu3_id_enD\");",
-                  "if (hoy)  pm.test(\"La NOTIFIED con plazo vigente NO está en la bandeja\", () => pm.expect(ids).to.not.include(String(hoy)));",
-                  "if (venc) pm.test(\"La NOTIFIED con plazo vencido SÍ está\", () => pm.expect(ids).to.include(String(venc)));",
-                  "if (enD)  pm.test(\"La IN_DEFENSE SÍ está\", () => pm.expect(ids).to.include(String(enD)));"
+                  "if (hoy)  pm.test(\"La NOTIFICADA con plazo vigente NO está en la bandeja\", () => pm.expect(ids).to.not.include(String(hoy)));",
+                  "if (venc) pm.test(\"La NOTIFICADA con plazo vencido SÍ está\", () => pm.expect(ids).to.include(String(venc)));",
+                  "if (enD)  pm.test(\"La EN_DESCARGO SÍ está\", () => pm.expect(ids).to.include(String(enD)));"
                 ]
               }
             }
@@ -540,13 +540,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{central}}/dev/login?profile=ciudadano-a",
+              "raw": "{{central}}/dev/login?perfil=ciudadano-a",
               "host": [
                 "{{central}}"
               ],
               "path": [
                 "dev",
-                "login?profile=ciudadano-a"
+                "login?perfil=ciudadano-a"
               ]
             }
           }
@@ -561,7 +561,7 @@
                 "exec": [
                   "const _id = pm.collectionVariables.get(\"cu3_id_enD\");",
                   "if (!_id) {",
-                  "    console.warn(\"OMITIDA: no hay un caso IN_DEFENSE. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    console.warn(\"OMITIDA: no hay un caso EN_DESCARGO. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
                   "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
                   "}"
                 ]
@@ -575,7 +575,7 @@
                   "pm.test(\"200\", () => pm.response.to.have.status(200));",
                   "const d = pm.response.json();",
                   "pm.test(\"Es el caso pedido\", () => pm.expect(String(d.id)).to.eql(String(pm.collectionVariables.get(\"cu3_id_enD\"))));",
-                  "pm.test(\"Trae el texto del descargo\", () => pm.expect(d.defense).to.be.a(\"string\").and.not.empty);"
+                  "pm.test(\"Trae el texto del descargo\", () => pm.expect(d.descargo).to.be.a(\"string\").and.not.empty);"
                 ]
               }
             }
@@ -611,7 +611,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"404\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"codigo CASE_NOT_FOUND\", () => pm.expect(pm.response.json().code).to.eql(\"CASE_NOT_FOUND\"));"
+                  "pm.test(\"codigo CASO_NO_ENCONTRADO\", () => pm.expect(pm.response.json().codigo).to.eql(\"CASO_NO_ENCONTRADO\"));"
                 ]
               }
             }
@@ -662,7 +662,7 @@
                 "exec": [
                   "const _id = pm.collectionVariables.get(\"cu3_id_hoy\");",
                   "if (!_id) {",
-                  "    console.warn(\"OMITIDA: no hay un caso NOTIFIED de hoy. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    console.warn(\"OMITIDA: no hay un caso NOTIFICADA de hoy. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
                   "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
                   "}",
                   "",
@@ -676,7 +676,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"codigo INVALID_DATA\", () => pm.expect(pm.response.json().code).to.eql(\"INVALID_DATA\"));"
+                  "pm.test(\"codigo DATO_INVALIDO\", () => pm.expect(pm.response.json().codigo).to.eql(\"DATO_INVALIDO\"));"
                 ]
               }
             }
@@ -718,7 +718,7 @@
           }
         },
         {
-          "name": "2.5 Segundo descargo sobre un caso que ya está IN_DEFENSE",
+          "name": "2.5 Segundo descargo sobre un caso que ya está EN_DESCARGO",
           "event": [
             {
               "listen": "prerequest",
@@ -727,7 +727,7 @@
                 "exec": [
                   "const _id = pm.collectionVariables.get(\"cu3_id_enD\");",
                   "if (!_id) {",
-                  "    console.warn(\"OMITIDA: no hay un caso IN_DEFENSE. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    console.warn(\"OMITIDA: no hay un caso EN_DESCARGO. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
                   "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
                   "}"
                 ]
@@ -739,7 +739,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"409\", () => pm.response.to.have.status(409));",
-                  "pm.test(\"codigo INVALID_STATUS\", () => pm.expect(pm.response.json().code).to.eql(\"INVALID_STATUS\"));"
+                  "pm.test(\"codigo ESTADO_INVALIDO\", () => pm.expect(pm.response.json().codigo).to.eql(\"ESTADO_INVALIDO\"));"
                 ]
               }
             }
@@ -790,7 +790,7 @@
                 "exec": [
                   "const _id = pm.collectionVariables.get(\"cu3_id_fin\");",
                   "if (!_id) {",
-                  "    console.warn(\"OMITIDA: no hay un caso CONFIRMED/DISMISSED. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    console.warn(\"OMITIDA: no hay un caso CONFIRMADA/DESESTIMADA. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
                   "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
                   "}"
                 ]
@@ -802,7 +802,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"409\", () => pm.response.to.have.status(409));",
-                  "pm.test(\"codigo INVALID_STATUS\", () => pm.expect(pm.response.json().code).to.eql(\"INVALID_STATUS\"));"
+                  "pm.test(\"codigo ESTADO_INVALIDO\", () => pm.expect(pm.response.json().codigo).to.eql(\"ESTADO_INVALIDO\"));"
                 ]
               }
             }
@@ -853,7 +853,7 @@
                 "exec": [
                   "const _id = pm.collectionVariables.get(\"cu3_id_venc\");",
                   "if (!_id) {",
-                  "    console.warn(\"OMITIDA: no hay un caso NOTIFIED vencida. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    console.warn(\"OMITIDA: no hay un caso NOTIFICADA vencida. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
                   "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
                   "}"
                 ]
@@ -865,7 +865,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"409\", () => pm.response.to.have.status(409));",
-                  "pm.test(\"codigo DEADLINE_EXPIRED\", () => pm.expect(pm.response.json().code).to.eql(\"DEADLINE_EXPIRED\"));"
+                  "pm.test(\"codigo PLAZO_VENCIDO\", () => pm.expect(pm.response.json().codigo).to.eql(\"PLAZO_VENCIDO\"));"
                 ]
               }
             }
@@ -933,13 +933,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{central}}/dev/login?profile=ciudadano-b",
+              "raw": "{{central}}/dev/login?perfil=ciudadano-b",
               "host": [
                 "{{central}}"
               ],
               "path": [
                 "dev",
-                "login?profile=ciudadano-b"
+                "login?perfil=ciudadano-b"
               ]
             }
           }
@@ -956,9 +956,9 @@
                   "const casos = pm.response.json();",
                   "const empresaA = pm.collectionVariables.get(\"cu3_empresaA\");",
                   "const idsA = (pm.collectionVariables.get(\"cu3_idsA\") || \"\").split(\",\").filter(Boolean);",
-                  "pm.test(\"Ningún caso es de la empresa A\", () => pm.expect(casos.every(c => String(c.companyId) !== String(empresaA))).to.eql(true));",
+                  "pm.test(\"Ningún caso es de la empresa A\", () => pm.expect(casos.every(c => String(c.empresaId) !== String(empresaA))).to.eql(true));",
                   "pm.test(\"Ningún id coincide con los de A\", () => pm.expect(casos.map(c => String(c.id)).filter(i => idsA.includes(i))).to.eql([]));",
-                  "pm.test(\"Todos son de la misma empresa\", () => pm.expect(new Set(casos.map(c => c.companyId)).size).to.be.at.most(1));"
+                  "pm.test(\"Todos son de la misma empresa\", () => pm.expect(new Set(casos.map(c => c.empresaId)).size).to.be.at.most(1));"
                 ]
               }
             }
@@ -994,7 +994,7 @@
                 "exec": [
                   "const _id = pm.collectionVariables.get(\"cu3_id_enD\");",
                   "if (!_id) {",
-                  "    console.warn(\"OMITIDA: no hay un caso IN_DEFENSE. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    console.warn(\"OMITIDA: no hay un caso EN_DESCARGO. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
                   "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
                   "}"
                 ]
@@ -1006,7 +1006,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"403\", () => pm.response.to.have.status(403));",
-                  "pm.test(\"codigo UNAUTHORIZED\", () => pm.expect(pm.response.json().code).to.eql(\"UNAUTHORIZED\"));"
+                  "pm.test(\"codigo NO_AUTORIZADO\", () => pm.expect(pm.response.json().codigo).to.eql(\"NO_AUTORIZADO\"));"
                 ]
               }
             }
@@ -1043,7 +1043,7 @@
                 "exec": [
                   "const _id = pm.collectionVariables.get(\"cu3_id_hoy\");",
                   "if (!_id) {",
-                  "    console.warn(\"OMITIDA: no hay un caso NOTIFIED de hoy. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    console.warn(\"OMITIDA: no hay un caso NOTIFICADA de hoy. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
                   "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
                   "}"
                 ]
@@ -1055,7 +1055,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"403\", () => pm.response.to.have.status(403));",
-                  "pm.test(\"codigo UNAUTHORIZED\", () => pm.expect(pm.response.json().code).to.eql(\"UNAUTHORIZED\"));"
+                  "pm.test(\"codigo NO_AUTORIZADO\", () => pm.expect(pm.response.json().codigo).to.eql(\"NO_AUTORIZADO\"));"
                 ]
               }
             }
@@ -1105,7 +1105,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"403\", () => pm.response.to.have.status(403));",
-                  "pm.test(\"codigo UNAUTHORIZED\", () => pm.expect(pm.response.json().code).to.eql(\"UNAUTHORIZED\"));"
+                  "pm.test(\"codigo NO_AUTORIZADO\", () => pm.expect(pm.response.json().codigo).to.eql(\"NO_AUTORIZADO\"));"
                 ]
               }
             }
@@ -1141,7 +1141,7 @@
                 "exec": [
                   "const _id = pm.collectionVariables.get(\"cu3_id_enD\");",
                   "if (!_id) {",
-                  "    console.warn(\"OMITIDA: no hay un caso IN_DEFENSE. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    console.warn(\"OMITIDA: no hay un caso EN_DESCARGO. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
                   "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
                   "}"
                 ]
@@ -1153,7 +1153,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"403\", () => pm.response.to.have.status(403));",
-                  "pm.test(\"codigo UNAUTHORIZED\", () => pm.expect(pm.response.json().code).to.eql(\"UNAUTHORIZED\"));"
+                  "pm.test(\"codigo NO_AUTORIZADO\", () => pm.expect(pm.response.json().codigo).to.eql(\"NO_AUTORIZADO\"));"
                 ]
               }
             }
@@ -1201,13 +1201,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{central}}/dev/login?profile=chofer",
+              "raw": "{{central}}/dev/login?perfil=chofer",
               "host": [
                 "{{central}}"
               ],
               "path": [
                 "dev",
-                "login?profile=chofer"
+                "login?perfil=chofer"
               ]
             }
           }
@@ -1222,7 +1222,7 @@
                 "exec": [
                   "const _id = pm.collectionVariables.get(\"cu3_id_hoy\");",
                   "if (!_id) {",
-                  "    console.warn(\"OMITIDA: no hay un caso NOTIFIED de hoy. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    console.warn(\"OMITIDA: no hay un caso NOTIFICADA de hoy. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
                   "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
                   "}"
                 ]
@@ -1234,7 +1234,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"403\", () => pm.response.to.have.status(403));",
-                  "pm.test(\"codigo UNAUTHORIZED\", () => pm.expect(pm.response.json().code).to.eql(\"UNAUTHORIZED\"));"
+                  "pm.test(\"codigo NO_AUTORIZADO\", () => pm.expect(pm.response.json().codigo).to.eql(\"NO_AUTORIZADO\"));"
                 ]
               }
             }
@@ -1284,7 +1284,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"403\", () => pm.response.to.have.status(403));",
-                  "pm.test(\"codigo UNAUTHORIZED\", () => pm.expect(pm.response.json().code).to.eql(\"UNAUTHORIZED\"));"
+                  "pm.test(\"codigo NO_AUTORIZADO\", () => pm.expect(pm.response.json().codigo).to.eql(\"NO_AUTORIZADO\"));"
                 ]
               }
             }
@@ -1320,7 +1320,7 @@
                 "exec": [
                   "const _id = pm.collectionVariables.get(\"cu3_id_hoy\");",
                   "if (!_id) {",
-                  "    console.warn(\"OMITIDA: no hay un caso NOTIFIED de hoy. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    console.warn(\"OMITIDA: no hay un caso NOTIFICADA de hoy. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
                   "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
                   "}"
                 ]
@@ -1332,7 +1332,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"401\", () => pm.response.to.have.status(401));",
-                  "pm.test(\"codigo UNAUTHENTICATED\", () => pm.expect(pm.response.json().code).to.eql(\"UNAUTHENTICATED\"));"
+                  "pm.test(\"codigo NO_AUTENTICADO\", () => pm.expect(pm.response.json().codigo).to.eql(\"NO_AUTENTICADO\"));"
                 ]
               }
             }
@@ -1396,19 +1396,19 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{central}}/dev/login?profile=funcionario",
+              "raw": "{{central}}/dev/login?perfil=funcionario",
               "host": [
                 "{{central}}"
               ],
               "path": [
                 "dev",
-                "login?profile=funcionario"
+                "login?perfil=funcionario"
               ]
             }
           }
         },
         {
-          "name": "4.2 Resolver la NOTIFIED de hoy: plazo vigente",
+          "name": "4.2 Resolver la NOTIFICADA de hoy: plazo vigente",
           "event": [
             {
               "listen": "prerequest",
@@ -1417,7 +1417,7 @@
                 "exec": [
                   "const _id = pm.collectionVariables.get(\"cu3_id_hoy\");",
                   "if (!_id) {",
-                  "    console.warn(\"OMITIDA: no hay un caso NOTIFIED de hoy. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    console.warn(\"OMITIDA: no hay un caso NOTIFICADA de hoy. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
                   "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
                   "}"
                 ]
@@ -1429,7 +1429,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"409\", () => pm.response.to.have.status(409));",
-                  "pm.test(\"codigo DEADLINE_STILL_OPEN\", () => pm.expect(pm.response.json().code).to.eql(\"DEADLINE_STILL_OPEN\"));"
+                  "pm.test(\"codigo PLAZO_VIGENTE\", () => pm.expect(pm.response.json().codigo).to.eql(\"PLAZO_VIGENTE\"));"
                 ]
               }
             }
@@ -1461,7 +1461,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"decision\": \"CONFIRM\",\n  \"fundamento\": \"Fundamento de prueba suficiente.\",\n  \"version\": {{cu3_ver_hoy}}\n}",
+              "raw": "{\n  \"decision\": \"CONFIRMAR\",\n  \"fundamento\": \"Fundamento de prueba suficiente.\",\n  \"version\": {{cu3_ver_hoy}}\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1471,7 +1471,7 @@
           }
         },
         {
-          "name": "4.3 Resolver la NOTIFIED vencida: 200",
+          "name": "4.3 Resolver la NOTIFICADA vencida: 200",
           "event": [
             {
               "listen": "prerequest",
@@ -1480,7 +1480,7 @@
                 "exec": [
                   "const _id = pm.collectionVariables.get(\"cu3_id_venc\");",
                   "if (!_id) {",
-                  "    console.warn(\"OMITIDA: no hay un caso NOTIFIED vencida. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    console.warn(\"OMITIDA: no hay un caso NOTIFICADA vencida. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
                   "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
                   "}"
                 ]
@@ -1493,7 +1493,7 @@
                 "exec": [
                   "pm.test(\"200\", () => pm.response.to.have.status(200));",
                   "const d = pm.response.json();",
-                  "pm.test(\"Estado CONFIRMED\", () => pm.expect(d.status).to.eql(\"CONFIRMED\"));",
+                  "pm.test(\"Estado CONFIRMADA\", () => pm.expect(d.estado).to.eql(\"CONFIRMADA\"));",
                   "pm.collectionVariables.set(\"cu3_ver_venc\", d.version);"
                 ]
               }
@@ -1526,7 +1526,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"decision\": \"CONFIRM\",\n  \"fundamento\": \"Fundamento de prueba suficiente.\",\n  \"version\": {{cu3_ver_venc}}\n}",
+              "raw": "{\n  \"decision\": \"CONFIRMAR\",\n  \"fundamento\": \"Fundamento de prueba suficiente.\",\n  \"version\": {{cu3_ver_venc}}\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1545,7 +1545,7 @@
                 "exec": [
                   "const _id = pm.collectionVariables.get(\"cu3_id_venc\");",
                   "if (!_id) {",
-                  "    console.warn(\"OMITIDA: no hay un caso NOTIFIED vencida. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    console.warn(\"OMITIDA: no hay un caso NOTIFICADA vencida. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
                   "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
                   "}"
                 ]
@@ -1557,7 +1557,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"409\", () => pm.response.to.have.status(409));",
-                  "pm.test(\"codigo INVALID_STATUS\", () => pm.expect(pm.response.json().code).to.eql(\"INVALID_STATUS\"));"
+                  "pm.test(\"codigo ESTADO_INVALIDO\", () => pm.expect(pm.response.json().codigo).to.eql(\"ESTADO_INVALIDO\"));"
                 ]
               }
             }
@@ -1589,7 +1589,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"decision\": \"CONFIRM\",\n  \"fundamento\": \"Fundamento de prueba suficiente.\",\n  \"version\": {{cu3_ver_venc}}\n}",
+              "raw": "{\n  \"decision\": \"CONFIRMAR\",\n  \"fundamento\": \"Fundamento de prueba suficiente.\",\n  \"version\": {{cu3_ver_venc}}\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1599,7 +1599,7 @@
           }
         },
         {
-          "name": "4.5 Resolver con DISMISS un caso IN_DEFENSE: 200",
+          "name": "4.5 Resolver con DESESTIMAR un caso EN_DESCARGO: 200",
           "event": [
             {
               "listen": "prerequest",
@@ -1608,7 +1608,7 @@
                 "exec": [
                   "const _id = pm.collectionVariables.get(\"cu3_id_enD\");",
                   "if (!_id) {",
-                  "    console.warn(\"OMITIDA: no hay un caso IN_DEFENSE. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    console.warn(\"OMITIDA: no hay un caso EN_DESCARGO. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
                   "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
                   "}"
                 ]
@@ -1621,7 +1621,7 @@
                 "exec": [
                   "pm.test(\"200\", () => pm.response.to.have.status(200));",
                   "const d = pm.response.json();",
-                  "pm.test(\"Estado DISMISSED\", () => pm.expect(d.status).to.eql(\"DISMISSED\"));",
+                  "pm.test(\"Estado DESESTIMADA\", () => pm.expect(d.estado).to.eql(\"DESESTIMADA\"));",
                   "pm.collectionVariables.set(\"cu3_ver_enD\", d.version);"
                 ]
               }
@@ -1654,7 +1654,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"decision\": \"DISMISS\",\n  \"fundamento\": \"Fundamento de prueba suficiente.\",\n  \"version\": {{cu3_ver_enD}}\n}",
+              "raw": "{\n  \"decision\": \"DESESTIMAR\",\n  \"fundamento\": \"Fundamento de prueba suficiente.\",\n  \"version\": {{cu3_ver_enD}}\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1673,7 +1673,7 @@
                 "exec": [
                   "const _id = pm.collectionVariables.get(\"cu3_id_enD\");",
                   "if (!_id) {",
-                  "    console.warn(\"OMITIDA: no hay un caso IN_DEFENSE. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    console.warn(\"OMITIDA: no hay un caso EN_DESCARGO. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
                   "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
                   "}"
                 ]
@@ -1685,7 +1685,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"409\", () => pm.response.to.have.status(409));",
-                  "pm.test(\"codigo INVALID_STATUS\", () => pm.expect(pm.response.json().code).to.eql(\"INVALID_STATUS\"));"
+                  "pm.test(\"codigo ESTADO_INVALIDO\", () => pm.expect(pm.response.json().codigo).to.eql(\"ESTADO_INVALIDO\"));"
                 ]
               }
             }
@@ -1717,7 +1717,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"decision\": \"CONFIRM\",\n  \"fundamento\": \"Fundamento de prueba suficiente.\",\n  \"version\": {{cu3_ver_enD}}\n}",
+              "raw": "{\n  \"decision\": \"CONFIRMAR\",\n  \"fundamento\": \"Fundamento de prueba suficiente.\",\n  \"version\": {{cu3_ver_enD}}\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1747,19 +1747,19 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{central}}/dev/login?profile=ciudadano-a",
+              "raw": "{{central}}/dev/login?perfil=ciudadano-a",
               "host": [
                 "{{central}}"
               ],
               "path": [
                 "dev",
-                "login?profile=ciudadano-a"
+                "login?perfil=ciudadano-a"
               ]
             }
           }
         },
         {
-          "name": "4.8 Descargo válido en la NOTIFIED de hoy: 201",
+          "name": "4.8 Descargo válido en la NOTIFICADA de hoy: 201",
           "event": [
             {
               "listen": "prerequest",
@@ -1768,7 +1768,7 @@
                 "exec": [
                   "const _id = pm.collectionVariables.get(\"cu3_id_hoy\");",
                   "if (!_id) {",
-                  "    console.warn(\"OMITIDA: no hay un caso NOTIFIED de hoy. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    console.warn(\"OMITIDA: no hay un caso NOTIFICADA de hoy. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
                   "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
                   "}"
                 ]
@@ -1781,8 +1781,8 @@
                 "exec": [
                   "pm.test(\"201\", () => pm.response.to.have.status(201));",
                   "const d = pm.response.json();",
-                  "pm.test(\"Estado IN_DEFENSE\", () => pm.expect(d.status).to.eql(\"IN_DEFENSE\"));",
-                  "pm.test(\"Guarda el texto\", () => pm.expect(d.defense).to.include(\"habilitación vigente\"));"
+                  "pm.test(\"Estado EN_DESCARGO\", () => pm.expect(d.estado).to.eql(\"EN_DESCARGO\"));",
+                  "pm.test(\"Guarda el texto\", () => pm.expect(d.descargo).to.include(\"habilitación vigente\"));"
                 ]
               }
             }
@@ -1833,7 +1833,7 @@
                 "exec": [
                   "const _id = pm.collectionVariables.get(\"cu3_id_hoy\");",
                   "if (!_id) {",
-                  "    console.warn(\"OMITIDA: no hay un caso NOTIFIED de hoy. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
+                  "    console.warn(\"OMITIDA: no hay un caso NOTIFICADA de hoy. Reiniciá central para regenerar el seed y corré de nuevo la carpeta 0.\");",
                   "    if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
                   "}"
                 ]
@@ -1845,7 +1845,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"409\", () => pm.response.to.have.status(409));",
-                  "pm.test(\"codigo INVALID_STATUS\", () => pm.expect(pm.response.json().code).to.eql(\"INVALID_STATUS\"));"
+                  "pm.test(\"codigo ESTADO_INVALIDO\", () => pm.expect(pm.response.json().codigo).to.eql(\"ESTADO_INVALIDO\"));"
                 ]
               }
             }

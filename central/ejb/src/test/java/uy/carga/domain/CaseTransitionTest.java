@@ -9,14 +9,14 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static uy.carga.domain.InspectionErrorCode.INVALID_STATUS;
-import static uy.carga.domain.InspectionErrorCode.DEADLINE_EXPIRED;
-import static uy.carga.domain.InspectionErrorCode.DEADLINE_STILL_OPEN;
-import static uy.carga.domain.InspectionCaseStatus.CONFIRMED;
-import static uy.carga.domain.InspectionCaseStatus.DISMISSED;
-import static uy.carga.domain.InspectionCaseStatus.DETECTED;
-import static uy.carga.domain.InspectionCaseStatus.IN_DEFENSE;
-import static uy.carga.domain.InspectionCaseStatus.NOTIFIED;
+import static uy.carga.domain.InspectionErrorCode.ESTADO_INVALIDO;
+import static uy.carga.domain.InspectionErrorCode.PLAZO_VENCIDO;
+import static uy.carga.domain.InspectionErrorCode.PLAZO_VIGENTE;
+import static uy.carga.domain.InspectionCaseStatus.CONFIRMADA;
+import static uy.carga.domain.InspectionCaseStatus.DESESTIMADA;
+import static uy.carga.domain.InspectionCaseStatus.DETECTADA;
+import static uy.carga.domain.InspectionCaseStatus.EN_DESCARGO;
+import static uy.carga.domain.InspectionCaseStatus.NOTIFICADA;
 
 class CaseTransitionTest {
 
@@ -44,17 +44,17 @@ class CaseTransitionTest {
 
     @Test
     void confirmarYDesestimarMapeanAlEstadoFinal() {
-        assertEquals(CONFIRMED, ResolutionDecision.CONFIRM.targetStatus());
-        assertEquals(DISMISSED, ResolutionDecision.DISMISS.targetStatus());
+        assertEquals(CONFIRMADA, ResolutionDecision.CONFIRMAR.targetStatus());
+        assertEquals(DESESTIMADA, ResolutionDecision.DESESTIMAR.targetStatus());
     }
 
     @Test
     void soloLosEstadosDeResolucionSonFinales() {
-        assertEquals(false, DETECTED.isFinal());
-        assertEquals(false, NOTIFIED.isFinal());
-        assertEquals(false, IN_DEFENSE.isFinal());
-        assertEquals(true, CONFIRMED.isFinal());
-        assertEquals(true, DISMISSED.isFinal());
+        assertEquals(false, DETECTADA.isFinal());
+        assertEquals(false, NOTIFICADA.isFinal());
+        assertEquals(false, EN_DESCARGO.isFinal());
+        assertEquals(true, CONFIRMADA.isFinal());
+        assertEquals(true, DESESTIMADA.isFinal());
     }
 
     static Stream<Arguments> matriz() {
@@ -71,15 +71,15 @@ class CaseTransitionTest {
      */
     private static InspectionErrorCode expectedCode(
             InspectionCaseStatus origen, InspectionCaseStatus destino, boolean isDeadlineOpen) {
-        if (origen == NOTIFIED && destino == IN_DEFENSE) {
-            return isDeadlineOpen ? null : DEADLINE_EXPIRED;
+        if (origen == NOTIFICADA && destino == EN_DESCARGO) {
+            return isDeadlineOpen ? null : PLAZO_VENCIDO;
         }
-        if (origen == IN_DEFENSE && (destino == CONFIRMED || destino == DISMISSED)) {
+        if (origen == EN_DESCARGO && (destino == CONFIRMADA || destino == DESESTIMADA)) {
             return null;
         }
-        if (origen == NOTIFIED && (destino == CONFIRMED || destino == DISMISSED)) {
-            return isDeadlineOpen ? DEADLINE_STILL_OPEN : null;
+        if (origen == NOTIFICADA && (destino == CONFIRMADA || destino == DESESTIMADA)) {
+            return isDeadlineOpen ? PLAZO_VIGENTE : null;
         }
-        return INVALID_STATUS;
+        return ESTADO_INVALIDO;
     }
 }

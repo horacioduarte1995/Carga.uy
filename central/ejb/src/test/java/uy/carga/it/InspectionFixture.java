@@ -159,7 +159,7 @@ public class InspectionFixture {
                 return "TIMEOUT";
             }
             inspection.resolveCase(
-                    actor, caseId, ResolutionDecision.CONFIRM, FUNDAMENTO, version);
+                    actor, caseId, ResolutionDecision.CONFIRMAR, FUNDAMENTO, version);
             return "OK";
         } catch (InspectionException ex) {
             return ex.getCode().name();

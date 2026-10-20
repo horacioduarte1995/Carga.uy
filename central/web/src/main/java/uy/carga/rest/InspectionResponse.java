@@ -23,11 +23,11 @@ final class InspectionResponse {
 
     static Response.Status status(InspectionErrorCode code) {
         return switch (code) {
-            case UNAUTHENTICATED -> Response.Status.UNAUTHORIZED;
-            case UNAUTHORIZED -> Response.Status.FORBIDDEN;
-            case CASE_NOT_FOUND -> Response.Status.NOT_FOUND;
-            case INVALID_DATA -> Response.Status.BAD_REQUEST;
-            case DEADLINE_EXPIRED, INVALID_STATUS, DEADLINE_STILL_OPEN, VERSION_CONFLICT -> Response.Status.CONFLICT;
+            case NO_AUTENTICADO -> Response.Status.UNAUTHORIZED;
+            case NO_AUTORIZADO -> Response.Status.FORBIDDEN;
+            case CASO_NO_ENCONTRADO -> Response.Status.NOT_FOUND;
+            case DATO_INVALIDO -> Response.Status.BAD_REQUEST;
+            case PLAZO_VENCIDO, ESTADO_INVALIDO, PLAZO_VIGENTE, CONFLICTO_VERSION -> Response.Status.CONFLICT;
         };
     }
 }

@@ -76,17 +76,17 @@ class InspectionServiceIT {
     void funcionarioResuelveYCiudadanoOChoferNo() throws InspectionException {
         BuiltCase inspectionCase = inDefense();
         CaseDetail resuelto = inspection.resolveCase(
-                official(), inspectionCase.id(), ResolutionDecision.CONFIRM, InspectionFixture.FUNDAMENTO, inspectionCase.version());
-        assertEquals(InspectionCaseStatus.CONFIRMED, resuelto.getStatus());
+                official(), inspectionCase.id(), ResolutionDecision.CONFIRMAR, InspectionFixture.FUNDAMENTO, inspectionCase.version());
+        assertEquals(InspectionCaseStatus.CONFIRMADA, resuelto.getStatus());
 
         BuiltCase otro = inDefense();
-        assertEquals(InspectionErrorCode.UNAUTHORIZED, code(() -> inspection.resolveCase(
+        assertEquals(InspectionErrorCode.NO_AUTORIZADO, code(() -> inspection.resolveCase(
                 new Actor(USUARIO_CIUDADANO, RolUsuario.CIUDADANO, otro.companyId()),
-                otro.id(), ResolutionDecision.CONFIRM, InspectionFixture.FUNDAMENTO, otro.version())));
-        assertEquals(InspectionErrorCode.UNAUTHORIZED, code(() -> inspection.resolveCase(
+                otro.id(), ResolutionDecision.CONFIRMAR, InspectionFixture.FUNDAMENTO, otro.version())));
+        assertEquals(InspectionErrorCode.NO_AUTORIZADO, code(() -> inspection.resolveCase(
                 new Actor("chofer-it", RolUsuario.CHOFER, otro.companyId()),
-                otro.id(), ResolutionDecision.DISMISS, InspectionFixture.FUNDAMENTO, otro.version())));
-        assertEquals(InspectionCaseStatus.IN_DEFENSE, fixture.status(otro.id()));
+                otro.id(), ResolutionDecision.DESESTIMAR, InspectionFixture.FUNDAMENTO, otro.version())));
+        assertEquals(InspectionCaseStatus.EN_DESCARGO, fixture.status(otro.id()));
     }
 
     @Test
@@ -94,42 +94,42 @@ class InspectionServiceIT {
         BuiltCase inspectionCase = notified(LocalDate.now());
         Actor dueno = new Actor(USUARIO_CIUDADANO, RolUsuario.CIUDADANO, inspectionCase.companyId());
         CaseDetail defense = inspection.registerDefense(dueno, inspectionCase.id(), InspectionFixture.DEFENSE);
-        assertEquals(InspectionCaseStatus.IN_DEFENSE, defense.getStatus());
+        assertEquals(InspectionCaseStatus.EN_DESCARGO, defense.getStatus());
         assertEquals(InspectionFixture.DEFENSE, defense.getDefense());
 
         BuiltCase ajeno = notified(LocalDate.now());
         Long otraEmpresa = fixture.company();
-        assertEquals(InspectionErrorCode.UNAUTHORIZED, code(() -> inspection.registerDefense(
+        assertEquals(InspectionErrorCode.NO_AUTORIZADO, code(() -> inspection.registerDefense(
                 new Actor("ciudadano-ajeno", RolUsuario.CIUDADANO, otraEmpresa),
                 ajeno.id(), InspectionFixture.DEFENSE)));
-        assertEquals(InspectionCaseStatus.NOTIFIED, fixture.status(ajeno.id()));
+        assertEquals(InspectionCaseStatus.NOTIFICADA, fixture.status(ajeno.id()));
     }
 
     @Test
     void elChoferDeLaEmpresaDueñaNoPresentaDescargo() {
         BuiltCase inspectionCase = notified(LocalDate.now());
-        assertEquals(InspectionErrorCode.UNAUTHORIZED, code(() -> inspection.registerDefense(
+        assertEquals(InspectionErrorCode.NO_AUTORIZADO, code(() -> inspection.registerDefense(
                 new Actor("chofer-dueno", RolUsuario.CHOFER, inspectionCase.companyId()),
                 inspectionCase.id(), InspectionFixture.DEFENSE)));
-        assertEquals(InspectionCaseStatus.NOTIFIED, fixture.status(inspectionCase.id()));
+        assertEquals(InspectionCaseStatus.NOTIFICADA, fixture.status(inspectionCase.id()));
     }
 
     @Test
     void sinActorRespondeNoAutenticado() {
         BuiltCase inspectionCase = notified(LocalDate.now());
-        assertEquals(InspectionErrorCode.UNAUTHENTICATED,
+        assertEquals(InspectionErrorCode.NO_AUTENTICADO,
                 code(() -> inspection.registerDefense(null, inspectionCase.id(), InspectionFixture.DEFENSE)));
-        assertEquals(InspectionErrorCode.UNAUTHENTICATED,
+        assertEquals(InspectionErrorCode.NO_AUTENTICADO,
                 code(() -> inspection.resolveCase(
-                        null, inspectionCase.id(), ResolutionDecision.CONFIRM, InspectionFixture.FUNDAMENTO, inspectionCase.version())));
+                        null, inspectionCase.id(), ResolutionDecision.CONFIRMAR, InspectionFixture.FUNDAMENTO, inspectionCase.version())));
     }
 
     @Test
     void fundamentoVacioNoCambiaElCasoNiAudita() {
         BuiltCase inspectionCase = inDefense();
-        assertEquals(InspectionErrorCode.INVALID_DATA, code(() -> inspection.resolveCase(
-                official(), inspectionCase.id(), ResolutionDecision.CONFIRM, "   ", inspectionCase.version())));
-        assertEquals(InspectionCaseStatus.IN_DEFENSE, fixture.status(inspectionCase.id()));
+        assertEquals(InspectionErrorCode.DATO_INVALIDO, code(() -> inspection.resolveCase(
+                official(), inspectionCase.id(), ResolutionDecision.CONFIRMAR, "   ", inspectionCase.version())));
+        assertEquals(InspectionCaseStatus.EN_DESCARGO, fixture.status(inspectionCase.id()));
         assertTrue(auditDao.listByCase(inspectionCase.id()).isEmpty());
         assertTrue(historyDao.listByCase(inspectionCase.id()).isEmpty());
     }
@@ -138,12 +138,12 @@ class InspectionServiceIT {
     void resolverDosVecesNoAgregaOtraAuditoria() throws InspectionException {
         BuiltCase inspectionCase = inDefense();
         CaseDetail resuelto = inspection.resolveCase(
-                official(), inspectionCase.id(), ResolutionDecision.CONFIRM, InspectionFixture.FUNDAMENTO, inspectionCase.version());
-        assertEquals(InspectionErrorCode.INVALID_STATUS, code(() -> inspection.resolveCase(
-                official(), inspectionCase.id(), ResolutionDecision.DISMISS, InspectionFixture.FUNDAMENTO, resuelto.getVersion())));
+                official(), inspectionCase.id(), ResolutionDecision.CONFIRMAR, InspectionFixture.FUNDAMENTO, inspectionCase.version());
+        assertEquals(InspectionErrorCode.ESTADO_INVALIDO, code(() -> inspection.resolveCase(
+                official(), inspectionCase.id(), ResolutionDecision.DESESTIMAR, InspectionFixture.FUNDAMENTO, resuelto.getVersion())));
         assertEquals(1, auditDao.listByCase(inspectionCase.id()).size());
         assertEquals(1, historyDao.listByCase(inspectionCase.id()).size());
-        assertEquals(InspectionCaseStatus.CONFIRMED, fixture.status(inspectionCase.id()));
+        assertEquals(InspectionCaseStatus.CONFIRMADA, fixture.status(inspectionCase.id()));
     }
 
     @Test
@@ -151,9 +151,9 @@ class InspectionServiceIT {
         BuiltCase inspectionCase = inDefense();
         List<String> resultados = fixture.resolveConcurrently(official(), inspectionCase.id(), inspectionCase.version());
         assertEquals(1, resultados.stream().filter("OK"::equals).count(), resultados.toString());
-        assertEquals(1, resultados.stream().filter(InspectionErrorCode.VERSION_CONFLICT.name()::equals).count(),
+        assertEquals(1, resultados.stream().filter(InspectionErrorCode.CONFLICTO_VERSION.name()::equals).count(),
                 resultados.toString());
-        assertEquals(InspectionCaseStatus.CONFIRMED, fixture.status(inspectionCase.id()));
+        assertEquals(InspectionCaseStatus.CONFIRMADA, fixture.status(inspectionCase.id()));
         assertEquals(1, auditDao.listByCase(inspectionCase.id()).size());
         assertEquals(1, historyDao.listByCase(inspectionCase.id()).size());
     }
@@ -164,8 +164,8 @@ class InspectionServiceIT {
         fixture.rejectAuditInserts();
         try {
             assertThrows(EJBException.class, () -> inspection.resolveCase(
-                    official(), inspectionCase.id(), ResolutionDecision.CONFIRM, InspectionFixture.FUNDAMENTO, inspectionCase.version()));
-            assertEquals(InspectionCaseStatus.IN_DEFENSE, fixture.status(inspectionCase.id()));
+                    official(), inspectionCase.id(), ResolutionDecision.CONFIRMAR, InspectionFixture.FUNDAMENTO, inspectionCase.version()));
+            assertEquals(InspectionCaseStatus.EN_DESCARGO, fixture.status(inspectionCase.id()));
             assertTrue(auditDao.listByCase(inspectionCase.id()).isEmpty());
             assertTrue(historyDao.listByCase(inspectionCase.id()).isEmpty());
         } finally {
@@ -185,26 +185,26 @@ class InspectionServiceIT {
         assertEquals(1, auditorias.size());
         InspectionAudit audit = auditorias.get(0);
         assertEquals(USUARIO_CIUDADANO, audit.getUsername());
-        assertEquals(AuditAction.SUBMIT_DEFENSE, audit.getAction());
+        assertEquals(AuditAction.PRESENTAR_DESCARGO, audit.getAction());
         assertEquals(InspectionFixture.DEFENSE, audit.getGrounds());
         assertNotNull(audit.getOccurredAt());
         assertEquals(inspectionCase.id(), audit.getInspectionCase().getId());
-        assertEquals(InspectionCaseStatus.NOTIFIED, audit.getPreviousStatus());
-        assertEquals(InspectionCaseStatus.IN_DEFENSE, audit.getNewStatus());
+        assertEquals(InspectionCaseStatus.NOTIFICADA, audit.getPreviousStatus());
+        assertEquals(InspectionCaseStatus.EN_DESCARGO, audit.getNewStatus());
 
         List<TransitionHistory> history = historyDao.listByCase(inspectionCase.id());
         assertEquals(1, history.size());
         assertEquals(USUARIO_CIUDADANO, history.get(0).getActor());
         assertNotNull(history.get(0).getOccurredAt());
-        assertEquals(InspectionCaseStatus.NOTIFIED, history.get(0).getPreviousStatus());
-        assertEquals(InspectionCaseStatus.IN_DEFENSE, history.get(0).getNewStatus());
+        assertEquals(InspectionCaseStatus.NOTIFICADA, history.get(0).getPreviousStatus());
+        assertEquals(InspectionCaseStatus.EN_DESCARGO, history.get(0).getNewStatus());
     }
 
     @Test
     void elTriggerRechazaUpdateYDeleteDeAuditoria() throws InspectionException {
         BuiltCase inspectionCase = inDefense();
         inspection.resolveCase(
-                official(), inspectionCase.id(), ResolutionDecision.DISMISS, InspectionFixture.FUNDAMENTO, inspectionCase.version());
+                official(), inspectionCase.id(), ResolutionDecision.DESESTIMAR, InspectionFixture.FUNDAMENTO, inspectionCase.version());
         Long auditId = auditDao.listByCase(inspectionCase.id()).get(0).getId();
 
         assertThrows(EJBException.class, () -> fixture.updateAudit(auditId));
@@ -219,24 +219,24 @@ class InspectionServiceIT {
     void notificadaConPlazoVencidoSeResuelveYConPlazoVigenteNo() throws InspectionException {
         BuiltCase isExpired = notified(LocalDate.now().minusDays(11));
         CaseDetail resuelto = inspection.resolveCase(
-                official(), isExpired.id(), ResolutionDecision.DISMISS, InspectionFixture.FUNDAMENTO, isExpired.version());
-        assertEquals(InspectionCaseStatus.DISMISSED, resuelto.getStatus());
-        assertEquals(AuditAction.RESOLVE, auditDao.listByCase(isExpired.id()).get(0).getAction());
+                official(), isExpired.id(), ResolutionDecision.DESESTIMAR, InspectionFixture.FUNDAMENTO, isExpired.version());
+        assertEquals(InspectionCaseStatus.DESESTIMADA, resuelto.getStatus());
+        assertEquals(AuditAction.RESOLVER, auditDao.listByCase(isExpired.id()).get(0).getAction());
 
         BuiltCase isOpen = notified(LocalDate.now());
-        assertEquals(InspectionErrorCode.DEADLINE_STILL_OPEN, code(() -> inspection.resolveCase(
-                official(), isOpen.id(), ResolutionDecision.CONFIRM, InspectionFixture.FUNDAMENTO, isOpen.version())));
-        assertEquals(InspectionCaseStatus.NOTIFIED, fixture.status(isOpen.id()));
+        assertEquals(InspectionErrorCode.PLAZO_VIGENTE, code(() -> inspection.resolveCase(
+                official(), isOpen.id(), ResolutionDecision.CONFIRMAR, InspectionFixture.FUNDAMENTO, isOpen.version())));
+        assertEquals(InspectionCaseStatus.NOTIFICADA, fixture.status(isOpen.id()));
         assertTrue(auditDao.listByCase(isOpen.id()).isEmpty());
     }
 
     private BuiltCase inDefense() {
         return fixture.newCase(
-                InspectionCaseStatus.IN_DEFENSE, ViolationType.ROUTE_DEVIATION, LocalDate.now().minusDays(1));
+                InspectionCaseStatus.EN_DESCARGO, ViolationType.DESVIO_DE_RUTA, LocalDate.now().minusDays(1));
     }
 
     private BuiltCase notified(LocalDate fecha) {
-        return fixture.newCase(InspectionCaseStatus.NOTIFIED, ViolationType.OVERLOAD, fecha);
+        return fixture.newCase(InspectionCaseStatus.NOTIFICADA, ViolationType.EXCESO_CARGA, fecha);
     }
 
     private static Actor official() {

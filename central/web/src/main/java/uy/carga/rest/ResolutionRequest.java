@@ -3,7 +3,7 @@ package uy.carga.rest;
 public class ResolutionRequest {
 
     private String decision;
-    private String grounds;
+    private String fundamento;
     private Long version;
 
     public String getDecision() {
@@ -14,12 +14,12 @@ public class ResolutionRequest {
         this.decision = decision;
     }
 
-    public String getGrounds() {
-        return grounds;
+    public String getFundamento() {
+        return fundamento;
     }
 
-    public void setGrounds(String grounds) {
-        this.grounds = grounds;
+    public void setFundamento(String fundamento) {
+        this.fundamento = fundamento;
     }
 
     public Long getVersion() {

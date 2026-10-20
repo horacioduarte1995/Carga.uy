@@ -37,7 +37,7 @@ public class InspectionRestResource {
                 throw InspectionException.invalidData("El pedido no tiene cuerpo.");
             }
             return Response.status(Response.Status.CREATED)
-                    .entity(inspection.registerDefense(actor(), id, pedido.getText()))
+                    .entity(inspection.registerDefense(actor(), id, pedido.getTexto()))
                     .build();
         });
     }
@@ -74,7 +74,7 @@ public class InspectionRestResource {
                 throw InspectionException.invalidData("El pedido no tiene cuerpo.");
             }
             return Response.ok(inspection.resolveCase(
-                            actor(), id, decision(pedido.getDecision()), pedido.getGrounds(), pedido.getVersion()))
+                            actor(), id, decision(pedido.getDecision()), pedido.getFundamento(), pedido.getVersion()))
                     .build();
         });
     }
@@ -98,7 +98,7 @@ public class InspectionRestResource {
         try {
             return ResolutionDecision.valueOf(valor.trim());
         } catch (IllegalArgumentException ex) {
-            throw InspectionException.invalidData("La decisión tiene que ser CONFIRM o DISMISS.");
+            throw InspectionException.invalidData("La decisión tiene que ser CONFIRMAR o DESESTIMAR.");
         }
     }
 
