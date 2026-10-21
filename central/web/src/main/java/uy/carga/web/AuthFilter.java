@@ -10,7 +10,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
-import uy.carga.mock.UsuarioSesion;
+import uy.carga.mock.SessionUser;
 
 /**
  * Deja pasar el login y el callback de gub.uy. El resto pide sesion.
@@ -33,25 +33,25 @@ public class AuthFilter implements Filter {
         }
 
         HttpSession session = http.getSession(false);
-        UsuarioSesion usuario = session == null
+        SessionUser user = session == null
                 ? null
-                : (UsuarioSesion) session.getAttribute(UsuarioSesion.SESSION_KEY);
-        if (usuario != null) {
-            http.setAttribute("usuario", usuario);
+                : (SessionUser) session.getAttribute(SessionUser.SESSION_KEY);
+        if (user != null) {
+            http.setAttribute("user", user);
         }
 
-        if (!publica(path) && usuario == null) {
+        if (!isPublic(path) && user == null) {
             resp.sendRedirect(http.getContextPath() + "/login");
             return;
         }
-        if (path.startsWith("/viajes") && usuario != null && usuario.getEmpresaId() == null) {
-            resp.sendRedirect(http.getContextPath() + "/perfil/empresa");
+        if (path.startsWith("/waybills") && user != null && user.getCompanyId() == null) {
+            resp.sendRedirect(http.getContextPath() + "/profile/company");
             return;
         }
         chain.doFilter(request, response);
     }
 
-    private static boolean publica(String path) {
+    private static boolean isPublic(String path) {
         return "/".equals(path)
                 || "/login".equals(path)
                 || "/login/gubuy".equals(path)

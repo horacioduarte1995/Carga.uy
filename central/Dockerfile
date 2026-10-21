@@ -8,8 +8,8 @@ RUN mvn -q clean package -DskipTests
 #Etapa 2: El servidor
 FROM quay.io/wildfly/wildfly:41.0.0.Final-jdk25
 ADD --chown=jboss:jboss https://repo1.maven.org/maven2/org/postgresql/postgresql/42.7.13/postgresql-42.7.13.jar /tmp/postgresql.jar
-COPY --chown=jboss:jboss servidor.cli /tmp/servidor.cli
-RUN /opt/jboss/wildfly/bin/jboss-cli.sh --file=/tmp/servidor.cli
+COPY --chown=jboss:jboss server.cli /tmp/server.cli
+RUN /opt/jboss/wildfly/bin/jboss-cli.sh --file=/tmp/server.cli
 COPY --from=build /build/ear/target/central.ear /opt/jboss/wildfly/standalone/deployments/
 
 EXPOSE 8080

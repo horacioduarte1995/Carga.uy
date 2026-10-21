@@ -1,0 +1,53 @@
+# Recursos del servidor. Van en la configuración de WildFly y no dentro del EAR, para que
+# existan aunque el central se esté redesplegando.
+embed-server --server-config=standalone-full.xml --std-out=echo
+
+# Base de datos
+module add --name=org.postgresql --resources=/tmp/postgresql.jar --dependencies=java.se,jakarta.transaction.api
+/subsystem=datasources/jdbc-driver=postgresql:add(driver-name=postgresql,driver-module-name=org.postgresql,driver-class-name=org.postgresql.Driver)
+data-source add --name=CargaDS --jndi-name=java:jboss/datasources/CargaDS --driver-name=postgresql --connection-url=jdbc:postgresql://postgres:5432/${env.DB_DATABASE} --user-name=${env.DB_USER} --password=${env.DB_PASSWORD}
+
+# Tolerancia a fallas (AD-06): timeout, reintentos y corte de circuito del cliente del nodo
+# balanzas. standalone-full ya trae MicroProfile Config, que Fault Tolerance necesita; agregarlo
+# de nuevo hace fallar el script (medido el 19/10 con WildFly 41)
+/extension=org.wildfly.extension.microprofile.fault-tolerance-smallrye:add
+/subsystem=microprofile-fault-tolerance-smallrye:add
+
+# Broker de mensajería. Desde el 4/10 es un Artemis standalone en su propio contenedor (T12), y
+# WildFly se conecta como cliente remoto (WildFly 41 Admin Guide §7.15.13). enable-amq1-prefix=false
+# porque un Artemis 2.x standalone no usa el prefijo jms.queue. que WildFly agrega por compatibilidad.
+/socket-binding-group=standard-sockets/remote-destination-outbound-socket-binding=broker:add(host=broker, port=61616)
+/subsystem=messaging-activemq/remote-connector=broker:add(socket-binding=broker)
+/subsystem=messaging-activemq/pooled-connection-factory=broker:add(connectors=[broker], entries=["java:/jms/BrokerConnectionFactory"], user="${env.BROKER_USER}", password="${env.BROKER_PASSWORD}", enable-amq1-prefix=false)
+
+# Los MDB consumen del broker remoto sin anotaciones propias de WildFly en el código
+/subsystem=ejb3:write-attribute(name=default-resource-adapter-name, value=broker)
+
+# La cola vive en el broker. Acá solo se publica su nombre JNDI, el mismo que tenía antes, así el
+# MDB no cambia: no sabe dónde está el broker
+/subsystem=messaging-activemq/external-jms-queue=eventPositionQueue:add(entries=["java:/jms/queue/eventPositionQueue"], enable-amq1-prefix=false)
+
+# Logs en JSON (T7, letra §4.4.7). Todo el log de consola y no solo el del MDB: así un error de
+# Hibernate al procesar un evento también sale en JSON, con el eventId que el MDB pone en el MDC
+/subsystem=logging/json-formatter=JSON:add(exception-output-type=formatted)
+/subsystem=logging/console-handler=CONSOLE:write-attribute(name=named-formatter, value=JSON)
+
+# Métricas (D3, letra §4.4.8) con Micrometer. El central las manda a Prometheus por OTLP en lugar
+# de exponerlas en la interfaz de administración (9990), que así sigue cerrada (decisión del 14/10).
+# Si Prometheus no está levantado, no deja errores en el log (medido el 14/10). El subsistema
+# metrics viejo se saca: la guía desaconseja correr los dos juntos (Admin Guide §7.17)
+/subsystem=metrics:remove
+/extension=org.wildfly.extension.metrics:remove
+/extension=org.wildfly.extension.micrometer:add
+# Solo las de la JVM y las de la aplicación: las de cada subsistema suman series y memoria
+/subsystem=micrometer:add(exposed-subsystems=[])
+/subsystem=micrometer/registry=otlp:add(endpoint="${env.METRICS_ENDPOINT:http://prometheus:9090/api/v1/otlp/v1/metrics}", step=15)
+
+# Trazas (D3, letra §4.4.9) con OpenTelemetry, que exporta solo por OTLP (§7.27). TRACING (on/off)
+# decide si se muestrea: apagado no se manda nada, así no hay errores si Jaeger no está levantado
+/extension=org.wildfly.extension.opentelemetry:add
+/subsystem=opentelemetry:add(service-name=central, endpoint="${env.TRACING_ENDPOINT:http://jaeger:4317}", sampler-type="${env.TRACING:off}")
+# Las métricas van por Micrometer; que OpenTelemetry no junte otras (§7.27)
+/system-property=otel.metrics.exporter:add(value=none)
+
+stop-embedded-server

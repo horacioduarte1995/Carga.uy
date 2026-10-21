@@ -99,6 +99,14 @@
             <scope>test</scope>
         </dependency>
 
+        <!-- Response.status(...) necesita una implementación de JAX-RS: en el servidor la pone
+            WildFly, y en las pruebas se usa la misma, RESTEasy, con la versión del BOM de WildFly -->
+        <dependency>
+            <groupId>org.jboss.resteasy</groupId>
+            <artifactId>resteasy-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+
         <!-- Optional, but highly recommended -->
         <!-- Arquillian allows you to test enterprise code such as EJBs and
             Transactional(JTA) JPA from JUnit/TestNG -->

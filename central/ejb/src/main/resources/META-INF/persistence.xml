@@ -9,7 +9,11 @@
          data source, this configuration uses the JakartaEE default data source is just for development and testing! -->
       <jta-data-source>java:jboss/datasources/CargaDS</jta-data-source>
       <properties>
-         <property name="jakarta.persistence.schema-generation.database.action" value="create"/>
+         <!-- update y no create: create no agrega columnas a una tabla que ya existe, y el código
+              nuevo fallaba contra la base de cualquiera del equipo (medido el 16/10, al agregar
+              position.waybill_id). update agrega lo que falta y no borra nada: una columna que se
+              saca o se renombra queda en la base. Es de Hibernate, no de JPA -->
+         <property name="hibernate.hbm2ddl.auto" value="update"/>
          <property name="jakarta.persistence.schema-generation.create-source" value="metadata"/>
          <property name="jakarta.persistence.schema-generation.drop-source" value="metadata"/>
 

@@ -1,0 +1,4 @@
+# Prometheus no le pide métricas a nadie: el central se las manda por OTLP
+# (--web.enable-otlp-receiver), así la interfaz de administración de WildFly sigue cerrada.
+global:
+  evaluation_interval: 15s

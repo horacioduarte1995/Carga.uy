@@ -1,0 +1,41 @@
+# Jaeger 2 en un solo proceso, recortado a lo que usa Carga.UY: recibe trazas por OTLP gRPC y las
+# guarda en memoria. Sale de cmd/jaeger/internal/all-in-one.yaml (v2.21.0) sin los receptores
+# viejos (jaeger, zipkin), el muestreo remoto ni las páginas de diagnóstico.
+service:
+  extensions: [jaeger_storage, jaeger_query]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [jaeger_storage_exporter]
+  telemetry:
+    # Las métricas internas de Jaeger no se usan
+    metrics:
+      level: none
+
+extensions:
+  jaeger_query:
+    storage:
+      traces: memoria
+    http:
+      endpoint: 0.0.0.0:16686
+  jaeger_storage:
+    backends:
+      memoria:
+        memory:
+          # Sin tope, la memoria crece con cada traza ("not intended for production workloads",
+          # documentación de Jaeger). Un lote es una traza: 10.000 alcanzan para una prueba de carga
+          max_traces: 10000
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+
+processors:
+  batch:
+
+exporters:
+  jaeger_storage_exporter:
+    trace_storage: memoria
