@@ -5,7 +5,7 @@ import jakarta.ejb.Stateless;
 import jakarta.inject.Inject;
 import org.jboss.logging.Logger;
 import org.jboss.logging.MDC;
-import uy.carga.business.detection.PositionInspector;
+import uy.carga.business.detection.PositionDetector;
 import uy.carga.domain.PositionEvent;
 
 /**
@@ -15,14 +15,14 @@ import uy.carga.domain.PositionEvent;
  * del MDB.
  */
 @Stateless
-public class InspectionServiceBean implements InspectionServiceLocal {
+public class DetectionServiceBean implements DetectionServiceLocal {
 
-    private static final Logger LOG = Logger.getLogger(InspectionServiceBean.class);
+    private static final Logger LOG = Logger.getLogger(DetectionServiceBean.class);
 
     private static final String[] MDC_KEYS = {"eventId", "licensePlate"};
 
     @Inject
-    private PositionInspector inspector;
+    private PositionDetector detector;
 
     @Asynchronous
     @Override
@@ -31,7 +31,7 @@ public class InspectionServiceBean implements InspectionServiceLocal {
         try {
             MDC.put("eventId", event.id());
             MDC.put("licensePlate", event.licensePlate());
-            inspector.inspect(event);
+            detector.inspect(event);
         } catch (RuntimeException e) {
             // Nadie espera el resultado: si no se loguea acá, el error no queda asociado al evento
             LOG.error("position inspection failed", e);

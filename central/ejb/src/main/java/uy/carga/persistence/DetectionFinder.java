@@ -9,7 +9,7 @@ import java.util.Optional;
  * Lo que el motor de fiscalización (CUC-02) necesita saber de la base sobre el vehículo de una
  * posición: sus datos declarados y si tiene una Guía asignada ese día.
  */
-public interface InspectionFinder {
+public interface DetectionFinder {
 
     /** El vehículo con esa matrícula, o vacío si no está registrado o hay más de uno. */
     Optional<Vehicle> findVehicle(String licensePlate);

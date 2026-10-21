@@ -11,9 +11,9 @@ import java.util.List;
 import java.util.Optional;
 
 @ApplicationScoped
-public class JPAInspectionFinder implements InspectionFinder {
+public class JPADetectionFinder implements DetectionFinder {
 
-    private static final Logger LOG = Logger.getLogger(JPAInspectionFinder.class);
+    private static final Logger LOG = Logger.getLogger(JPADetectionFinder.class);
 
     @PersistenceContext
     private EntityManager em;

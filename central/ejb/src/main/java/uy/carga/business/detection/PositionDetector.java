@@ -5,7 +5,7 @@ import jakarta.inject.Inject;
 import org.jboss.logging.Logger;
 import uy.carga.domain.PositionEvent;
 import uy.carga.domain.Vehicle;
-import uy.carga.persistence.InspectionFinder;
+import uy.carga.persistence.DetectionFinder;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -20,9 +20,9 @@ import java.util.Optional;
  * curso todavía no existe, llega con CUC-01.
  */
 @ApplicationScoped
-public class PositionInspector {
+public class PositionDetector {
 
-    private static final Logger LOG = Logger.getLogger(PositionInspector.class);
+    private static final Logger LOG = Logger.getLogger(PositionDetector.class);
 
     // Hasta que el administrador la pueda configurar (AC025). Las posiciones no la usan: solo
     // la regla de exceso de carga, con los pesajes
@@ -30,15 +30,15 @@ public class PositionInspector {
 
     private final DetectionEngine engine = DetectionEngine.withDefaultRules();
 
-    private InspectionFinder finder;
+    private DetectionFinder finder;
     private CaseOpener caseOpener;
 
     // Para el proxy de CDI
-    protected PositionInspector() {
+    protected PositionDetector() {
     }
 
     @Inject
-    public PositionInspector(InspectionFinder finder, CaseOpener caseOpener) {
+    public PositionDetector(DetectionFinder finder, CaseOpener caseOpener) {
         this.finder = finder;
         this.caseOpener = caseOpener;
     }

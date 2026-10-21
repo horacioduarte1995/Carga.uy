@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Test;
 import uy.carga.domain.Coordinates;
 import uy.carga.domain.PositionEvent;
 import uy.carga.domain.Vehicle;
-import uy.carga.persistence.InspectionFinder;
+import uy.carga.persistence.DetectionFinder;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Lo que pasa con una posición nueva, sin base ni servidor: la base es un mapa y el generador de
  * casos anota lo que recibe.
  */
-class PositionInspectorTest {
+class PositionDetectorTest {
 
     private static final String PLATE = "STP 4521";
     // 15/10/2026 a las 14:00 en Uruguay (UTC-3)
@@ -34,13 +34,13 @@ class PositionInspectorTest {
 
     private final FakeFinder finder = new FakeFinder();
     private final RecordingCaseOpener opener = new RecordingCaseOpener();
-    private final PositionInspector inspector = new PositionInspector(finder, opener);
+    private final PositionDetector detector = new PositionDetector(finder, opener);
 
     @Test
     void aCompliantPositionOpensNothing() {
         finder.vehicle(PLATE, VALID, VALID).waybillOn(PLATE, OCT_15);
 
-        assertTrue(inspector.inspect(position("p1", OCT_15_AFTERNOON)).isEmpty());
+        assertTrue(detector.inspect(position("p1", OCT_15_AFTERNOON)).isEmpty());
         assertTrue(opener.opened.isEmpty());
     }
 
@@ -48,7 +48,7 @@ class PositionInspectorTest {
     void expiredItvOpensACase() {
         finder.vehicle(PLATE, VALID, EXPIRED).waybillOn(PLATE, OCT_15);
 
-        List<Detection> detections = inspector.inspect(position("p1", OCT_15_AFTERNOON));
+        List<Detection> detections = detector.inspect(position("p1", OCT_15_AFTERNOON));
 
         assertEquals(List.of("UNAUTHORIZED_VEHICLE"), rules(detections));
         assertEquals(List.of("UNAUTHORIZED_VEHICLE|STP 4521|2026-10-15"), opener.keys());
@@ -59,7 +59,7 @@ class PositionInspectorTest {
     void withoutWaybillThatDayOpensACase() {
         finder.vehicle(PLATE, VALID, VALID);
 
-        assertEquals(List.of("NO_WAYBILL"), rules(inspector.inspect(position("p1", OCT_15_AFTERNOON))));
+        assertEquals(List.of("NO_WAYBILL"), rules(detector.inspect(position("p1", OCT_15_AFTERNOON))));
         assertEquals(1, opener.opened.size());
     }
 
@@ -67,14 +67,14 @@ class PositionInspectorTest {
     void oneCasePerBrokenRule() {
         finder.vehicle(PLATE, EXPIRED, VALID);
 
-        inspector.inspect(position("p1", OCT_15_AFTERNOON));
+        detector.inspect(position("p1", OCT_15_AFTERNOON));
 
         assertEquals(List.of("UNAUTHORIZED_VEHICLE|STP 4521|2026-10-15", "NO_WAYBILL|STP 4521|2026-10-15"), opener.keys());
     }
 
     @Test
     void anUnregisteredVehicleIsNotInspected() {
-        assertTrue(inspector.inspect(position("p1", OCT_15_AFTERNOON)).isEmpty());
+        assertTrue(detector.inspect(position("p1", OCT_15_AFTERNOON)).isEmpty());
         assertTrue(opener.opened.isEmpty());
     }
 
@@ -83,7 +83,7 @@ class PositionInspectorTest {
         // 02:30 del 16/10 en UTC son las 23:30 del 15/10 en Uruguay: la Guía del 15 vale
         finder.vehicle(PLATE, VALID, VALID).waybillOn(PLATE, OCT_15);
 
-        assertTrue(inspector.inspect(position("p1", Instant.parse("2026-10-16T02:30:00Z"))).isEmpty());
+        assertTrue(detector.inspect(position("p1", Instant.parse("2026-10-16T02:30:00Z"))).isEmpty());
         assertEquals(List.of(PLATE + "|" + OCT_15), finder.waybillQueries);
     }
 
@@ -94,7 +94,7 @@ class PositionInspectorTest {
         vehicle.setPncValidUntil(VALID);
         vehicle.setItvValidUntil(EXPIRED);
 
-        assertEquals(new VehicleSnapshot(PLATE, VALID, EXPIRED, null, null), PositionInspector.snapshot(vehicle));
+        assertEquals(new VehicleSnapshot(PLATE, VALID, EXPIRED, null, null), PositionDetector.snapshot(vehicle));
     }
 
     private static PositionEvent position(String id, Instant measuredAt) {
@@ -105,7 +105,7 @@ class PositionInspectorTest {
         return detections.stream().map(Detection::rule).toList();
     }
 
-    private static final class FakeFinder implements InspectionFinder {
+    private static final class FakeFinder implements DetectionFinder {
 
         private final Map<String, Vehicle> vehicles = new HashMap<>();
         private final Set<String> waybills = new HashSet<>();

@@ -4,7 +4,7 @@ import jakarta.ejb.Local;
 import uy.carga.domain.PositionEvent;
 
 @Local
-public interface InspectionServiceLocal {
+public interface DetectionServiceLocal {
 
     /**
      * Evalúa una posición recién guardada contra las reglas de fiscalización (CUC-02). Vuelve

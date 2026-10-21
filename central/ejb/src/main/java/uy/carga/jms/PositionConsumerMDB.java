@@ -20,7 +20,7 @@ import jakarta.json.bind.Jsonb;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.PrecisionModel;
-import uy.carga.business.InspectionServiceLocal;
+import uy.carga.business.DetectionServiceLocal;
 import uy.carga.domain.Position;
 import uy.carga.domain.PositionEvent;
 import uy.carga.persistence.WaybillFinder;
@@ -77,7 +77,7 @@ public class PositionConsumerMDB implements MessageListener {
 
     // Motor de fiscalización (CUC-02)
     @Inject
-    private InspectionServiceLocal inspection;
+    private DetectionServiceLocal detection;
 
     // Los tres los ponen los subsistemas de WildFly (micrometer y opentelemetry) por CDI
     @Inject
@@ -132,7 +132,7 @@ public class PositionConsumerMDB implements MessageListener {
             // Fiscalización automática (CUC-02), solo con las posiciones nuevas: un reenvío no se
             // evalúa dos veces (CUC-06, A1). Es asincrónica: el MDB sigue sin esperar
             if (!isExists) {
-                inspection.positionApplied(positionEvent);
+                detection.positionApplied(positionEvent);
             }
 
             // receivedAt lo pone el nodo; sin él (por ejemplo, probando con curl) no se pueden
