@@ -22,6 +22,7 @@ import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.PrecisionModel;
 import uy.carga.domain.Position;
 import uy.carga.domain.PositionEvent;
+import uy.carga.persistence.WaybillFinder;
 import uy.carga.persistence.PositionRepository;
 
 import java.time.Instant;
@@ -40,7 +41,7 @@ public class PositionConsumerMDB implements MessageListener {
     private static final Logger LOG = Logger.getLogger(PositionConsumerMDB.class);
 
     // Campos que el log en JSON muestra como datos y no dentro del texto (T7)
-    private static final String[] MDC_KEYS = {"eventId", "licensePlate", "duplicated", "waitQueueMs", "arrivalDelayMs", "traceId"};
+    private static final String[] MDC_KEYS = {"eventId", "licensePlate", "waybillId", "duplicated", "waitQueueMs", "arrivalDelayMs", "traceId"};
 
     // El nodo manda el contexto de la traza como propiedades del mensaje: OpenTelemetry no define
     // cómo viaja en JMS, así que es una convención entre los dos (D3)
@@ -69,6 +70,9 @@ public class PositionConsumerMDB implements MessageListener {
 
     @Inject
     private PositionRepository positionRepository;
+
+    @Inject
+    private WaybillFinder waybillFinder;
 
     // Los tres los ponen los subsistemas de WildFly (micrometer y opentelemetry) por CDI
     @Inject
@@ -99,10 +103,18 @@ public class PositionConsumerMDB implements MessageListener {
             // procesa el mensaje, incluso un error de Hibernate, sale con el id del evento
             MDC.put("eventId", positionEvent.id());
             MDC.put("licensePlate", positionEvent.licensePlate());
+            // Por measuredAt y no por la hora de llegada: un lote atrasado puede llegar cuando
+            // el viaje ya terminó (R4.1). Sin Guía, la posición se guarda igual (R4.2)
+            Long waybillId = waybillFinder.findWaybillAt(positionEvent.licensePlate(), positionEvent.measuredAt())
+                    .orElse(null);
+            if (waybillId != null) {
+                MDC.put("waybillId", waybillId);
+            }
             Position position = Position.builder()
                     .id(positionEvent.id())
                     .measuredAt(positionEvent.measuredAt())
                     .licensePlate(positionEvent.licensePlate())
+                    .waybillId(waybillId)
                     .location(new GeometryFactory(new PrecisionModel(), 4326)
                             .createPoint(new Coordinate(positionEvent.coordinates().longitude(),
                                     positionEvent.coordinates().latitude()))).build();

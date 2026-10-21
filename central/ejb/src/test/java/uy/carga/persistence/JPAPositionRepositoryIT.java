@@ -1,5 +1,7 @@
 package uy.carga.persistence;
 
+import jakarta.json.bind.Jsonb;
+import jakarta.json.bind.JsonbBuilder;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.PersistenceConfiguration;
@@ -18,6 +20,7 @@ import uy.carga.domain.Position;
 import java.lang.reflect.Field;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -31,9 +34,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * R3.3: el repositorio contra PostgreSQL + PostGIS de verdad, con la imagen del compose levantada
- * por Testcontainers. Lo que se prueba es el SQL (el ON CONFLICT y la geografía), que un doble
- * no puede mostrar.
+ * R3.3 y R6: el repositorio contra PostgreSQL + PostGIS de verdad, con la imagen del compose
+ * levantada por Testcontainers. Lo que se prueba es el SQL (el ON CONFLICT, la geografía y el
+ * GeoJSON de la ruta), que un doble no puede mostrar.
  *
  * Sin WildFly: el EntityManager lo arma la prueba con la API de JPA 3.2 y la transacción es
  * local, en lugar de la del MDB. La tabla la crea Hibernate a partir de la entidad, igual que en
@@ -135,6 +138,50 @@ class JPAPositionRepositoryIT {
         assertEquals(1L, count(id));
     }
 
+    // R6.2: llegan 10:02, 10:00 y 10:01, y la ruta sale 10:00, 10:01 y 10:02
+    @Test
+    @SuppressWarnings("unchecked")
+    void routeIsOrderedByMeasuredAtAndHasOnlyThatWaybill() {
+        save(position("c", Instant.parse("2026-10-16T10:02:00Z"), 7L, -34.902, -56.162));
+        save(position("a", Instant.parse("2026-10-16T10:00:00Z"), 7L, -34.900, -56.160));
+        save(position("b", Instant.parse("2026-10-16T10:01:00Z"), 7L, -34.901, -56.161));
+        save(position("other-waybill", Instant.parse("2026-10-16T09:00:00Z"), 8L, -30.0, -57.0));
+        save(position("no-waybill", Instant.parse("2026-10-16T09:00:00Z"), null, -30.0, -57.0));
+
+        Map<String, Object> route = route(7L);
+
+        assertEquals("FeatureCollection", route.get("type"));
+        List<Map<String, Object>> features = (List<Map<String, Object>>) route.get("features");
+        assertEquals(List.of("a", "b", "c"), features.stream().map(f -> f.get("id")).toList());
+        assertEquals(List.of("2026-10-16T10:00:00.000Z", "2026-10-16T10:01:00.000Z", "2026-10-16T10:02:00.000Z"),
+                features.stream().map(f -> ((Map<String, Object>) f.get("properties")).get("measuredAt")).toList());
+        Map<String, Object> first = (Map<String, Object>) features.get(0).get("geometry");
+        assertEquals("Point", first.get("type"));
+        // GeoJSON va [longitud, latitud] (RFC 7946, §3.1.1), al revés de como se suele decir
+        assertEquals(List.of(-56.16, -34.9),
+                ((List<Number>) first.get("coordinates")).stream().map(Number::doubleValue).toList());
+    }
+
+    @Test
+    void routeOfAWaybillWithoutPositionsIsEmpty() {
+        assertEquals(Map.of("type", "FeatureCollection", "features", List.of()), route(99L));
+    }
+
+    private static void save(Position position) {
+        boolean saved = factory.callInTransaction(em -> repositoryWith(em).save(position));
+        assertTrue(saved);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> route(Long waybillId) {
+        String json = factory.callInTransaction(em -> repositoryWith(em).routeGeoJson(waybillId));
+        try (Jsonb jsonb = JsonbBuilder.create()) {
+            return jsonb.fromJson(json, Map.class);
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     // En el servidor el EntityManager lo inyecta el contenedor (@PersistenceContext); acá no hay
     // contenedor, así que se pone a mano en el campo
     private static JPAPositionRepository repositoryWith(EntityManager em) {
@@ -150,10 +197,15 @@ class JPAPositionRepositoryIT {
     }
 
     private static Position position(String id, double latitude, double longitude) {
+        return position(id, Instant.parse("2026-10-14T12:00:00Z"), null, latitude, longitude);
+    }
+
+    private static Position position(String id, Instant measuredAt, Long waybillId, double latitude, double longitude) {
         return Position.builder()
                 .id(id)
                 .licensePlate("SBA1234")
-                .measuredAt(Instant.parse("2026-10-14T12:00:00Z"))
+                .measuredAt(measuredAt)
+                .waybillId(waybillId)
                 // JTS: (x, y) = (longitud, latitud)
                 .location(new GeometryFactory(new PrecisionModel(), 4326)
                         .createPoint(new Coordinate(longitude, latitude)))
