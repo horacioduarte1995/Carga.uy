@@ -9,7 +9,7 @@ import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.ext.Provider;
 import uy.carga.business.Actor;
 import uy.carga.domain.InspectionException;
-import uy.carga.mock.UsuarioSesion;
+import uy.carga.mock.SessionUser;
 
 /**
  * Solo los paths de fiscalización. El resto de {@code /api} sigue como está.
@@ -28,9 +28,9 @@ public class InspectionAuthFilter implements ContainerRequestFilter {
             return;
         }
         HttpSession session = request.getSession(false);
-        UsuarioSesion usuario = session == null
+        SessionUser usuario = session == null
                 ? null
-                : (UsuarioSesion) session.getAttribute(UsuarioSesion.SESSION_KEY);
+                : (SessionUser) session.getAttribute(SessionUser.SESSION_KEY);
         Actor actor = InspectionIdentity.from(usuario);
         if (actor == null) {
             ctx.abortWith(InspectionResponse.error(InspectionException.unauthenticated()));

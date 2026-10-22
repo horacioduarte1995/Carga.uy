@@ -1,5 +1,15 @@
+# Docker no rota los logs por defecto (max-size vale "-1 (unlimited)"). Con una línea de unos
+# 400 bytes por posición, a 30 posiciones/s serían cerca de 1 GB por día por servicio: así cada
+# uno guarda como máximo 3 archivos de 10 MB, y lo más viejo se borra.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   postgres:
+    logging: *logging
     image: postgis/postgis:18-3.6-alpine
     container_name: postgres
     environment:
@@ -19,6 +29,7 @@ services:
       timeout: 10s
       retries: 3
   broker:
+    logging: *logging
     build: broker
     environment:
       ARTEMIS_USER: ${BROKER_USER}
@@ -31,6 +42,7 @@ services:
       # Los mensajes en espera sobreviven a recrear el contenedor del broker (R10)
       - broker_data:/var/lib/artemis-data
   central:
+    logging: *logging
     build: central
     environment:
       DB_USER: ${DB_USER}
@@ -44,6 +56,11 @@ services:
       GUBUY_ISSUER: ${GUBUY_ISSUER:-https://auth-testing.iduruguay.gub.uy/oidc/v1}
       TZ: America/Montevideo
       JAVA_TOOL_OPTIONS: -Duser.timezone=America/Montevideo
+      # Trazas a Jaeger (on/off); las métricas van siempre a Prometheus, y si no está no pasa nada
+      TRACING: ${TRACING:-off}
+      # Métrica del tamaño de la cola. Vacías, el central usa 15 y 5 segundos
+      QUEUE_SIZE_POLL_INTERVAL_SECONDS: ${QUEUE_SIZE_POLL_INTERVAL_SECONDS:-}
+      QUEUE_SIZE_POLL_TIMEOUT_SECONDS: ${QUEUE_SIZE_POLL_TIMEOUT_SECONDS:-}
     ports:
       - "8080:8080"
     volumes:
@@ -51,27 +68,64 @@ services:
       # el registro de transacciones de WildFly, que recupera un mensaje que se estaba guardando
       # cuando se cayó el central, y por los timers de EJB
       - central_data:/opt/jboss/wildfly/standalone/data
+    # Desde adentro del contenedor: la interfaz de administración (9990) no se abre a la red
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:9990/health/ready"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
     depends_on:
       postgres:
         condition: service_healthy
       broker:
         condition: service_started
-  nodo-tracking:
+  tracking-node:
+    logging: *logging
     build:
-      context: nodo-tracking
+      context: tracking-node
       # Nativo, la misma imagen que va a Knative: lo que solo falla en nativo (por ejemplo, una
       # clase que Jackson usa por reflexión sin registrar) aparece acá y no al desplegar. El build
       # tarda unos 2,5 min y pide 3-4 GB de RAM; para programar el nodo se usa ./mvnw quarkus:dev
       dockerfile: Dockerfile.native
     environment:
-      NODO_TRACKING_USER: ${BROKER_USER}
-      NODO_TRACKING_PASSWORD: ${BROKER_PASSWORD}
+      TRACKING_NODE_USER: ${BROKER_USER}
+      TRACKING_NODE_PASSWORD: ${BROKER_PASSWORD}
+      # Trazas a Jaeger (on/off), con el perfil de Quarkus tracing-on o tracing-off
+      QUARKUS_PROFILE: prod,tracing-${TRACING:-off}
     ports:
       - "8081:8080"
     # No espera a que el broker esté sano: se conecta con el primer lote y, si el broker no
     # está, responde 503 y el celular reintenta
     depends_on:
       - broker
+
+  # Observabilidad (D3): solo con el perfil, para no gastar RAM cuando no se usa.
+  # docker compose --profile observability up, o COMPOSE_PROFILES=observability en el .env
+  jaeger:
+    image: cr.jaegertracing.io/jaegertracing/jaeger:2.21.0
+    profiles: [observability]
+    logging: *logging
+    command: ["--config", "/etc/jaeger/jaeger.yaml"]
+    volumes:
+      - ./observability/jaeger.yaml:/etc/jaeger/jaeger.yaml:ro
+    ports:
+      # Interfaz web de Jaeger
+      - "127.0.0.1:16686:16686"
+  prometheus:
+    image: prom/prometheus:v3.15.0
+    profiles: [observability]
+    logging: *logging
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --web.enable-otlp-receiver
+      # Sin volumen: las métricas viven lo que vive el contenedor, y con tope de disco
+      - --storage.tsdb.retention.time=2d
+      - --storage.tsdb.retention.size=200MB
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "127.0.0.1:9090:9090"
 
 volumes:
   postgres_data:

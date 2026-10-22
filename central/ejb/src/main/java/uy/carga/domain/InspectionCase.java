@@ -12,11 +12,14 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.io.Serializable;
+import java.time.Instant;
 import java.time.LocalDate;
 
 /**
- * Núcleo provisorio del caso. CUC-02 puede reemplazar esta clase.
- * No detecta ni notifica: solo guarda los datos que CUC-03 necesita leer.
+ * Caso que resuelve CUC-03. CUC-02 no lo persiste: {@code LoggingCaseOpener} solo anota la
+ * infracción. Al abrir el caso, estos datos salen de {@code Detection} y de {@code Fact}:
+ * {@code detectionKey} es {@code detection.key().value()}, {@code evidence} es
+ * {@code detection.summary()} y {@code detectedAt} es {@code fact.measuredAt()}.
  * La fecha de notificación no se lee por el getter: el único acceso es {@link CaseNotificationDate}.
  */
 @Entity
@@ -42,14 +45,26 @@ public class InspectionCase implements Serializable {
 
     @ManyToOne(optional = false)
     @JoinColumn(name = "company_id", nullable = false)
-    private Empresa company;
+    private Company company;
 
     @ManyToOne(optional = false)
     @JoinColumn(name = "vehicle_id", nullable = false)
-    private Vehiculo vehicle;
+    private Vehicle vehicle;
 
     @Column(name = "notification_date")
     private LocalDate notificationDate;
+
+    /** {@code Detection.key().value()}: regla, hecho y, si aplica, día. Índice único (AD-03). */
+    @Column(name = "detection_key", unique = true, length = 200)
+    private String detectionKey;
+
+    /** {@code Detection.summary()}: texto que ve el funcionario y la empresa. */
+    @Column(length = 2000)
+    private String evidence;
+
+    /** {@code Fact.measuredAt()}: momento de la posición o del pesaje que originó el caso. */
+    @Column(name = "detected_at")
+    private Instant detectedAt;
 
     public Long getId() {
         return id;
@@ -83,19 +98,19 @@ public class InspectionCase implements Serializable {
         this.version = version;
     }
 
-    public Empresa getCompany() {
+    public Company getCompany() {
         return company;
     }
 
-    public void setCompany(Empresa company) {
+    public void setCompany(Company company) {
         this.company = company;
     }
 
-    public Vehiculo getVehicle() {
+    public Vehicle getVehicle() {
         return vehicle;
     }
 
-    public void setVehicle(Vehiculo vehicle) {
+    public void setVehicle(Vehicle vehicle) {
         this.vehicle = vehicle;
     }
 
@@ -105,5 +120,29 @@ public class InspectionCase implements Serializable {
 
     LocalDate getNotificationDate() {
         return notificationDate;
+    }
+
+    public String getDetectionKey() {
+        return detectionKey;
+    }
+
+    public void setDetectionKey(String detectionKey) {
+        this.detectionKey = detectionKey;
+    }
+
+    public String getEvidence() {
+        return evidence;
+    }
+
+    public void setEvidence(String evidence) {
+        this.evidence = evidence;
+    }
+
+    public Instant getDetectedAt() {
+        return detectedAt;
+    }
+
+    public void setDetectedAt(Instant detectedAt) {
+        this.detectedAt = detectedAt;
     }
 }

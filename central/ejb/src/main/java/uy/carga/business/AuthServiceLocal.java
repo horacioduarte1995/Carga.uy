@@ -2,21 +2,21 @@ package uy.carga.business;
 
 import jakarta.ejb.Local;
 import java.util.List;
-import uy.carga.business.exception.NegocioException;
-import uy.carga.domain.Empresa;
-import uy.carga.domain.PerfilCiudadano;
-import uy.carga.domain.RolUsuario;
+import uy.carga.business.exception.BusinessException;
+import uy.carga.domain.Company;
+import uy.carga.domain.CitizenProfile;
+import uy.carga.domain.UserRole;
 
 @Local
 public interface AuthServiceLocal {
 
-    PerfilCiudadano buscarPorUid(String uid);
+    CitizenProfile findByUid(String uid);
 
-    PerfilCiudadano alta(String uid, String nombre, String email, String cedula);
+    CitizenProfile createProfile(String uid, String name, String email, String nationalId);
 
-    PerfilCiudadano vincular(Long perfilId, Long empresaId, RolUsuario rol) throws NegocioException;
+    CitizenProfile linkCompany(Long profileId, Long companyId, UserRole role) throws BusinessException;
 
-    void registrarEvento(String identificador, String resultado, String detalle);
+    void recordLoginEvent(String identifier, String result, String detail);
 
-    List<Empresa> listarEmpresas();
+    List<Company> listCompanies();
 }

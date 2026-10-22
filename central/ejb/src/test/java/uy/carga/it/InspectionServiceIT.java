@@ -23,7 +23,7 @@ import uy.carga.domain.ResolutionDecision;
 import uy.carga.domain.InspectionCaseStatus;
 import uy.carga.domain.InspectionException;
 import uy.carga.domain.TransitionHistory;
-import uy.carga.domain.RolUsuario;
+import uy.carga.domain.UserRole;
 import uy.carga.domain.ViolationType;
 import uy.carga.persistence.InspectionAuditDaoLocal;
 import uy.carga.persistence.TransitionHistoryDaoLocal;
@@ -81,10 +81,10 @@ class InspectionServiceIT {
 
         BuiltCase otro = inDefense();
         assertEquals(InspectionErrorCode.NO_AUTORIZADO, code(() -> inspection.resolveCase(
-                new Actor(USUARIO_CIUDADANO, RolUsuario.CIUDADANO, otro.companyId()),
+                new Actor(USUARIO_CIUDADANO, UserRole.CITIZEN, otro.companyId()),
                 otro.id(), ResolutionDecision.CONFIRMAR, InspectionFixture.FUNDAMENTO, otro.version())));
         assertEquals(InspectionErrorCode.NO_AUTORIZADO, code(() -> inspection.resolveCase(
-                new Actor("chofer-it", RolUsuario.CHOFER, otro.companyId()),
+                new Actor("chofer-it", UserRole.DRIVER, otro.companyId()),
                 otro.id(), ResolutionDecision.DESESTIMAR, InspectionFixture.FUNDAMENTO, otro.version())));
         assertEquals(InspectionCaseStatus.EN_DESCARGO, fixture.status(otro.id()));
     }
@@ -92,7 +92,7 @@ class InspectionServiceIT {
     @Test
     void elCiudadanoDeLaEmpresaDueñaDescargaYElDeOtraEmpresaNo() throws InspectionException {
         BuiltCase inspectionCase = notified(LocalDate.now());
-        Actor dueno = new Actor(USUARIO_CIUDADANO, RolUsuario.CIUDADANO, inspectionCase.companyId());
+        Actor dueno = new Actor(USUARIO_CIUDADANO, UserRole.CITIZEN, inspectionCase.companyId());
         CaseDetail defense = inspection.registerDefense(dueno, inspectionCase.id(), InspectionFixture.DEFENSE);
         assertEquals(InspectionCaseStatus.EN_DESCARGO, defense.getStatus());
         assertEquals(InspectionFixture.DEFENSE, defense.getDefense());
@@ -100,7 +100,7 @@ class InspectionServiceIT {
         BuiltCase ajeno = notified(LocalDate.now());
         Long otraEmpresa = fixture.company();
         assertEquals(InspectionErrorCode.NO_AUTORIZADO, code(() -> inspection.registerDefense(
-                new Actor("ciudadano-ajeno", RolUsuario.CIUDADANO, otraEmpresa),
+                new Actor("ciudadano-ajeno", UserRole.CITIZEN, otraEmpresa),
                 ajeno.id(), InspectionFixture.DEFENSE)));
         assertEquals(InspectionCaseStatus.NOTIFICADA, fixture.status(ajeno.id()));
     }
@@ -109,7 +109,7 @@ class InspectionServiceIT {
     void elChoferDeLaEmpresaDueñaNoPresentaDescargo() {
         BuiltCase inspectionCase = notified(LocalDate.now());
         assertEquals(InspectionErrorCode.NO_AUTORIZADO, code(() -> inspection.registerDefense(
-                new Actor("chofer-dueno", RolUsuario.CHOFER, inspectionCase.companyId()),
+                new Actor("chofer-dueno", UserRole.DRIVER, inspectionCase.companyId()),
                 inspectionCase.id(), InspectionFixture.DEFENSE)));
         assertEquals(InspectionCaseStatus.NOTIFICADA, fixture.status(inspectionCase.id()));
     }
@@ -177,7 +177,7 @@ class InspectionServiceIT {
     void laAuditoriaYElHistorialGuardanQuienCuandoYLosEstados() throws InspectionException {
         BuiltCase inspectionCase = notified(LocalDate.now());
         inspection.registerDefense(
-                new Actor(USUARIO_CIUDADANO, RolUsuario.CIUDADANO, inspectionCase.companyId()),
+                new Actor(USUARIO_CIUDADANO, UserRole.CITIZEN, inspectionCase.companyId()),
                 inspectionCase.id(),
                 "  " + InspectionFixture.DEFENSE + "  ");
 
@@ -240,7 +240,7 @@ class InspectionServiceIT {
     }
 
     private static Actor official() {
-        return new Actor(USUARIO_FUNCIONARIO, RolUsuario.FUNCIONARIO, null);
+        return new Actor(USUARIO_FUNCIONARIO, UserRole.OFFICIAL, null);
     }
 
     private static InspectionErrorCode code(Action action) {

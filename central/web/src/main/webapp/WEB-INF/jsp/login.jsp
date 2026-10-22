@@ -5,7 +5,7 @@
 <head>
     <meta charset="UTF-8">
     <title>carga.uy - Iniciar sesion</title>
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/estilo.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/style.css">
 </head>
 <body>
 <header>

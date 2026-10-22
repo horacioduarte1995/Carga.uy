@@ -23,7 +23,7 @@ public final class GubuyConfig {
         return env("GUBUY_CLIENT_SECRET", "");
     }
 
-    public static boolean secretoConfigurado() {
+    public static boolean secretConfigured() {
         return !clientSecret().isBlank();
     }
 
@@ -59,11 +59,11 @@ public final class GubuyConfig {
         return "openid personal_info email document";
     }
 
-    private static String env(String key, String porDefecto) {
-        String valor = System.getenv(key);
-        if (valor == null || valor.isBlank()) {
-            return porDefecto;
+    private static String env(String key, String defaultValue) {
+        String value = System.getenv(key);
+        if (value == null || value.isBlank()) {
+            return defaultValue;
         }
-        return valor.trim();
+        return value.trim();
     }
 }

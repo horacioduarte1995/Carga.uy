@@ -1,7 +1,7 @@
 package uy.carga.business;
 
 import uy.carga.domain.InspectionException;
-import uy.carga.domain.RolUsuario;
+import uy.carga.domain.UserRole;
 
 /**
  * Rol y empresa, antes de leer o cambiar un caso.
@@ -13,11 +13,11 @@ public final class InspectionAuthorization {
     }
 
     public static void citizen(Actor actor) throws InspectionException {
-        requireRole(actor, RolUsuario.CIUDADANO);
+        requireRole(actor, UserRole.CITIZEN);
     }
 
     public static void official(Actor actor) throws InspectionException {
-        requireRole(actor, RolUsuario.FUNCIONARIO);
+        requireRole(actor, UserRole.OFFICIAL);
     }
 
     public static void sameCompany(Actor actor, Long companyId) throws InspectionException {
@@ -26,7 +26,7 @@ public final class InspectionAuthorization {
         }
     }
 
-    private static void requireRole(Actor actor, RolUsuario role) throws InspectionException {
+    private static void requireRole(Actor actor, UserRole role) throws InspectionException {
         if (actor == null) {
             throw InspectionException.unauthenticated();
         }

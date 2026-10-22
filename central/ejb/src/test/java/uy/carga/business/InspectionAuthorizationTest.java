@@ -3,17 +3,17 @@ package uy.carga.business;
 import org.junit.jupiter.api.Test;
 import uy.carga.domain.InspectionErrorCode;
 import uy.carga.domain.InspectionException;
-import uy.carga.domain.RolUsuario;
+import uy.carga.domain.UserRole;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class InspectionAuthorizationTest {
 
-    private static final Actor CIUDADANO = new Actor("dev-ciudadano-a", RolUsuario.CIUDADANO, 1L);
-    private static final Actor OTRO_CIUDADANO = new Actor("dev-ciudadano-b", RolUsuario.CIUDADANO, 2L);
-    private static final Actor CHOFER = new Actor("dev-chofer", RolUsuario.CHOFER, 1L);
-    private static final Actor FUNCIONARIO = new Actor("dev-funcionario", RolUsuario.FUNCIONARIO, null);
+    private static final Actor CIUDADANO = new Actor("dev-ciudadano-a", UserRole.CITIZEN, 1L);
+    private static final Actor OTRO_CIUDADANO = new Actor("dev-ciudadano-b", UserRole.CITIZEN, 2L);
+    private static final Actor CHOFER = new Actor("dev-chofer", UserRole.DRIVER, 1L);
+    private static final Actor FUNCIONARIO = new Actor("dev-funcionario", UserRole.OFFICIAL, null);
 
     @Test
     void elCiudadanoDeLaEmpresaEntraYElRestoNo() throws InspectionException {
@@ -25,7 +25,7 @@ class InspectionAuthorizationTest {
         assertEquals(InspectionErrorCode.NO_AUTORIZADO, code(() -> InspectionAuthorization.sameCompany(OTRO_CIUDADANO, 1L)));
         assertEquals(
                 InspectionErrorCode.NO_AUTORIZADO,
-                code(() -> InspectionAuthorization.sameCompany(new Actor("sin-empresa", RolUsuario.CIUDADANO, null), 1L)));
+                code(() -> InspectionAuthorization.sameCompany(new Actor("sin-empresa", UserRole.CITIZEN, null), 1L)));
     }
 
     @Test

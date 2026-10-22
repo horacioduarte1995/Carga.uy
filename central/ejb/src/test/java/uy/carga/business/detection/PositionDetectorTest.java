@@ -1,0 +1,153 @@
+package uy.carga.business.detection;
+
+import org.junit.jupiter.api.Test;
+import uy.carga.domain.Coordinates;
+import uy.carga.domain.PositionEvent;
+import uy.carga.domain.Vehicle;
+import uy.carga.persistence.DetectionFinder;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Lo que pasa con una posición nueva, sin base ni servidor: la base es un mapa y el generador de
+ * casos anota lo que recibe.
+ */
+class PositionDetectorTest {
+
+    private static final String PLATE = "STP 4521";
+    // 15/10/2026 a las 14:00 en Uruguay (UTC-3)
+    private static final Instant OCT_15_AFTERNOON = Instant.parse("2026-10-15T17:00:00Z");
+    private static final LocalDate OCT_15 = LocalDate.of(2026, 10, 15);
+    private static final LocalDate VALID = LocalDate.of(2027, 1, 1);
+    private static final LocalDate EXPIRED = LocalDate.of(2026, 9, 30);
+
+    private final FakeFinder finder = new FakeFinder();
+    private final RecordingCaseOpener opener = new RecordingCaseOpener();
+    private final PositionDetector detector = new PositionDetector(finder, opener);
+
+    @Test
+    void aCompliantPositionOpensNothing() {
+        finder.vehicle(PLATE, VALID, VALID).waybillOn(PLATE, OCT_15);
+
+        assertTrue(detector.inspect(position("p1", OCT_15_AFTERNOON)).isEmpty());
+        assertTrue(opener.opened.isEmpty());
+    }
+
+    @Test
+    void expiredItvOpensACase() {
+        finder.vehicle(PLATE, VALID, EXPIRED).waybillOn(PLATE, OCT_15);
+
+        List<Detection> detections = detector.inspect(position("p1", OCT_15_AFTERNOON));
+
+        assertEquals(List.of("UNAUTHORIZED_VEHICLE"), rules(detections));
+        assertEquals(List.of("UNAUTHORIZED_VEHICLE|STP 4521|2026-10-15"), opener.keys());
+        assertTrue(opener.opened.get(0).summary().endsWith(": ITV vencida el 30/09/2026."));
+    }
+
+    @Test
+    void withoutWaybillThatDayOpensACase() {
+        finder.vehicle(PLATE, VALID, VALID);
+
+        assertEquals(List.of("NO_WAYBILL"), rules(detector.inspect(position("p1", OCT_15_AFTERNOON))));
+        assertEquals(1, opener.opened.size());
+    }
+
+    @Test
+    void oneCasePerBrokenRule() {
+        finder.vehicle(PLATE, EXPIRED, VALID);
+
+        detector.inspect(position("p1", OCT_15_AFTERNOON));
+
+        assertEquals(List.of("UNAUTHORIZED_VEHICLE|STP 4521|2026-10-15", "NO_WAYBILL|STP 4521|2026-10-15"), opener.keys());
+    }
+
+    @Test
+    void anUnregisteredVehicleIsNotInspected() {
+        assertTrue(detector.inspect(position("p1", OCT_15_AFTERNOON)).isEmpty());
+        assertTrue(opener.opened.isEmpty());
+    }
+
+    @Test
+    void theWaybillIsLookedUpOnTheDayInUruguay() {
+        // 02:30 del 16/10 en UTC son las 23:30 del 15/10 en Uruguay: la Guía del 15 vale
+        finder.vehicle(PLATE, VALID, VALID).waybillOn(PLATE, OCT_15);
+
+        assertTrue(detector.inspect(position("p1", Instant.parse("2026-10-16T02:30:00Z"))).isEmpty());
+        assertEquals(List.of(PLATE + "|" + OCT_15), finder.waybillQueries);
+    }
+
+    @Test
+    void weightAndCapacityAreNotDeclaredYet() {
+        Vehicle vehicle = new Vehicle();
+        vehicle.setLicensePlate(PLATE);
+        vehicle.setPncValidUntil(VALID);
+        vehicle.setItvValidUntil(EXPIRED);
+
+        assertEquals(new VehicleSnapshot(PLATE, VALID, EXPIRED, null, null), PositionDetector.snapshot(vehicle));
+    }
+
+    private static PositionEvent position(String id, Instant measuredAt) {
+        return new PositionEvent(id, PLATE, measuredAt, new Coordinates(-34.9, -56.2), measuredAt.plusSeconds(5));
+    }
+
+    private static List<String> rules(List<Detection> detections) {
+        return detections.stream().map(Detection::rule).toList();
+    }
+
+    private static final class FakeFinder implements DetectionFinder {
+
+        private final Map<String, Vehicle> vehicles = new HashMap<>();
+        private final Set<String> waybills = new HashSet<>();
+        private final List<String> waybillQueries = new ArrayList<>();
+
+        FakeFinder vehicle(String plate, LocalDate pncValidUntil, LocalDate itvValidUntil) {
+            Vehicle vehicle = new Vehicle();
+            vehicle.setLicensePlate(plate);
+            vehicle.setPncValidUntil(pncValidUntil);
+            vehicle.setItvValidUntil(itvValidUntil);
+            vehicles.put(plate, vehicle);
+            return this;
+        }
+
+        FakeFinder waybillOn(String plate, LocalDate day) {
+            waybills.add(plate + "|" + day);
+            return this;
+        }
+
+        @Override
+        public Optional<Vehicle> findVehicle(String licensePlate) {
+            return Optional.ofNullable(vehicles.get(licensePlate));
+        }
+
+        @Override
+        public boolean hasWaybillOn(String licensePlate, LocalDate day) {
+            waybillQueries.add(licensePlate + "|" + day);
+            return waybills.contains(licensePlate + "|" + day);
+        }
+    }
+
+    private static final class RecordingCaseOpener implements CaseOpener {
+
+        private final List<Detection> opened = new ArrayList<>();
+
+        @Override
+        public void open(Detection detection, Fact fact) {
+            opened.add(detection);
+        }
+
+        List<String> keys() {
+            return opened.stream().map(detection -> detection.key().value()).toList();
+        }
+    }
+}

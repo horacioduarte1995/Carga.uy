@@ -1,7 +1,7 @@
 package uy.carga.business;
 
 import java.util.Objects;
-import uy.carga.domain.RolUsuario;
+import uy.carga.domain.UserRole;
 
 /**
  * Quién llama a fiscalización. Lo arma la capa web a partir de la sesión;
@@ -12,10 +12,10 @@ public final class Actor {
     public static final String ATTRIBUTE = "uy.carga.actor";
 
     private final String userId;
-    private final RolUsuario role;
+    private final UserRole role;
     private final Long companyId;
 
-    public Actor(String userId, RolUsuario role, Long companyId) {
+    public Actor(String userId, UserRole role, Long companyId) {
         if (userId == null || userId.isBlank()) {
             throw new IllegalArgumentException("El usuario es obligatorio.");
         }
@@ -28,7 +28,7 @@ public final class Actor {
         return userId;
     }
 
-    public RolUsuario getRole() {
+    public UserRole getRole() {
         return role;
     }
 

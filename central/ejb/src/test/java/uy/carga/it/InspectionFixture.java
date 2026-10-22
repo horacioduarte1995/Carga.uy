@@ -20,12 +20,12 @@ import uy.carga.business.Actor;
 import uy.carga.business.InspectionServiceLocal;
 import uy.carga.domain.InspectionCase;
 import uy.carga.domain.ResolutionDecision;
-import uy.carga.domain.Empresa;
+import uy.carga.domain.Company;
 import uy.carga.domain.InspectionCaseStatus;
 import uy.carga.domain.InspectionException;
 import uy.carga.domain.InspectionParameter;
+import uy.carga.domain.Vehicle;
 import uy.carga.domain.ViolationType;
-import uy.carga.domain.Vehiculo;
 
 /**
  * Arma casos para los tests. No usa el seed de desarrollo.
@@ -57,10 +57,10 @@ public class InspectionFixture {
 
     public Long company() {
         String sufijo = Long.toUnsignedString(System.nanoTime());
-        Empresa company = new Empresa();
-        company.setNombre("Empresa IT " + sufijo);
+        Company company = new Company();
+        company.setName("Empresa IT " + sufijo);
         company.setRut(clip("IT" + sufijo, 30));
-        company.setNroRegistro(clip(sufijo, 50));
+        company.setRegistrationNumber(clip(sufijo, 50));
         em.persist(company);
         em.flush();
         return company.getId();
@@ -68,10 +68,10 @@ public class InspectionFixture {
 
     public BuiltCase inspectionCase(
             Long companyId, InspectionCaseStatus status, ViolationType type, LocalDate fecha) {
-        Empresa company = em.find(Empresa.class, companyId);
-        Vehiculo vehicle = new Vehiculo();
-        vehicle.setEmpresa(company);
-        vehicle.setMatricula(clip("T" + Long.toUnsignedString(System.nanoTime()), 20));
+        Company company = em.find(Company.class, companyId);
+        Vehicle vehicle = new Vehicle();
+        vehicle.setCompany(company);
+        vehicle.setLicensePlate(clip("T" + Long.toUnsignedString(System.nanoTime()), 20));
         em.persist(vehicle);
         InspectionCase inspectionCase = new InspectionCase();
         inspectionCase.setCompany(company);

@@ -7,12 +7,12 @@ import jakarta.persistence.PersistenceContext;
 import java.time.Instant;
 import java.util.List;
 import java.util.logging.Logger;
-import uy.carga.business.exception.NegocioException;
-import uy.carga.domain.Empresa;
-import uy.carga.domain.EventoInicioSesion;
-import uy.carga.domain.PerfilCiudadano;
-import uy.carga.domain.RolUsuario;
-import uy.carga.persistence.CatalogoDaoLocal;
+import uy.carga.business.exception.BusinessException;
+import uy.carga.domain.Company;
+import uy.carga.domain.LoginEvent;
+import uy.carga.domain.CitizenProfile;
+import uy.carga.domain.UserRole;
+import uy.carga.persistence.CatalogDaoLocal;
 
 @Stateless
 public class AuthServiceBean implements AuthServiceLocal {
@@ -23,65 +23,65 @@ public class AuthServiceBean implements AuthServiceLocal {
     private EntityManager em;
 
     @EJB
-    private CatalogoDaoLocal catalogo;
+    private CatalogDaoLocal catalog;
 
     @Override
-    public PerfilCiudadano buscarPorUid(String uid) {
-        List<PerfilCiudadano> perfiles = em.createQuery(
-                        "SELECT p FROM PerfilCiudadano p WHERE p.uid = :uid", PerfilCiudadano.class)
+    public CitizenProfile findByUid(String uid) {
+        List<CitizenProfile> profiles = em.createQuery(
+                        "SELECT p FROM CitizenProfile p WHERE p.uid = :uid", CitizenProfile.class)
                 .setParameter("uid", uid)
                 .getResultList();
-        return perfiles.isEmpty() ? null : perfiles.get(0);
+        return profiles.isEmpty() ? null : profiles.get(0);
     }
 
     @Override
-    public PerfilCiudadano alta(String uid, String nombre, String email, String cedula) {
+    public CitizenProfile createProfile(String uid, String name, String email, String nationalId) {
         // El caso de uso pide completar datos en DNIC. Ese servicio no esta
         // disponible en el entorno de pruebas, asi que el perfil queda con lo que trae gub.uy.
-        LOG.info("Alta de perfil sin consulta a DNIC: el entorno de pruebas no expone ese servicio.");
-        PerfilCiudadano perfil = new PerfilCiudadano();
-        perfil.setUid(uid);
-        perfil.setNombre(nombre == null || nombre.isBlank() ? "Ciudadano" : nombre);
-        perfil.setEmail(email);
-        perfil.setCedula(cedula);
-        em.persist(perfil);
-        return perfil;
+        LOG.info("Profile created without a DNIC lookup: the test environment does not expose that service.");
+        CitizenProfile profile = new CitizenProfile();
+        profile.setUid(uid);
+        profile.setName(name == null || name.isBlank() ? "Ciudadano" : name);
+        profile.setEmail(email);
+        profile.setNationalId(nationalId);
+        em.persist(profile);
+        return profile;
     }
 
     @Override
-    public PerfilCiudadano vincular(Long perfilId, Long empresaId, RolUsuario rol) throws NegocioException {
-        PerfilCiudadano perfil = em.find(PerfilCiudadano.class, perfilId);
-        if (perfil == null) {
-            throw new NegocioException("No existe el perfil.");
+    public CitizenProfile linkCompany(Long profileId, Long companyId, UserRole role) throws BusinessException {
+        CitizenProfile profile = em.find(CitizenProfile.class, profileId);
+        if (profile == null) {
+            throw new BusinessException("No existe el perfil.");
         }
-        Empresa empresa = catalogo.findEmpresa(empresaId);
-        if (empresa == null) {
-            throw new NegocioException("La empresa no existe.");
+        Company company = catalog.findCompany(companyId);
+        if (company == null) {
+            throw new BusinessException("La empresa no existe.");
         }
-        if (rol == null) {
-            throw new NegocioException("Tenés que indicar un rol.");
+        if (role == null) {
+            throw new BusinessException("Tenés que indicar un rol.");
         }
-        perfil.setEmpresa(empresa);
-        perfil.setRol(rol);
-        return perfil;
+        profile.setCompany(company);
+        profile.setRole(role);
+        return profile;
     }
 
     @Override
-    public void registrarEvento(String identificador, String resultado, String detalle) {
-        EventoInicioSesion evento = new EventoInicioSesion();
-        evento.setFechaHora(Instant.now());
-        evento.setIdentificador(identificador);
-        evento.setResultado(resultado);
-        if (detalle != null && detalle.length() > 300) {
-            detalle = detalle.substring(0, 300);
+    public void recordLoginEvent(String identifier, String result, String detail) {
+        LoginEvent event = new LoginEvent();
+        event.setOccurredAt(Instant.now());
+        event.setIdentifier(identifier);
+        event.setResult(result);
+        if (detail != null && detail.length() > 300) {
+            detail = detail.substring(0, 300);
         }
-        evento.setDetalle(detalle);
-        em.persist(evento);
-        LOG.info("Inicio de sesion " + resultado + " identificador=" + identificador);
+        event.setDetail(detail);
+        em.persist(event);
+        LOG.info("Login " + result + " identifier=" + identifier);
     }
 
     @Override
-    public List<Empresa> listarEmpresas() {
-        return catalogo.listarEmpresas();
+    public List<Company> listCompanies() {
+        return catalog.listCompanies();
     }
 }
