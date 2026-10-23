@@ -73,6 +73,26 @@ class PositionDetectorTest {
     }
 
     @Test
+    void ifOneCaseFailsTheOthersAreStillOpened() {
+        finder.vehicle(PLATE, EXPIRED, VALID);
+        opener.failOn("UNAUTHORIZED_VEHICLE");
+
+        List<Detection> detections = detector.inspect(position("p1", OCT_15_AFTERNOON));
+
+        assertEquals(List.of("UNAUTHORIZED_VEHICLE", "NO_WAYBILL"), rules(detections));
+        assertEquals(List.of("NO_WAYBILL|STP 4521|2026-10-15"), opener.keys());
+    }
+
+    @Test
+    void theCaseGetsTheVehicleOfThePosition() {
+        finder.vehicle(PLATE, EXPIRED, VALID).waybillOn(PLATE, OCT_15);
+
+        detector.inspect(position("p1", OCT_15_AFTERNOON));
+
+        assertEquals(PLATE, opener.lastVehicle.getLicensePlate());
+    }
+
+    @Test
     void anUnregisteredVehicleIsNotInspected() {
         assertTrue(detector.inspect(position("p1", OCT_15_AFTERNOON)).isEmpty());
         assertTrue(opener.opened.isEmpty());
@@ -140,10 +160,22 @@ class PositionDetectorTest {
     private static final class RecordingCaseOpener implements CaseOpener {
 
         private final List<Detection> opened = new ArrayList<>();
+        private final Set<String> failing = new HashSet<>();
+        private Vehicle lastVehicle;
+
+        // Simula que abrir ese caso falla, por ejemplo porque otro hilo lo abrió al mismo tiempo
+        RecordingCaseOpener failOn(String rule) {
+            failing.add(rule);
+            return this;
+        }
 
         @Override
-        public void open(Detection detection, Fact fact) {
+        public void open(Detection detection, Fact fact, Vehicle vehicle) {
+            if (failing.contains(detection.rule())) {
+                throw new IllegalStateException("duplicate key value violates unique constraint");
+            }
             opened.add(detection);
+            lastVehicle = vehicle;
         }
 
         List<String> keys() {
