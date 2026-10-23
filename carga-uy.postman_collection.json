@@ -52,6 +52,18 @@
     {
       "key": "casoCiudadanoId",
       "value": ""
+    },
+    {
+      "key": "cuc02Antes",
+      "value": ""
+    },
+    {
+      "key": "cuc02Despues",
+      "value": ""
+    },
+    {
+      "key": "cuc02CasoId",
+      "value": ""
     }
   ],
   "item": [
@@ -793,6 +805,267 @@
             ],
             "url": "{{central}}/api/inspection/inbox",
             "description": "El chofer no es funcionario, aunque sea de la empresa del caso."
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Fiscalización automática (CUC-02)",
+      "description": "CUC-02 no tiene un endpoint propio: corre solo cada vez que entra una posición nueva. El STP 9999 de los datos de prueba tiene el PNC vencido y no tiene Guía hoy, así que una posición suya abre dos casos ya notificados a su empresa (Transportes del Litoral, la del ciudadano A). Los casos son por camión y por día: para repetir la carpeta el mismo día, borrar la base (docker compose down -v).",
+      "item": [
+        {
+          "name": "Login ciudadano A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const cookie = pm.response.headers.get(\"Set-Cookie\") || \"\";",
+                  "const sid = /JSESSIONID=([^;]+)/.exec(cookie);",
+                  "if (sid) pm.collectionVariables.set(\"jsessionid\", sid[1]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{central}}/dev/login?perfil=ciudadano-a",
+            "description": "La empresa A es la dueña del STP 9999."
+          }
+        },
+        {
+          "name": "Mis casos antes de la posición",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"cuc02Antes\", JSON.stringify(pm.response.json().map(c => c.id)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/inspection/my-cases",
+            "description": "Guarda los casos que ya tenía la empresa, para ver después cuáles abrió el motor."
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Posición del STP 9999 (PNC vencido, sin Guía hoy)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"202\", () => pm.response.to.have.status(202));",
+                  "pm.test(\"El nodo aceptó la posición\", () => pm.expect(pm.response.json().accepted).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "[{\"id\": \"{{$guid}}\", \"licensePlate\": \"STP 9999\", \"measuredAt\": \"{{$isoTimestamp}}\", \"coordinates\": {\"latitude\": -34.9011, \"longitude\": -56.1645}}]"
+            },
+            "url": "{{node}}/positions",
+            "description": "Una posición con id nuevo y la hora actual."
+          }
+        },
+        {
+          "name": "Mis casos: el motor abrió 2",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// La detección es asincrónica: el central guarda la posición y el motor la revisa aparte",
+                  "setTimeout(() => {}, 3000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const antes = JSON.parse(pm.collectionVariables.get(\"cuc02Antes\") || \"[]\");",
+                  "const casos = pm.response.json();",
+                  "const nuevos = casos.filter(c => !antes.includes(c.id));",
+                  "pm.test(\"Se abrieron 2 casos\", () => pm.expect(nuevos).to.have.lengthOf(2));",
+                  "pm.test(\"Uno por regla: habilitación vencida y viaje sin guía\", () =>",
+                  "    pm.expect(nuevos.map(c => c.tipo).sort()).to.eql([\"VEHICULO_SIN_HABILITACION\", \"VIAJE_SIN_GUIA\"]));",
+                  "pm.test(\"Llegan notificados y con fecha de notificación\", () => nuevos.forEach(c => {",
+                  "    pm.expect(c.estado).to.eql(\"NOTIFICADA\");",
+                  "    pm.expect(c.fechaNotificacion).to.be.a(\"string\");",
+                  "}));",
+                  "pm.collectionVariables.set(\"cuc02Despues\", JSON.stringify(casos.map(c => c.id)));",
+                  "if (nuevos.length > 0) pm.collectionVariables.set(\"cuc02CasoId\", nuevos[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/inspection/my-cases",
+            "description": "Los casos nuevos de la empresa: uno por cada regla que rompió la posición."
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Otra posición del mismo camión",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"202\", () => pm.response.to.have.status(202));",
+                  "pm.test(\"El nodo aceptó la posición\", () => pm.expect(pm.response.json().accepted).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "[{\"id\": \"{{$guid}}\", \"licensePlate\": \"STP 9999\", \"measuredAt\": \"{{$isoTimestamp}}\", \"coordinates\": {\"latitude\": -34.9011, \"longitude\": -56.1645}}]"
+            },
+            "url": "{{node}}/positions",
+            "description": "Mismo camión, mismo día: rompe las mismas reglas, pero no tiene que abrir casos nuevos (AD-03)."
+          }
+        },
+        {
+          "name": "Mis casos: no se duplican",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// La detección es asincrónica: el central guarda la posición y el motor la revisa aparte",
+                  "setTimeout(() => {}, 3000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const despues = JSON.parse(pm.collectionVariables.get(\"cuc02Despues\") || \"[]\");",
+                  "const ahora = pm.response.json().map(c => c.id);",
+                  "pm.test(\"Los mismos casos que antes\", () => pm.expect(ahora.sort()).to.eql(despues.sort()));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/inspection/my-cases",
+            "description": "Un caso por camión, por regla y por día."
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Login funcionario",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const cookie = pm.response.headers.get(\"Set-Cookie\") || \"\";",
+                  "const sid = /JSESSIONID=([^;]+)/.exec(cookie);",
+                  "if (sid) pm.collectionVariables.set(\"jsessionid\", sid[1]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{central}}/dev/login?perfil=funcionario",
+            "description": "Reemplaza la sesión por la del funcionario."
+          }
+        },
+        {
+          "name": "Detalle del caso (funcionario)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Notificado\", () => pm.expect(pm.response.json().estado).to.eql(\"NOTIFICADA\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/inspection/cases/{{cuc02CasoId}}",
+            "description": "Uno de los casos que abrió el motor, visto por el funcionario."
           },
           "protocolProfileBehavior": {
             "disableCookies": true
