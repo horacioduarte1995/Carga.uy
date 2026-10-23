@@ -1,23 +1,23 @@
 package uy.carga.mock;
 
-import uy.carga.domain.RolUsuario;
+import uy.carga.domain.UserRole;
 
 /**
  * Usuarios fijos del login de prueba. CUC-04 lo reemplaza; no es el acceso real.
  */
 public enum TestProfile {
-    FUNCIONARIO("funcionario", "dev-funcionario", "Funcionario de prueba", RolUsuario.FUNCIONARIO, TestCompany.NONE),
-    CIUDADANO_A("ciudadano-a", "dev-ciudadano-a", "Ciudadano empresa A", RolUsuario.CIUDADANO, TestCompany.A),
-    CIUDADANO_B("ciudadano-b", "dev-ciudadano-b", "Ciudadano empresa B", RolUsuario.CIUDADANO, TestCompany.B),
-    CHOFER("chofer", "dev-chofer", "Chofer empresa A", RolUsuario.CHOFER, TestCompany.A);
+    FUNCIONARIO("funcionario", "dev-funcionario", "Funcionario de prueba", UserRole.OFFICIAL, TestCompany.NONE),
+    CIUDADANO_A("ciudadano-a", "dev-ciudadano-a", "Ciudadano empresa A", UserRole.CITIZEN, TestCompany.A),
+    CIUDADANO_B("ciudadano-b", "dev-ciudadano-b", "Ciudadano empresa B", UserRole.CITIZEN, TestCompany.B),
+    CHOFER("chofer", "dev-chofer", "Chofer empresa A", UserRole.DRIVER, TestCompany.A);
 
     private final String key;
     private final String uid;
     private final String name;
-    private final RolUsuario role;
+    private final UserRole role;
     private final TestCompany company;
 
-    TestProfile(String key, String uid, String name, RolUsuario role, TestCompany company) {
+    TestProfile(String key, String uid, String name, UserRole role, TestCompany company) {
         this.key = key;
         this.uid = uid;
         this.name = name;
@@ -49,7 +49,7 @@ public enum TestProfile {
         return name;
     }
 
-    public RolUsuario getRole() {
+    public UserRole getRole() {
         return role;
     }
 

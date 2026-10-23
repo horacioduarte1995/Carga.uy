@@ -8,10 +8,10 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import uy.carga.business.exception.NegocioException;
+import uy.carga.business.exception.BusinessException;
 import uy.carga.domain.InspectionErrorCode;
+import uy.carga.mock.SessionUser;
 import uy.carga.mock.TestLoginLocal;
-import uy.carga.mock.UsuarioSesion;
 
 /**
  * Login de desarrollo, reemplazable por gub.uy. No es OIDC.
@@ -37,21 +37,21 @@ public class TestLoginServlet extends HttpServlet {
 
     private void signIn(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         try {
-            UsuarioSesion usuario = testLogin.signIn(req.getParameter("perfil"));
-            SesionWeb.iniciar(req, usuario, null);
+            SessionUser usuario = testLogin.signIn(req.getParameter("perfil"));
+            WebSession.start(req, usuario, null);
             resp.setStatus(HttpServletResponse.SC_OK);
             resp.setContentType("application/json");
             resp.setCharacterEncoding("UTF-8");
             JsonObjectBuilder cuerpo = Json.createObjectBuilder()
                     .add("usuarioId", usuario.getUid())
-                    .add("rol", usuario.getRol());
-            if (usuario.getEmpresaId() == null) {
+                    .add("rol", usuario.getRole());
+            if (usuario.getCompanyId() == null) {
                 cuerpo.addNull("empresaId");
             } else {
-                cuerpo.add("empresaId", usuario.getEmpresaId());
+                cuerpo.add("empresaId", usuario.getCompanyId());
             }
             resp.getWriter().write(cuerpo.build().toString());
-        } catch (NegocioException ex) {
+        } catch (BusinessException ex) {
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             resp.setContentType("application/json");
             resp.setCharacterEncoding("UTF-8");

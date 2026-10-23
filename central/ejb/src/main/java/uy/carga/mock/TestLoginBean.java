@@ -4,9 +4,9 @@ import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import java.util.List;
-import uy.carga.business.exception.NegocioException;
-import uy.carga.domain.Empresa;
-import uy.carga.domain.PerfilCiudadano;
+import uy.carga.business.exception.BusinessException;
+import uy.carga.domain.CitizenProfile;
+import uy.carga.domain.Company;
 import uy.carga.mock.TestProfile.TestCompany;
 
 /**
@@ -23,17 +23,17 @@ public class TestLoginBean implements TestLoginLocal {
     private EntityManager em;
 
     @Override
-    public UsuarioSesion signIn(String perfil) throws NegocioException {
+    public SessionUser signIn(String perfil) throws BusinessException {
         TestProfile pedido = TestProfile.from(perfil);
         if (pedido == null) {
-            throw new NegocioException(
+            throw new BusinessException(
                     "Perfil de prueba desconocido. Usá funcionario, ciudadano-a, ciudadano-b o chofer.");
         }
-        Empresa company = companyOf(pedido.getCompany());
-        return UsuarioSesion.desde(saveProfile(pedido, company));
+        Company company = companyOf(pedido.getCompany());
+        return SessionUser.from(saveProfile(pedido, company));
     }
 
-    private Empresa companyOf(TestCompany cual) {
+    private Company companyOf(TestCompany cual) {
         if (cual == TestCompany.NONE) {
             return null;
         }
@@ -43,33 +43,33 @@ public class TestLoginBean implements TestLoginLocal {
         return ensureCompany(RUT_B, "Transportes del Este S.A.", "67890");
     }
 
-    private Empresa ensureCompany(String rut, String name, String registrationNumber) {
-        List<Empresa> companies = em.createQuery("SELECT e FROM Empresa e WHERE e.rut = :rut", Empresa.class)
+    private Company ensureCompany(String rut, String name, String registrationNumber) {
+        List<Company> companies = em.createQuery("SELECT e FROM Company e WHERE e.rut = :rut", Company.class)
                 .setParameter("rut", rut)
                 .getResultList();
         if (!companies.isEmpty()) {
             return companies.get(0);
         }
-        Empresa company = new Empresa();
+        Company company = new Company();
         company.setRut(rut);
-        company.setNombre(name);
-        company.setNroRegistro(registrationNumber);
+        company.setName(name);
+        company.setRegistrationNumber(registrationNumber);
         em.persist(company);
         em.flush();
         return company;
     }
 
-    private PerfilCiudadano saveProfile(TestProfile pedido, Empresa company) {
-        List<PerfilCiudadano> perfiles = em.createQuery(
-                        "SELECT p FROM PerfilCiudadano p WHERE p.uid = :uid", PerfilCiudadano.class)
+    private CitizenProfile saveProfile(TestProfile pedido, Company company) {
+        List<CitizenProfile> perfiles = em.createQuery(
+                        "SELECT p FROM CitizenProfile p WHERE p.uid = :uid", CitizenProfile.class)
                 .setParameter("uid", pedido.getUid())
                 .getResultList();
-        PerfilCiudadano perfil = perfiles.isEmpty() ? new PerfilCiudadano() : perfiles.get(0);
+        CitizenProfile perfil = perfiles.isEmpty() ? new CitizenProfile() : perfiles.get(0);
         perfil.setUid(pedido.getUid());
-        perfil.setNombre(pedido.getName());
+        perfil.setName(pedido.getName());
         perfil.setEmail(pedido.getUid() + "@prueba.local");
-        perfil.setRol(pedido.getRole());
-        perfil.setEmpresa(company);
+        perfil.setRole(pedido.getRole());
+        perfil.setCompany(company);
         if (perfil.getId() == null) {
             em.persist(perfil);
             em.flush();

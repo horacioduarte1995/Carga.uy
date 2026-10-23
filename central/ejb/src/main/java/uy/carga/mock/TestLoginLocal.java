@@ -1,7 +1,7 @@
 package uy.carga.mock;
 
 import jakarta.ejb.Local;
-import uy.carga.business.exception.NegocioException;
+import uy.carga.business.exception.BusinessException;
 
 /**
  * Login de desarrollo. Se reemplaza por gub.uy (CUC-04); no implementa OIDC.
@@ -9,5 +9,5 @@ import uy.carga.business.exception.NegocioException;
 @Local
 public interface TestLoginLocal {
 
-    UsuarioSesion signIn(String perfil) throws NegocioException;
+    SessionUser signIn(String perfil) throws BusinessException;
 }
