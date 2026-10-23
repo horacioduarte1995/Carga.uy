@@ -14,7 +14,8 @@ import java.util.logging.Logger;
  */
 @Singleton
 @Startup
-@DependsOn("DatosInicialesBean")
+// El nombre del EJB es el de la clase. El compilador no lo controla: si no coincide, el central no despliega
+@DependsOn("InitialDataBean")
 public class InspectionSeedStartup {
 
     private static final Logger LOG = Logger.getLogger(InspectionSeedStartup.class.getName());
