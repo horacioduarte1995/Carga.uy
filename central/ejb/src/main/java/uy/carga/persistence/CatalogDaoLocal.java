@@ -21,6 +21,8 @@ public interface CatalogDaoLocal {
 
     Driver findDriver(Long id);
 
+    Driver findDriverByNationalId(String nationalId);
+
     List<Industry> listIndustries();
 
     List<CargoType> listCargoTypes();
