@@ -42,16 +42,6 @@ public class CatalogDaoBean implements CatalogDaoLocal {
     }
 
     @Override
-    public Driver findDriverByNationalId(String nationalId) {
-        List<Driver> found = em.createQuery(
-                        "SELECT d FROM Driver d WHERE d.nationalId = :nationalId", Driver.class)
-                .setParameter("nationalId", nationalId)
-                .setMaxResults(2)
-                .getResultList();
-        return found.size() == 1 ? found.get(0) : null;
-    }
-
-    @Override
     public List<Industry> listIndustries() {
         return em.createQuery("SELECT i FROM Industry i ORDER BY i.name", Industry.class).getResultList();
     }

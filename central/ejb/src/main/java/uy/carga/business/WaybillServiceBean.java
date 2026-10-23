@@ -55,7 +55,6 @@ public class WaybillServiceBean implements WaybillServiceLocal, WaybillServiceRe
         waybill.setOrigin(request.getOrigin().trim());
         waybill.setDestination(request.getDestination().trim());
         waybill.setStatus(WaybillStatus.PENDING_ASSIGNMENT);
-        waybill.setVersion(0);
         waybill.setCreatedBy(user);
         waybill.setCreatedAt(LocalDateTime.now());
 
@@ -88,7 +87,6 @@ public class WaybillServiceBean implements WaybillServiceLocal, WaybillServiceRe
         waybill.setVehicle(vehicle);
         waybill.setDriver(driver);
         waybill.setStatus(WaybillStatus.ASSIGNED);
-        waybill.changedFromFrontOffice();
 
         // Mock: en el futuro aqui se notifica al componente movil del chofer.
         return waybillDao.update(waybill);

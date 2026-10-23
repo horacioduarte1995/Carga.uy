@@ -115,11 +115,6 @@ class RouteResourceTest {
             public List<Waybill> listByCompany(Long companyId) {
                 throw new UnsupportedOperationException();
             }
-
-            @Override
-            public List<Waybill> listAssignedToDriver(Long driverId) {
-                throw new UnsupportedOperationException();
-            }
         };
         try {
             RouteServiceBean service = new RouteServiceBean();

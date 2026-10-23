@@ -57,25 +57,6 @@ public class Waybill implements Serializable {
     @Column(nullable = false, length = 40)
     private WaybillStatus status;
 
-    /**
-     * Sube solo cuando el frontoffice modifica la guía. No es {@code @Version}:
-     * aplicar un evento del chofer no tiene que cambiarla.
-     */
-    @Column(name = "front_office_version", nullable = false)
-    private int version;
-
-    /** Quedó marcado porque llegaron eventos con una versión vieja del teléfono. */
-    @Column(name = "in_conflict", nullable = false)
-    private boolean conflict;
-
-    public void changedFromFrontOffice() {
-        version++;
-    }
-
-    public void markConflict() {
-        conflict = true;
-    }
-
     @ManyToOne
     @JoinColumn(name = "vehicle_id")
     private Vehicle vehicle;
