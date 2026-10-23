@@ -188,18 +188,30 @@
           }
         },
         {
-          "name": "Lote de 3 posiciones",
+          "name": "Lote del viaje (7 posiciones)",
           "event": [
             {
               "listen": "prerequest",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const batch = [3, 1, 2].map(minutesAgo => ({",
+                  "// Puntos sobre la ruta real de Montevideo a Paysandú (Ruta 1 y Ruta 3), tomados a igual distancia",
+                  "// de la ruta que da OSRM sobre OpenStreetMap: así el mapa muestra el viaje y no puntos en el agua",
+                  "const trip = [",
+                  "    { minutesAgo: 300, latitude: -34.89393, longitude: -56.16632 },",
+                  "    { minutesAgo: 251, latitude: -34.59580, longitude: -56.68986 },",
+                  "    { minutesAgo: 202, latitude: -34.08299, longitude: -56.69948 },",
+                  "    { minutesAgo: 152, latitude: -33.55547, longitude: -56.87646 },",
+                  "    { minutesAgo: 103, latitude: -33.11904, longitude: -57.19160 },",
+                  "    { minutesAgo: 54, latitude: -32.70123, longitude: -57.63442 },",
+                  "    { minutesAgo: 5, latitude: -32.32163, longitude: -58.08970 }",
+                  "];",
+                  "// Se mandan desordenadas a propósito: la ruta tiene que salir en el orden en que se midieron (R6.2)",
+                  "const batch = [3, 0, 5, 1, 6, 2, 4].map(i => ({",
                   "    id: pm.variables.replaceIn(\"{{$guid}}\"),",
                   "    licensePlate: pm.collectionVariables.get(\"plate\"),",
-                  "    measuredAt: new Date(Date.now() - minutesAgo * 60000).toISOString(),",
-                  "    coordinates: { latitude: -34.90 - minutesAgo / 100, longitude: -56.16 - minutesAgo / 100 }",
+                  "    measuredAt: new Date(Date.now() - trip[i].minutesAgo * 60000).toISOString(),",
+                  "    coordinates: { latitude: trip[i].latitude, longitude: trip[i].longitude }",
                   "}));",
                   "pm.collectionVariables.set(\"lastBatch\", JSON.stringify(batch, null, 2));"
                 ]
@@ -211,7 +223,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"202\", () => pm.response.to.have.status(202));",
-                  "pm.test(\"Aceptó las 3\", () => pm.expect(pm.response.json()).to.eql({ accepted: 3, rejected: [] }));"
+                  "pm.test(\"Aceptó las 7\", () => pm.expect(pm.response.json()).to.eql({ accepted: 7, rejected: [] }));"
                 ]
               }
             }
@@ -225,7 +237,7 @@
               }
             ],
             "url": "{{node}}/positions",
-            "description": "Tres posiciones del vehículo de la variable plate, de hace 3, 1 y 2 minutos: llegan desordenadas a propósito, y la ruta tiene que salir ordenada (R6.2). Cada una lleva un id nuevo, como el que genera el celular (R2.2). El lote queda en lastBatch para reenviarlo.",
+            "description": "Siete posiciones del vehículo de la variable plate: el viaje de Montevideo a Paysandú por Ruta 1 y Ruta 3, de hace 5 horas a hace 5 minutos. Llegan desordenadas a propósito, y la ruta tiene que salir ordenada (R6.2). Cada una lleva un id nuevo, como el que genera el celular (R2.2). El lote queda en lastBatch para reenviarlo. La Guía tiene que ser de hoy, porque el central asocia cada posición a la Guía del día en que se midió: antes de las 5 de la mañana, las primeras caen en el día anterior y quedan sin Guía.",
             "body": {
               "mode": "raw",
               "raw": "{{lastBatch}}",
@@ -246,7 +258,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"202\", () => pm.response.to.have.status(202));",
-                  "pm.test(\"El nodo lo acepta: los duplicados los descarta el central\", () => pm.expect(pm.response.json().accepted).to.eql(3));"
+                  "pm.test(\"El nodo lo acepta: los duplicados los descarta el central\", () => pm.expect(pm.response.json().accepted).to.eql(JSON.parse(pm.collectionVariables.get(\"lastBatch\")).length));"
                 ]
               }
             }
@@ -260,7 +272,7 @@
               }
             ],
             "url": "{{node}}/positions",
-            "description": "Manda de nuevo lastBatch, con los mismos ids, como un celular que no recibió la respuesta. El nodo lo acepta, y el central descarta los duplicados: en la base siguen siendo 3 (R3).",
+            "description": "Manda de nuevo lastBatch, con los mismos ids, como un celular que no recibió la respuesta. El nodo lo acepta, y el central descarta los duplicados: en la base no se duplican (R3).",
             "body": {
               "mode": "raw",
               "raw": "{{lastBatch}}",
