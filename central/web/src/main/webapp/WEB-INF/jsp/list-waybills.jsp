@@ -62,6 +62,8 @@
                     <c:choose>
                         <c:when test="${waybill.status.name() == 'PENDING_ASSIGNMENT'}">Pendiente de asignación</c:when>
                         <c:when test="${waybill.status.name() == 'ASSIGNED'}">Asignada</c:when>
+                        <c:when test="${waybill.status.name() == 'IN_PROGRESS'}">En curso</c:when>
+                        <c:when test="${waybill.status.name() == 'FINISHED'}">Finalizada</c:when>
                         <c:otherwise>${waybill.status}</c:otherwise>
                     </c:choose>
                 </td>

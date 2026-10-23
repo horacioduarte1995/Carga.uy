@@ -2,5 +2,7 @@ package uy.carga.domain;
 
 public enum WaybillStatus {
     PENDING_ASSIGNMENT,
-    ASSIGNED
+    ASSIGNED,
+    IN_PROGRESS,
+    FINISHED
 }
