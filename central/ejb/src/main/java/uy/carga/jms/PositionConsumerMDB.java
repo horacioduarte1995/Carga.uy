@@ -20,6 +20,7 @@ import jakarta.json.bind.Jsonb;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.PrecisionModel;
+import uy.carga.business.DetectionServiceLocal;
 import uy.carga.domain.Position;
 import uy.carga.domain.PositionEvent;
 import uy.carga.persistence.WaybillFinder;
@@ -74,6 +75,10 @@ public class PositionConsumerMDB implements MessageListener {
     @Inject
     private WaybillFinder waybillFinder;
 
+    // Motor de fiscalización (CUC-02)
+    @Inject
+    private DetectionServiceLocal detection;
+
     // Los tres los ponen los subsistemas de WildFly (micrometer y opentelemetry) por CDI
     @Inject
     private MeterRegistry metrics;
@@ -123,6 +128,12 @@ public class PositionConsumerMDB implements MessageListener {
             MDC.put("duplicated", isExists);
             // Eventos procesados (letra §4.4.8), separando los duplicados que se descartaron
             metrics.counter("positions.processed", "duplicated", String.valueOf(isExists)).increment();
+
+            // Fiscalización automática (CUC-02), solo con las posiciones nuevas: un reenvío no se
+            // evalúa dos veces (CUC-06, A1). Es asincrónica: el MDB sigue sin esperar
+            if (!isExists) {
+                detection.positionApplied(positionEvent);
+            }
 
             // receivedAt lo pone el nodo; sin él (por ejemplo, probando con curl) no se pueden
             // calcular los tiempos, pero el evento igual tiene que quedar en el log

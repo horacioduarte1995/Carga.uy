@@ -40,6 +40,9 @@ build/
 
 .env
 enhanced-memory.db
+
+# Documentos del curso y notas locales, no van al repositorio
+docs/
 # Config de IntelliJ ligada a esta máquina: misc.xml referencia un SDK
 # llamado "24 (2)", que no existe en las otras máquinas del grupo.
 .idea/

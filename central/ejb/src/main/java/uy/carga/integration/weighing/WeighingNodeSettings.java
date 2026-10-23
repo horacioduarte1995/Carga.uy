@@ -1,0 +1,18 @@
+package uy.carga.integration.weighing;
+
+import java.net.URI;
+import java.time.Duration;
+
+/**
+ * Dónde está el nodo de balanzas y con qué clave se le habla. En el servidor salen de las
+ * variables de entorno (WeighingNodeSettingsProducer); en las pruebas se arman a mano.
+ *
+ * requestTimeout es un tope del cliente HTTP por si acaso: el timeout que manda es el de
+ * WeighingGateway, que es más corto.
+ */
+public record WeighingNodeSettings(URI baseUrl, String apiKey, Duration requestTimeout) {
+
+    public boolean hasApiKey() {
+        return apiKey != null && !apiKey.isBlank();
+    }
+}

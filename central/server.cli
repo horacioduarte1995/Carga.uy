@@ -7,6 +7,12 @@ module add --name=org.postgresql --resources=/tmp/postgresql.jar --dependencies=
 /subsystem=datasources/jdbc-driver=postgresql:add(driver-name=postgresql,driver-module-name=org.postgresql,driver-class-name=org.postgresql.Driver)
 data-source add --name=CargaDS --jndi-name=java:jboss/datasources/CargaDS --driver-name=postgresql --connection-url=jdbc:postgresql://postgres:5432/${env.DB_DATABASE} --user-name=${env.DB_USER} --password=${env.DB_PASSWORD}
 
+# Tolerancia a fallas (AD-06): timeout, reintentos y corte de circuito del cliente del nodo
+# balanzas. standalone-full ya trae MicroProfile Config, que Fault Tolerance necesita; agregarlo
+# de nuevo hace fallar el script (medido el 19/10 con WildFly 41)
+/extension=org.wildfly.extension.microprofile.fault-tolerance-smallrye:add
+/subsystem=microprofile-fault-tolerance-smallrye:add
+
 # Broker de mensajería. Desde el 4/10 es un Artemis standalone en su propio contenedor (T12), y
 # WildFly se conecta como cliente remoto (WildFly 41 Admin Guide §7.15.13). enable-amq1-prefix=false
 # porque un Artemis 2.x standalone no usa el prefijo jms.queue. que WildFly agrega por compatibilidad.
