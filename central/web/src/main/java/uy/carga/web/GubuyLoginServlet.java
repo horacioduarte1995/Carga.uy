@@ -21,8 +21,14 @@ public class GubuyLoginServlet extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        String mobileReturn = "mobile".equals(req.getParameter("client"))
+                ? WebSession.mobileReturn(req.getParameter("return"))
+                : null;
+        if ("mobile".equals(req.getParameter("client")) && mobileReturn == null) {
+            mobileReturn = "carga://auth";
+        }
         if (!GubuyConfig.secretConfigured()) {
-            resp.sendRedirect(req.getContextPath() + "/login?error=" + enc("Falta configurar el cliente de gub.uy."));
+            sendError(req, resp, mobileReturn, "Falta configurar el cliente de gub.uy.");
             return;
         }
         byte[] bytes = new byte[16];
@@ -32,7 +38,19 @@ public class GubuyLoginServlet extends HttpServlet {
             state.append(String.format("%02x", b));
         }
         req.getSession(true).setAttribute(WebSession.STATE, state.toString());
+        if (mobileReturn != null) {
+            req.getSession(false).setAttribute(WebSession.MOBILE_RETURN, mobileReturn);
+        }
         resp.sendRedirect(client.authorizationUrl(state.toString()));
+    }
+
+    private static void sendError(HttpServletRequest req, HttpServletResponse resp, String mobileReturn, String message)
+            throws IOException {
+        if (mobileReturn != null) {
+            resp.sendRedirect(WebSession.mobileRedirect(mobileReturn, "error", message));
+            return;
+        }
+        resp.sendRedirect(req.getContextPath() + "/login?error=" + enc(message));
     }
 
     private static String enc(String value) {

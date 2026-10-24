@@ -43,6 +43,13 @@ enhanced-memory.db
 
 # Documentos del curso y notas locales, no van al repositorio
 docs/
+# Avast intercepta HTTPS en esta máquina. El certificado y los Dockerfile locales no se comparten.
+central/avast-root.cer
+central/Dockerfile.local
+tracking-node/avast-root.cer
+tracking-node/avast-root.pem
+tracking-node/Dockerfile.local
+docker-compose.override.yml
 # Config de IntelliJ ligada a esta máquina: misc.xml referencia un SDK
 # llamado "24 (2)", que no existe en las otras máquinas del grupo.
 .idea/

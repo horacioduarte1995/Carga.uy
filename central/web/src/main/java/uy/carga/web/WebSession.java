@@ -2,6 +2,8 @@ package uy.carga.web;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
@@ -16,6 +18,7 @@ public final class WebSession {
     public static final String STATE = "gubuy.state";
     public static final String SESSION_TOKEN = "sessionToken";
     public static final String SESSION_TOKEN_EXPIRES = "sessionTokenExpires";
+    public static final String MOBILE_RETURN = "login.mobileReturn";
 
     private WebSession() {
     }
@@ -29,5 +32,25 @@ public final class WebSession {
         session.setAttribute(ID_TOKEN, idToken);
         session.setAttribute(SESSION_TOKEN, UUID.randomUUID().toString());
         session.setAttribute(SESSION_TOKEN_EXPIRES, Instant.now().plus(8, ChronoUnit.HOURS).toString());
+    }
+
+    /**
+     * Vuelta que la app del chofer puede abrir. No se acepta una dirección web,
+     * para no redirigir el token a otro sitio.
+     */
+    public static String mobileReturn(String candidate) {
+        if (candidate == null) {
+            return null;
+        }
+        String value = candidate.trim();
+        if (value.startsWith("carga://auth") || value.startsWith("exp://") || value.startsWith("exps://")) {
+            return value;
+        }
+        return null;
+    }
+
+    public static String mobileRedirect(String returnUrl, String name, String value) {
+        String separator = returnUrl.contains("?") ? "&" : "?";
+        return returnUrl + separator + name + "=" + URLEncoder.encode(value, StandardCharsets.UTF_8);
     }
 }

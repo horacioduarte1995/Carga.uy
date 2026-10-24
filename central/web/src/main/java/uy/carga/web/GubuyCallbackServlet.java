@@ -75,6 +75,18 @@ public class GubuyCallbackServlet extends HttpServlet {
 
             SessionUser user = SessionUser.from(profile);
             WebSession.start(req, user, token.idToken());
+            HttpSession current = req.getSession(false);
+            String mobileReturn = (String) current.getAttribute(WebSession.MOBILE_RETURN);
+            current.removeAttribute(WebSession.MOBILE_RETURN);
+            if (mobileReturn != null) {
+                if (user.getNationalId() == null || user.getNationalId().isBlank()) {
+                    resp.sendRedirect(WebSession.mobileRedirect(mobileReturn, "error", "gub.uy no devolvio la cedula."));
+                    return;
+                }
+                String sessionToken = (String) current.getAttribute(WebSession.SESSION_TOKEN);
+                resp.sendRedirect(WebSession.mobileRedirect(mobileReturn, "token", sessionToken));
+                return;
+            }
             resp.sendRedirect(req.getContextPath() + user.getHome());
         } catch (GubuyException ex) {
             auth.recordLoginEvent(null, "ERROR", ex.getMessage());
@@ -88,6 +100,15 @@ public class GubuyCallbackServlet extends HttpServlet {
 
     private static void redirectWithError(HttpServletRequest req, HttpServletResponse resp, String message)
             throws IOException {
+        HttpSession session = req.getSession(false);
+        String mobileReturn = session == null ? null : (String) session.getAttribute(WebSession.MOBILE_RETURN);
+        if (session != null) {
+            session.removeAttribute(WebSession.MOBILE_RETURN);
+        }
+        if (mobileReturn != null) {
+            resp.sendRedirect(WebSession.mobileRedirect(mobileReturn, "error", message));
+            return;
+        }
         resp.sendRedirect(req.getContextPath() + "/login?error="
                 + URLEncoder.encode(message, StandardCharsets.UTF_8));
     }
