@@ -1,22 +1,24 @@
 import { File } from 'expo-file-system';
+import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
+import { toPayload } from './queue';
 
-// El emulador ve a la PC como 10.0.2.2.
+WebBrowser.maybeCompleteAuthSession();
+
 const host = Platform.OS === 'android' ? '10.0.2.2' : 'localhost';
 
 export const API_ROOT = `http://${host}:8080`;
 
-// gub.uy está caído. Mientras tanto el teléfono usa el token del chofer Juan Perez,
-// que ya está cargado en la base. Para volver al ingreso real, descomentar loginWithGubuy.
-export const DEMO_DRIVER_TOKEN = 'demo-chofer-juan-perez';
-
-/*
-import * as Linking from 'expo-linking';
-import * as WebBrowser from 'expo-web-browser';
-
-WebBrowser.maybeCompleteAuthSession();
-
+// gub.uy tiene registrado exactamente este redirect, sin el host del emulador.
 const LOGIN_ROOT = 'http://localhost:8080';
+
+export class ApiError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.status = status;
+  }
+}
 
 export async function loginWithGubuy() {
   const returnUrl = Linking.createURL('auth');
@@ -36,56 +38,31 @@ export async function loginWithGubuy() {
   return token;
 }
 
-function queryValue(url, name) {
-  const parsed = Linking.parse(url);
-  const value = parsed.queryParams?.[name];
-  if (typeof value === 'string' && value) {
-    return value;
-  }
-  const match = new RegExp(`[?&]${name}=([^&]*)`).exec(url);
-  return match ? decodeURIComponent(match[1].replace(/\+/g, ' ')) : null;
-}
-*/
-
 export async function listAssignedTrips(token) {
   const response = await fetch(`${API_ROOT}/api/v1/mobile/trips/assigned`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   const body = await readJson(response);
   if (!response.ok) {
-    throw new Error(body.error || 'No se pudieron cargar los viajes.');
+    throw new ApiError(body.error || 'No se pudieron cargar los viajes.', response.status);
   }
   return body;
 }
 
-export async function sendTripEvent(token, trip, type, description, hasPhoto = false) {
-  const id = uuid();
+export async function sendTripEvents(token, events) {
   const response = await fetch(`${API_ROOT}/api/v1/mobile/trip-events`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({
-      events: [
-        {
-          id,
-          tripId: trip.tripId,
-          driverId: trip.driverId,
-          knownTripVersion: trip.version,
-          type,
-          occurredAt: new Date().toISOString(),
-          description: description || undefined,
-          hasPhoto,
-        },
-      ],
-    }),
+    body: JSON.stringify({ events: toPayload(events) }),
   });
   const body = await readJson(response);
   if (!response.ok) {
-    throw new Error(body.error || 'No se pudo registrar el evento.');
+    throw new ApiError(body.error || 'No se pudo registrar el evento.', response.status);
   }
-  return { ...(body.results?.[0] ?? {}), eventId: id };
+  return body.results ?? [];
 }
 
 export async function uploadIncidentPhoto(token, eventId, uri) {
@@ -101,15 +78,17 @@ export async function uploadIncidentPhoto(token, eventId, uri) {
     return;
   }
   const body = await readJson(response);
-  throw new Error(body.error || 'No se pudo subir la foto.');
+  throw new ApiError(body.error || 'No se pudo subir la foto.', response.status);
 }
 
-function uuid() {
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (char) => {
-    const random = Math.floor(Math.random() * 16);
-    const value = char === 'x' ? random : (random & 0x3) | 0x8;
-    return value.toString(16);
-  });
+function queryValue(url, name) {
+  const parsed = Linking.parse(url);
+  const value = parsed.queryParams?.[name];
+  if (typeof value === 'string' && value) {
+    return value;
+  }
+  const match = new RegExp(`[?&]${name}=([^&]*)`).exec(url);
+  return match ? decodeURIComponent(match[1].replace(/\+/g, ' ')) : null;
 }
 
 async function readJson(response) {
@@ -120,6 +99,6 @@ async function readJson(response) {
   try {
     return JSON.parse(text);
   } catch {
-    throw new Error('El central respondió algo que no es JSON.');
+    throw new ApiError('El central respondió algo que no es JSON.', response.status);
   }
 }

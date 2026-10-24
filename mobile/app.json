@@ -24,7 +24,13 @@
     },
     "plugins": [
       "expo-web-browser",
-      "expo-image-picker"
+      "expo-image-picker",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Carga.UY usa tu ubicación para registrar el evento del viaje."
+        }
+      ]
     ]
   }
 }
