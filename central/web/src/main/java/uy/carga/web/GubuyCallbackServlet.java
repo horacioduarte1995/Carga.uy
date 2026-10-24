@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import uy.carga.business.AuthServiceLocal;
+import uy.carga.business.DriverAccessServiceLocal;
 import uy.carga.domain.CitizenProfile;
 import uy.carga.mock.SessionUser;
 import uy.carga.web.oidc.GubuyClient;
@@ -28,6 +29,9 @@ public class GubuyCallbackServlet extends HttpServlet {
 
     @EJB
     private AuthServiceLocal auth;
+
+    @EJB
+    private DriverAccessServiceLocal driverAccess;
 
     private final GubuyClient client = new GubuyClient();
 
@@ -76,6 +80,9 @@ public class GubuyCallbackServlet extends HttpServlet {
             SessionUser user = SessionUser.from(profile);
             WebSession.start(req, user, token.idToken());
             HttpSession current = req.getSession(false);
+            String sessionToken = (String) current.getAttribute(WebSession.SESSION_TOKEN);
+            String expires = (String) current.getAttribute(WebSession.SESSION_TOKEN_EXPIRES);
+            driverAccess.issue(sessionToken, user.getNationalId(), java.time.Instant.parse(expires));
             String mobileReturn = (String) current.getAttribute(WebSession.MOBILE_RETURN);
             current.removeAttribute(WebSession.MOBILE_RETURN);
             if (mobileReturn != null) {
@@ -83,7 +90,6 @@ public class GubuyCallbackServlet extends HttpServlet {
                     resp.sendRedirect(WebSession.mobileRedirect(mobileReturn, "error", "gub.uy no devolvio la cedula."));
                     return;
                 }
-                String sessionToken = (String) current.getAttribute(WebSession.SESSION_TOKEN);
                 resp.sendRedirect(WebSession.mobileRedirect(mobileReturn, "token", sessionToken));
                 return;
             }

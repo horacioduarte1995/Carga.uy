@@ -14,4 +14,6 @@ public interface WaybillDaoLocal {
     Waybill find(Long id);
 
     List<Waybill> listByCompany(Long companyId);
+
+    List<Waybill> listAssignedToDriver(Long driverId);
 }
