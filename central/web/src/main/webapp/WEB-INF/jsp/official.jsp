@@ -26,6 +26,7 @@
     <p>Frontoffice de funcionario — ${user.name}</p>
 </header>
 <nav>
+    <a href="${pageContext.request.contextPath}/official/cases">Bandeja</a>
     <a href="${pageContext.request.contextPath}/logout">Cerrar sesion</a>
 </nav>
 <main>

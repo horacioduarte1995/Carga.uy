@@ -44,7 +44,8 @@ public class AuthFilter implements Filter {
             resp.sendRedirect(http.getContextPath() + "/login");
             return;
         }
-        if (path.startsWith("/waybills") && user != null && user.getCompanyId() == null) {
+        if ((path.startsWith("/waybills") || path.startsWith("/cases"))
+                && user != null && user.getCompanyId() == null) {
             resp.sendRedirect(http.getContextPath() + "/profile/company");
             return;
         }

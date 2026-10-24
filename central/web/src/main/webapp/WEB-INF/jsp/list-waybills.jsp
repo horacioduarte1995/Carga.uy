@@ -17,6 +17,7 @@
 <nav>
     <a href="${pageContext.request.contextPath}/waybills">Listado de Guias</a>
     <a href="${pageContext.request.contextPath}/waybills/new">Nueva Guia</a>
+    <a href="${pageContext.request.contextPath}/cases">Casos</a>
     <a href="${pageContext.request.contextPath}/logout">Cerrar sesion</a>
 </nav>
 

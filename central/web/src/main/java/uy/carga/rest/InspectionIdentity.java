@@ -7,7 +7,7 @@ import uy.carga.mock.SessionUser;
 /**
  * Arma el actor solo con lo que hay en la sesión. No lee body, query ni headers.
  */
-final class InspectionIdentity {
+public final class InspectionIdentity {
 
     private InspectionIdentity() {
     }
@@ -20,7 +20,7 @@ final class InspectionIdentity {
         return "inspection".equals(normalizado) || normalizado.startsWith("inspection/");
     }
 
-    static Actor from(SessionUser usuario) {
+    public static Actor from(SessionUser usuario) {
         if (usuario == null || usuario.getUid() == null || usuario.getUid().isBlank()) {
             return null;
         }

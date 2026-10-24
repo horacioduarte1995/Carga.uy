@@ -6,7 +6,7 @@ import uy.carga.domain.InspectionCaseStatus;
 import uy.carga.domain.ViolationType;
 
 /**
- * Caso, descargo y versión. La evidencia por tipo todavía no está modelada.
+ * Caso, evidencia, descargo y versión. La evidencia es el texto que guardó el motor al detectar.
  */
 public class CaseDetail {
 
@@ -17,6 +17,7 @@ public class CaseDetail {
     private final Long companyId;
     private final Long vehicleId;
     private final LocalDate notificationDate;
+    private final String evidence;
     private final String defense;
 
     public CaseDetail(
@@ -27,6 +28,7 @@ public class CaseDetail {
             Long companyId,
             Long vehicleId,
             LocalDate notificationDate,
+            String evidence,
             String defense) {
         this.id = id;
         this.type = type;
@@ -35,6 +37,7 @@ public class CaseDetail {
         this.companyId = companyId;
         this.vehicleId = vehicleId;
         this.notificationDate = notificationDate;
+        this.evidence = evidence;
         this.defense = defense;
     }
 
@@ -69,6 +72,11 @@ public class CaseDetail {
     @JsonbProperty("fechaNotificacion")
     public LocalDate getNotificationDate() {
         return notificationDate;
+    }
+
+    @JsonbProperty("evidencia")
+    public String getEvidence() {
+        return evidence;
     }
 
     @JsonbProperty("descargo")

@@ -5,6 +5,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.jboss.logging.Logger;
 import uy.carga.domain.Vehicle;
+import uy.carga.domain.WaybillStatus;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -39,15 +40,17 @@ public class JPADetectionFinder implements DetectionFinder {
 
     @Override
     public boolean hasWaybillOn(String licensePlate, LocalDate day) {
-        // La misma búsqueda que WaybillFinder, pero dos Guías el mismo día no son "sin Guía":
-        // para la regla de viaje sin guía alcanza con que haya una. Sin mirar el estado, por lo
-        // mismo que WaybillFinder: asignar pone el vehículo y el estado juntos
+        // Dos Guías ese día no son "sin Guía": alcanza con una asignada o en curso.
+        // Pendiente de asignación y finalizada no cuentan (CUC-02, viaje sin guía).
         return !em.createQuery("""
                         select w.id from Waybill w
-                        where w.vehicle.licensePlate = :licensePlate and w.tripDate = :day
+                        where w.vehicle.licensePlate = :licensePlate
+                          and w.tripDate = :day
+                          and w.status in :statuses
                         """, Long.class)
                 .setParameter("licensePlate", licensePlate)
                 .setParameter("day", day)
+                .setParameter("statuses", List.of(WaybillStatus.ASSIGNED, WaybillStatus.IN_PROGRESS))
                 .setMaxResults(1)
                 .getResultList()
                 .isEmpty();

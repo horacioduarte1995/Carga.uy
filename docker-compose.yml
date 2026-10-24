@@ -61,6 +61,8 @@ services:
       # Métrica del tamaño de la cola. Vacías, el central usa 15 y 5 segundos
       QUEUE_SIZE_POLL_INTERVAL_SECONDS: ${QUEUE_SIZE_POLL_INTERVAL_SECONDS:-}
       QUEUE_SIZE_POLL_TIMEOUT_SECONDS: ${QUEUE_SIZE_POLL_TIMEOUT_SECONDS:-}
+      # Tolerancia de exceso de carga. Vacía, el central usa 5
+      EXCESS_WEIGHT_TOLERANCE_PERCENT: ${EXCESS_WEIGHT_TOLERANCE_PERCENT:-}
     ports:
       - "8080:8080"
     volumes:

@@ -1,0 +1,8 @@
+<c:choose>
+    <c:when test="${status == 'DETECTADA'}">Detectada</c:when>
+    <c:when test="${status == 'NOTIFICADA'}">Notificada</c:when>
+    <c:when test="${status == 'EN_DESCARGO'}">En descargo</c:when>
+    <c:when test="${status == 'CONFIRMADA'}">Confirmada</c:when>
+    <c:when test="${status == 'DESESTIMADA'}">Desestimada</c:when>
+    <c:otherwise><c:out value="${status}"/></c:otherwise>
+</c:choose>

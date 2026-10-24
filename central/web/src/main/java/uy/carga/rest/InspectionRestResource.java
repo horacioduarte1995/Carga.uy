@@ -91,7 +91,7 @@ public class InspectionRestResource {
         }
     }
 
-    static ResolutionDecision decision(String valor) throws InspectionException {
+    public static ResolutionDecision decision(String valor) throws InspectionException {
         if (valor == null || valor.isBlank()) {
             throw InspectionException.invalidData("La decisión es obligatoria.");
         }

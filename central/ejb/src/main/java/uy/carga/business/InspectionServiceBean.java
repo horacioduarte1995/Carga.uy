@@ -227,6 +227,7 @@ public class InspectionServiceBean implements InspectionServiceLocal {
                 companyId(inspectionCase),
                 vehicleId(inspectionCase),
                 CaseNotificationDate.from(inspectionCase),
+                inspectionCase.getEvidence(),
                 defenseText);
     }
 

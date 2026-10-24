@@ -58,13 +58,22 @@ label {
     margin-bottom: 12px;
 }
 
-input, select {
+input, select, textarea {
     display: block;
     width: 100%;
     max-width: 420px;
     margin-top: 4px;
     padding: 6px;
     box-sizing: border-box;
+}
+
+textarea {
+    max-width: 640px;
+    min-height: 8rem;
+}
+
+.texto {
+    white-space: pre-wrap;
 }
 
 .actions {

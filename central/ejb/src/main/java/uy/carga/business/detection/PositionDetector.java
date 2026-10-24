@@ -16,31 +16,34 @@ import java.util.Optional;
  * sabe del vehículo en ese momento, corre el motor y le pasa cada infracción al generador de
  * casos. Devuelve las infracciones para poder probarlo.
  *
- * "Viaje asignado y en curso" se toma como "tiene una Guía asignada para ese día": el estado en
- * curso todavía no existe, llega con CUC-01.
+ * "Viaje asignado y en curso" es una Guía de ese día en estado asignada o en curso.
  */
 @ApplicationScoped
 public class PositionDetector {
 
     private static final Logger LOG = Logger.getLogger(PositionDetector.class);
 
-    // Hasta que el administrador la pueda configurar (AC025). Las posiciones no la usan: solo
-    // la regla de exceso de carga, con los pesajes
-    private static final DetectionContext.Thresholds THRESHOLDS = new DetectionContext.Thresholds(5);
-
     private final DetectionEngine engine = DetectionEngine.withDefaultRules();
+
+    private final DetectionContext.Thresholds thresholds;
 
     private DetectionFinder finder;
     private CaseOpener caseOpener;
 
     // Para el proxy de CDI
     protected PositionDetector() {
+        this.thresholds = DetectionThresholds.fromEnvironment();
     }
 
     @Inject
     public PositionDetector(DetectionFinder finder, CaseOpener caseOpener) {
+        this(finder, caseOpener, DetectionThresholds.fromEnvironment());
+    }
+
+    PositionDetector(DetectionFinder finder, CaseOpener caseOpener, DetectionContext.Thresholds thresholds) {
         this.finder = finder;
         this.caseOpener = caseOpener;
+        this.thresholds = thresholds;
     }
 
     public List<Detection> inspect(PositionEvent event) {
@@ -53,7 +56,7 @@ public class PositionDetector {
         Fact fact = new Fact.Position(event.id(), event.licensePlate(), event.measuredAt());
         LocalDate day = DetectionFormats.dayInUruguay(event.measuredAt());
         DetectionContext context = new DetectionContext(snapshot(vehicle.get()),
-                finder.hasWaybillOn(event.licensePlate(), day), THRESHOLDS);
+                finder.hasWaybillOn(event.licensePlate(), day), thresholds);
 
         List<Detection> detections = engine.detect(fact, context);
         for (Detection detection : detections) {

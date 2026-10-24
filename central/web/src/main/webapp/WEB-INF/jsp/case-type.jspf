@@ -1,0 +1,7 @@
+<c:choose>
+    <c:when test="${type == 'EXCESO_CARGA'}">Exceso de carga</c:when>
+    <c:when test="${type == 'VEHICULO_SIN_HABILITACION'}">Vehículo sin habilitación</c:when>
+    <c:when test="${type == 'VIAJE_SIN_GUIA'}">Viaje sin guía</c:when>
+    <c:when test="${type == 'DESVIO_DE_RUTA'}">Desvío de ruta</c:when>
+    <c:otherwise><c:out value="${type}"/></c:otherwise>
+</c:choose>

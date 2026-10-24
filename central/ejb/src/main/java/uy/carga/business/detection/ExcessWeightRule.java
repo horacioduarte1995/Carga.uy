@@ -5,8 +5,8 @@ import java.util.Optional;
 /**
  * Regla "exceso de carga" (letra, Fiscalización Automática): hay infracción si el pesaje de
  * una balanza supera el peso del vehículo más su capacidad de carga declarada. La tolerancia es
- * un porcentaje sobre lo declarado, para absorber el error de la balanza, y la configura el
- * administrador (AC025). Solo aplica a pesajes.
+ * un porcentaje sobre lo declarado, para absorber el error de la balanza. Sale de
+ * EXCESS_WEIGHT_TOLERANCE_PERCENT (AC025); si no está, es 5. Solo aplica a pesajes.
  *
  * Si el vehículo no tiene declarados el peso o la capacidad, no se evalúa: no hay contra qué
  * comparar, y abrir un caso sería acusar sin evidencia.
