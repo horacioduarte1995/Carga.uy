@@ -56,7 +56,14 @@ public class PositionDetector {
                 finder.hasWaybillOn(event.licensePlate(), day), THRESHOLDS);
 
         List<Detection> detections = engine.detect(fact, context);
-        detections.forEach(detection -> caseOpener.open(detection, fact));
+        for (Detection detection : detections) {
+            try {
+                caseOpener.open(detection, fact, vehicle.get());
+            } catch (RuntimeException e) {
+                // Cada caso va en su propia transacción: si uno falla, los demás se abren igual
+                LOG.errorf(e, "could not open the case %s", detection.key().value());
+            }
+        }
         return detections;
     }
 
