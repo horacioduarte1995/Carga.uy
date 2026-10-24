@@ -1,0 +1,356 @@
+openapi: 3.1.0
+info:
+  title: carga.uy - API del componente móvil
+  version: 1.0.0
+  description: |
+    REST que expone el componente central para la app del chofer. Cubre
+    "Obtener información de viaje asignado" y "Registro de eventos del viaje",
+    con operación sin conectividad (letra, funcionalidades del componente
+    móvil; SAD CUC-01). Las posiciones GPS no van por acá: el celular las
+    manda al nodo de tracking (`tracking-node.openapi.yaml`).
+
+    ## Cómo funciona sin señal
+    1. Con señal, la app descarga sus viajes asignados y los guarda en el
+       teléfono.
+    2. Sin señal, cada evento se guarda en una cola local con un `id` (UUID)
+       generado en el teléfono.
+    3. Al volver la señal, la app manda la cola en lotes. Por cada evento el
+       central devuelve un resultado: la app borra de la cola los `APPLIED`,
+       `DUPLICATE` y `CONFLICT`, y no reintenta los `REJECTED`.
+    4. Reenviar un evento ya aplicado es seguro: vuelve como `DUPLICATE`
+       (AD-03, AC011).
+
+    ## Orden y conflictos
+    - El central ordena los eventos de cada viaje por `occurredAt`, no por el
+      orden de llegada (AC012).
+    - Si el viaje cambió en el frontoffice mientras el teléfono no tenía señal
+      (`knownTripVersion` distinto de la versión actual), los eventos se
+      aplican igual, el viaje queda marcado con conflicto y el resultado es
+      `CONFLICT` (AD-08).
+
+    ## Autenticación
+    Token Bearer que emite el central después del login con gub.uy (CUC-04).
+    El login no está en esta versión del contrato.
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Desarrollo local con docker compose. En producción, HTTPS (R006).
+security:
+  - driverToken: []
+tags:
+  - name: trips
+    description: Viajes asignados al chofer
+  - name: trip-events
+    description: Eventos que registra el chofer durante el viaje
+paths:
+  /mobile/trips/assigned:
+    get:
+      tags: [trips]
+      operationId: listAssignedTrips
+      summary: Listar los viajes asignados al chofer autenticado
+      description: |
+        Devuelve los viajes en estado `ASSIGNED` o `IN_PROGRESS` del chofer
+        dueño del token, con los datos de la guía, para guardarlos en el
+        teléfono. Nunca devuelve viajes de otro chofer (AD-05).
+      parameters:
+        - $ref: '#/components/parameters/Traceparent'
+      responses:
+        '200':
+          description: Viajes asignados. Puede ser una lista vacía.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AssignedTrip'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /mobile/trip-events:
+    post:
+      tags: [trip-events]
+      operationId: syncTripEvents
+      summary: Sincronizar los eventos guardados en el teléfono
+      description: |
+        Recibe un lote de eventos de la cola local y devuelve un resultado por
+        cada uno. Un evento inválido no hace fallar al lote: vuelve como
+        `REJECTED` y el resto se procesa igual (CUC-01, flujo 5a).
+      parameters:
+        - $ref: '#/components/parameters/Traceparent'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TripEventBatch'
+      responses:
+        '200':
+          description: Un resultado por evento. Cada resultado trae el `eventId` para emparejarlo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TripEventBatchResult'
+        '400':
+          description: El pedido está mal formado (JSON inválido, lote vacío o con más de 100 eventos).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: |
+            El chofer autenticado no coincide con el `driverId` de algún
+            evento. Se rechaza el lote entero (CUC-01, flujo 2a.4).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /mobile/trip-events/{eventId}/photo:
+    put:
+      tags: [trip-events]
+      operationId: uploadIncidentPhoto
+      summary: Subir la foto de un incidente
+      description: |
+        La foto viaja aparte del evento: así una falla al subirla no frena la
+        sincronización, y se reintenta sola (CUC-01, flujo 3a). Subirla de
+        nuevo reemplaza la anterior, por lo que reintentar es seguro.
+        Tamaño máximo: 5 MB.
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          description: '`id` del evento `INCIDENT`, ya sincronizado, al que pertenece la foto.'
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/Traceparent'
+      requestBody:
+        required: true
+        content:
+          image/jpeg:
+            schema:
+              type: string
+              contentMediaType: image/jpeg
+      responses:
+        '204':
+          description: Foto guardada.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: |
+            No hay un evento aplicado con ese `id`. La app tiene que sincronizar
+            primero el evento y después la foto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: El evento no es `INCIDENT` o no declaró `hasPhoto`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: La foto supera los 5 MB.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    driverToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Token que emite el central para el chofer después del login con gub.uy (CUC-04).
+  parameters:
+    Traceparent:
+      name: traceparent
+      in: header
+      required: false
+      description: |
+        Contexto de traza W3C (OpenTelemetry). Si la app lo manda, la traza
+        sigue de la app al central (AC023).
+      schema:
+        type: string
+        pattern: '^[0-9a-f]{2}-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$'
+  responses:
+    Unauthorized:
+      description: Falta el token o venció. La app le pide al chofer que vuelva a iniciar sesión.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    AssignedTrip:
+      type: object
+      description: Viaje asignado al chofer, con los datos de su guía.
+      required:
+        - tripId
+        - version
+        - status
+        - driverId
+        - scheduledDate
+        - origin
+        - destination
+        - clientIndustry
+        - cargoType
+        - cargoVolume
+        - vehicle
+      properties:
+        tripId:
+          type: integer
+          format: int64
+          description: |
+            Identificador del viaje. Hoy coincide con el id de la Guía; si se
+            confirma que un viaje puede tener varias guías, esto cambia.
+        version:
+          type: integer
+          minimum: 0
+          description: |
+            Versión del viaje. Sube solo cuando se modifica desde el
+            frontoffice, no cuando se aplican eventos del chofer. La app la
+            guarda y la manda en cada evento como `knownTripVersion` (AD-08).
+        status:
+          type: string
+          enum: [ASSIGNED, IN_PROGRESS]
+        driverId:
+          type: integer
+          format: int64
+          description: Chofer al que se asignó el viaje.
+        scheduledDate:
+          type: string
+          format: date
+          description: Fecha del viaje declarada en la guía.
+        origin:
+          type: string
+          maxLength: 200
+        destination:
+          type: string
+          maxLength: 200
+        clientIndustry:
+          type: string
+          description: Rubro del cliente.
+        cargoType:
+          type: string
+          description: Tipo de carga.
+        cargoVolume:
+          type: number
+          exclusiveMinimum: 0
+          description: Volumen de la carga declarado en la guía.
+        vehicle:
+          $ref: '#/components/schemas/Vehicle'
+      examples:
+        - tripId: 42
+          version: 3
+          status: ASSIGNED
+          driverId: 7
+          scheduledDate: '2026-10-02'
+          origin: Montevideo
+          destination: Paysandú
+          clientIndustry: Agroindustria
+          cargoType: Granos
+          cargoVolume: 28.5
+          vehicle:
+            licensePlate: SBA1234
+    Vehicle:
+      type: object
+      required: [licensePlate]
+      properties:
+        licensePlate:
+          $ref: './position-event.schema.json#/properties/licensePlate'
+    TripEventBatch:
+      type: object
+      required: [events]
+      properties:
+        events:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/TripEvent'
+    TripEvent:
+      type: object
+      description: Hecho registrado por el chofer, guardado en el teléfono hasta sincronizarlo.
+      required: [id, tripId, driverId, knownTripVersion, type, occurredAt]
+      properties:
+        id:
+          $ref: './position-event.schema.json#/properties/id'
+        tripId:
+          type: integer
+          format: int64
+        driverId:
+          type: integer
+          format: int64
+          description: Chofer que tenía asignado el viaje al registrar el evento.
+        knownTripVersion:
+          type: integer
+          minimum: 0
+          description: Versión del viaje que tenía guardada el teléfono al registrar el evento.
+        type:
+          type: string
+          enum: [TRIP_STARTED, PARTIAL_LOAD, PARTIAL_UNLOAD, INCIDENT, TRIP_FINISHED]
+          description: |
+            Inicio, carga parcial, descarga parcial, incidente en ruta o fin.
+            El central rechaza las secuencias inválidas, como un fin sin inicio
+            o un segundo inicio (CUC-01, flujo 5a).
+        occurredAt:
+          type: string
+          format: date-time
+          description: Momento del evento según el reloj del teléfono, en RFC 3339 con zona horaria.
+        coordinates:
+          $ref: './position-event.schema.json#/properties/coordinates'
+        description:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: |
+            Texto del chofer. Obligatorio si `type` es `INCIDENT`; si falta,
+            el central devuelve el evento como `REJECTED`.
+        hasPhoto:
+          type: boolean
+          default: false
+          description: Solo para `INCIDENT`. Si es true, la foto se sube aparte con `uploadIncidentPhoto`.
+      examples:
+        - id: 3f6c1e8a-2b4d-4e7f-9c1a-5d8b2e6f0a17
+          tripId: 42
+          driverId: 7
+          knownTripVersion: 3
+          type: INCIDENT
+          occurredAt: '2026-10-02T09:15:00-03:00'
+          coordinates:
+            latitude: -33.5228
+            longitude: -57.4106
+          description: Pinchadura en ruta 3, km 210
+          hasPhoto: true
+    TripEventBatchResult:
+      type: object
+      required: [results]
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/TripEventResult'
+    TripEventResult:
+      type: object
+      required: [eventId, result]
+      properties:
+        eventId:
+          type: string
+        result:
+          type: string
+          enum: [APPLIED, DUPLICATE, CONFLICT, REJECTED]
+          description: |
+            - `APPLIED`: aplicado ahora. Se borra de la cola.
+            - `DUPLICATE`: ya se había aplicado antes. Se borra de la cola.
+            - `CONFLICT`: aplicado, pero el viaje cambió mientras no había señal; quedó marcado con conflicto. Se borra de la cola.
+            - `REJECTED`: inválido para el estado del viaje. No se reintenta.
+        reason:
+          type: string
+          description: Motivo, cuando el resultado es `CONFLICT` o `REJECTED`.
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          description: Explicación del error.
