@@ -1,0 +1,70 @@
+const ID = /^[1-9]\d*$/;
+
+export type OfficialView =
+  | { name: 'ruta'; waybillId: string | null }
+  | { name: 'bandeja' }
+  | { name: 'caso'; id: number };
+
+export type CitizenView =
+  | { name: 'vehiculos' }
+  | { name: 'guias'; created: string | null; assigned: string | null; error: string | null }
+  | { name: 'nueva' }
+  | { name: 'asignar'; id: number }
+  | { name: 'casos' }
+  | { name: 'caso'; id: number };
+
+export function readOfficialView(): OfficialView {
+  const [path, query = ''] = hashParts();
+  const parts = path.split('/').filter(Boolean);
+  if (parts[0] === 'bandeja') {
+    return { name: 'bandeja' };
+  }
+  if (parts[0] === 'caso' && parts[1] && ID.test(parts[1])) {
+    return { name: 'caso', id: Number(parts[1]) };
+  }
+  const waybillId = new URLSearchParams(query).get('waybillId');
+  return {
+    name: 'ruta',
+    waybillId: waybillId && ID.test(waybillId) ? waybillId : null,
+  };
+}
+
+export function readCitizenView(): CitizenView {
+  const [path, query = ''] = hashParts();
+  const parts = path.split('/').filter(Boolean);
+  const params = new URLSearchParams(query);
+  if (parts[0] === 'guias' && parts[1] === 'nueva') {
+    return { name: 'nueva' };
+  }
+  if (parts[0] === 'guias' && parts[1] === 'asignar') {
+    const id = params.get('id');
+    if (id && ID.test(id)) {
+      return { name: 'asignar', id: Number(id) };
+    }
+  }
+  if (parts[0] === 'guias') {
+    return {
+      name: 'guias',
+      created: params.get('created'),
+      assigned: params.get('assigned'),
+      error: params.get('error'),
+    };
+  }
+  if (parts[0] === 'casos' && parts[1] && ID.test(parts[1])) {
+    return { name: 'caso', id: Number(parts[1]) };
+  }
+  if (parts[0] === 'casos') {
+    return { name: 'casos' };
+  }
+  return { name: 'vehiculos' };
+}
+
+export function isCitizenHash(hash: string): boolean {
+  return hash.startsWith('#/vehiculos') || hash.startsWith('#/guias') || hash.startsWith('#/casos');
+}
+
+function hashParts(): [string, string] {
+  const raw = window.location.hash.replace(/^#/, '');
+  const [path, query = ''] = raw.split('?');
+  return [path, query];
+}

@@ -9,6 +9,8 @@ export default defineConfig({
       '/api': 'http://localhost:8080',
       '/dev': 'http://localhost:8080',
       '/logout': 'http://localhost:8080',
+      '/login': 'http://localhost:8080',
+      '/profile': 'http://localhost:8080',
     },
   },
 });

@@ -1,4 +1,4 @@
-import type { CaseStatus, ViolationType } from './types';
+import type { CaseStatus, ViolationType, WaybillStatus } from './types';
 
 const CASE_TYPE: Record<ViolationType, string> = {
   EXCESO_CARGA: 'Exceso de carga',
@@ -21,6 +21,17 @@ export function caseTypeLabel(type: string): string {
 
 export function caseStatusLabel(status: string): string {
   return CASE_STATUS[status as CaseStatus] ?? status;
+}
+
+const WAYBILL_STATUS: Record<WaybillStatus, string> = {
+  PENDING_ASSIGNMENT: 'Pendiente de asignación',
+  ASSIGNED: 'Asignada',
+  IN_PROGRESS: 'En curso',
+  FINISHED: 'Finalizada',
+};
+
+export function waybillStatusLabel(status: string): string {
+  return WAYBILL_STATUS[status as WaybillStatus] ?? status;
 }
 
 export function hourInUruguay(iso: string): string {

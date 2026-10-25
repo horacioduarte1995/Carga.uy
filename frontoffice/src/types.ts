@@ -29,8 +29,12 @@ export type Role = 'CITIZEN' | 'DRIVER' | 'OFFICIAL';
 
 export interface Session {
   usuarioId: string | null;
-  rol: Role;
+  rol: Role | null;
   empresaId: number | null;
+  nombre?: string | null;
+  cedula?: string | null;
+  /** Todavía no eligió empresa. El funcionario no tiene empresa y no entra acá. */
+  needsCompany?: boolean;
 }
 
 export type ViolationType =
@@ -61,6 +65,52 @@ export interface CaseDetail extends CaseSummary {
 export interface RouteCollection {
   type: 'FeatureCollection';
   features: RouteFeature[];
+}
+
+export interface NamedRef {
+  id: number;
+  name: string;
+}
+
+export type WaybillStatus = 'PENDING_ASSIGNMENT' | 'ASSIGNED' | 'IN_PROGRESS' | 'FINISHED';
+
+export interface Waybill {
+  id: number;
+  tripDate: string;
+  volume: number;
+  origin: string;
+  destination: string;
+  status: WaybillStatus;
+  industry?: NamedRef | null;
+  cargoType?: NamedRef | null;
+  vehicle?: { licensePlate?: string | null } | null;
+  driver?: { name?: string | null } | null;
+}
+
+export interface WaybillInput {
+  industryId: number;
+  cargoTypeId: number;
+  volume: number;
+  tripDate: string;
+  origin: string;
+  destination: string;
+}
+
+export interface AssignableVehicle {
+  id: number;
+  licensePlate: string;
+  configuration?: string | null;
+}
+
+export interface AssignableDriver {
+  id: number;
+  name: string;
+  nationalId: string;
+}
+
+export interface CompanyOption {
+  id: number;
+  name: string;
 }
 
 export interface RouteFeature {

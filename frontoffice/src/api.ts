@@ -4,11 +4,17 @@ import type {
   CaseSummary,
   DevProfile,
   ResolutionDecision,
+  AssignableDriver,
+  AssignableVehicle,
+  CompanyOption,
+  NamedRef,
   Role,
   RouteCollection,
   Session,
   Vehicle,
   VehicleInput,
+  Waybill,
+  WaybillInput,
 } from './types';
 
 export class RequestError extends Error {
@@ -61,11 +67,86 @@ export function deleteVehicle(id: number) {
 }
 
 export async function devLogin(perfil: DevProfile): Promise<Session> {
-  const body = await request<{ usuarioId: string; rol: string; empresaId: number | null }>(
-    `/dev/login?perfil=${perfil}`,
-    { method: 'POST' },
+  await request(`/dev/login?perfil=${perfil}`, { method: 'POST' });
+  const session = await getSession();
+  if (!session) {
+    throw new RequestError(401, 'No se pudo iniciar sesión.');
+  }
+  return session;
+}
+
+export async function getSession(): Promise<Session | null> {
+  try {
+    return asSession(await request<SessionBody>('/api/session'));
+  } catch (err) {
+    if (err instanceof RequestError && err.status === 401) {
+      return null;
+    }
+    throw err;
+  }
+}
+
+export function listMyCases() {
+  return request<CaseSummary[]>('/api/inspection/my-cases');
+}
+
+export function getMyCase(id: number) {
+  return request<CaseDetail>(`/api/inspection/my-cases/${id}`);
+}
+
+export function registerDefense(id: number, texto: string) {
+  return request<CaseDetail>(`/api/inspection/cases/${id}/defense`, {
+    method: 'POST',
+    body: JSON.stringify({ texto }),
+  });
+}
+
+export function listWaybills() {
+  return request<Waybill[]>('/api/waybills');
+}
+
+export function getWaybill(id: number) {
+  return request<Waybill>(`/api/waybills/${id}`);
+}
+
+export function createWaybill(input: WaybillInput) {
+  return request<Waybill>('/api/waybills', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export function assignWaybill(id: number, vehicleId: number, driverId: number) {
+  return request<Waybill>(`/api/waybills/${id}/assignment`, {
+    method: 'POST',
+    body: JSON.stringify({ vehicleId, driverId }),
+  });
+}
+
+export function listIndustries() {
+  return request<NamedRef[]>('/api/waybills/catalogs/industries');
+}
+
+export function listCargoTypes() {
+  return request<NamedRef[]>('/api/waybills/catalogs/cargo-types');
+}
+
+export function listAuthorizedVehicles(waybillId: number) {
+  return request<AssignableVehicle[]>(`/api/waybills/${waybillId}/authorized-vehicles`);
+}
+
+export function listDrivers() {
+  return request<AssignableDriver[]>('/api/waybills/catalogs/drivers');
+}
+
+export function loadCompanies() {
+  return request<CompanyOption[]>('/api/companies');
+}
+
+export async function linkCompany(companyId: number, role: Role) {
+  return asSession(
+    await request<SessionBody>('/api/profile/company', {
+      method: 'POST',
+      body: JSON.stringify({ companyId, role }),
+    }),
   );
-  return { usuarioId: body.usuarioId, rol: asRole(body.rol), empresaId: body.empresaId };
 }
 
 export function listInbox() {
@@ -112,37 +193,24 @@ export async function logout() {
   }
 }
 
-/** La sesión no dice el rol. Vehículos identifica al ciudadano; la bandeja, al funcionario. */
-export async function detectRole(): Promise<Role | null> {
-  try {
-    await listVehicles();
-    return 'CITIZEN';
-  } catch (err) {
-    if (!(err instanceof RequestError)) {
-      throw err;
-    }
-    if (err.status === 401) {
-      return null;
-    }
-    if (err.status !== 403) {
-      throw err;
-    }
-  }
-  try {
-    await listInbox();
-    return 'OFFICIAL';
-  } catch (err) {
-    if (!(err instanceof RequestError)) {
-      throw err;
-    }
-    if (err.status === 401) {
-      return null;
-    }
-    if (err.status === 403) {
-      return 'DRIVER';
-    }
-    throw err;
-  }
+interface SessionBody {
+  usuarioId?: string | null;
+  rol?: string | null;
+  empresaId?: number | null;
+  nombre?: string | null;
+  cedula?: string | null;
+}
+
+function asSession(body: SessionBody): Session {
+  const rol = body.rol == null || body.rol === '' ? null : asRole(body.rol);
+  return {
+    usuarioId: body.usuarioId ?? null,
+    rol,
+    empresaId: body.empresaId ?? null,
+    nombre: body.nombre ?? null,
+    cedula: body.cedula ?? null,
+    needsCompany: body.empresaId == null && rol !== 'OFFICIAL',
+  };
 }
 
 function asRole(value: string): Role {

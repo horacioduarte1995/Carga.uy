@@ -1,52 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { detectRole, devLogin, logout, messageOf } from './api';
+import { devLogin, getSession, logout, messageOf } from './api';
+import { isCitizenHash, readCitizenView, readOfficialView, type CitizenView, type OfficialView } from './navigation';
+import { AssignWaybillScreen } from './screens/AssignWaybillScreen';
+import { CitizenCaseScreen } from './screens/CitizenCaseScreen';
+import { CitizenCasesScreen } from './screens/CitizenCasesScreen';
 import { DriverScreen } from './screens/DriverScreen';
+import { LinkCompanyScreen } from './screens/LinkCompanyScreen';
+import { NewWaybillScreen } from './screens/NewWaybillScreen';
 import { OfficialCaseScreen } from './screens/OfficialCaseScreen';
 import { OfficialInboxScreen } from './screens/OfficialInboxScreen';
 import { OfficialRouteScreen } from './screens/OfficialRouteScreen';
 import { VehiclesScreen } from './screens/VehiclesScreen';
-import type { DevProfile, Session } from './types';
+import { WaybillListScreen } from './screens/WaybillListScreen';
+import type { DevProfile, Role, Session } from './types';
 
-const WAYBILL_ID = /^[1-9]\d*$/;
 const SESSION_KEY = 'carga.session';
-
-function readStoredSession(): Session | null {
-  const raw = sessionStorage.getItem(SESSION_KEY);
-  if (!raw) {
-    return null;
-  }
-  try {
-    const value = JSON.parse(raw) as Session;
-    if (value.rol === 'CITIZEN' || value.rol === 'DRIVER' || value.rol === 'OFFICIAL') {
-      return value;
-    }
-  } catch {
-    sessionStorage.removeItem(SESSION_KEY);
-  }
-  return null;
-}
-
-type OfficialView =
-  | { name: 'ruta'; waybillId: string | null }
-  | { name: 'bandeja' }
-  | { name: 'caso'; id: number };
-
-function readOfficialView(): OfficialView {
-  const raw = window.location.hash.replace(/^#/, '');
-  const [path, query = ''] = raw.split('?');
-  const parts = path.split('/').filter(Boolean);
-  if (parts[0] === 'bandeja') {
-    return { name: 'bandeja' };
-  }
-  if (parts[0] === 'caso' && parts[1] && WAYBILL_ID.test(parts[1])) {
-    return { name: 'caso', id: Number(parts[1]) };
-  }
-  const waybillId = new URLSearchParams(query).get('waybillId');
-  return {
-    name: 'ruta',
-    waybillId: waybillId && WAYBILL_ID.test(waybillId) ? waybillId : null,
-  };
-}
 
 function subtitle(session: Session): string {
   const who = session.usuarioId ? ` — ${session.usuarioId}` : '';
@@ -56,7 +24,47 @@ function subtitle(session: Session): string {
   if (session.rol === 'DRIVER') {
     return `Componente móvil (poc)${who}`;
   }
-  return 'Frontoffice de empresa — vehículos';
+  if (session.needsCompany) {
+    return `Primera autenticación${who}`;
+  }
+  return `Frontoffice de empresa${who}`;
+}
+
+function pageTitle(session: Session | null, official: OfficialView, citizen: CitizenView, closed: boolean): string {
+  if (!session) {
+    return closed ? 'carga.uy - Sesión cerrada' : 'carga.uy - Iniciar sesión';
+  }
+  if (session.rol === 'DRIVER') {
+    return 'carga.uy - Chofer';
+  }
+  if (session.needsCompany) {
+    return 'carga.uy - Vincular empresa';
+  }
+  if (session.rol === 'CITIZEN') {
+    if (citizen.name === 'guias') {
+      return 'carga.uy - Gestión de viajes';
+    }
+    if (citizen.name === 'nueva') {
+      return 'carga.uy - Nueva guía';
+    }
+    if (citizen.name === 'asignar') {
+      return 'carga.uy - Asignar guía';
+    }
+    if (citizen.name === 'casos') {
+      return 'carga.uy - Casos';
+    }
+    if (citizen.name === 'caso') {
+      return 'carga.uy - Caso';
+    }
+    return 'carga.uy — Vehículos';
+  }
+  if (official.name === 'bandeja') {
+    return 'carga.uy - Bandeja';
+  }
+  if (official.name === 'caso') {
+    return 'carga.uy - Resolver caso';
+  }
+  return 'carga.uy - Funcionario';
 }
 
 export function App() {
@@ -64,30 +72,40 @@ export function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [view, setView] = useState<OfficialView>(readOfficialView);
+  const [closed, setClosed] = useState(false);
+  const [official, setOfficial] = useState<OfficialView>(readOfficialView);
+  const [citizen, setCitizen] = useState<CitizenView>(readCitizenView);
+
+  function syncHash() {
+    setOfficial(readOfficialView());
+    setCitizen(readCitizenView());
+  }
 
   useEffect(() => {
-    const onHash = () => setView(readOfficialView());
+    const onHash = () => syncHash();
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const loginProblem = params.get('error');
+    if (!loginProblem) {
+      return;
+    }
+    setError(loginProblem);
+    params.delete('error');
+    const next = params.toString();
+    window.history.replaceState(null, '', window.location.pathname + (next ? `?${next}` : '') + window.location.hash);
+  }, []);
+
+  useEffect(() => {
     let active = true;
-    detectRole()
-      .then((rol) => {
-        if (!active || sessionRef.current) {
-          return;
+    getSession()
+      .then((next) => {
+        if (active) {
+          applySession(next);
         }
-        if (!rol) {
-          sessionStorage.removeItem(SESSION_KEY);
-          return;
-        }
-        const stored = readStoredSession();
-        const restored: Session =
-          stored?.rol === rol ? stored : { usuarioId: null, rol, empresaId: null };
-        sessionRef.current = restored;
-        setSession(restored);
       })
       .catch((err: unknown) => {
         if (active && !sessionRef.current) {
@@ -105,28 +123,8 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (!session) {
-      document.title = 'carga.uy - Iniciar sesión';
-      return;
-    }
-    if (session.rol === 'DRIVER') {
-      document.title = 'carga.uy - Chofer';
-      return;
-    }
-    if (session.rol === 'CITIZEN') {
-      document.title = 'carga.uy — Vehículos';
-      return;
-    }
-    if (view.name === 'bandeja') {
-      document.title = 'carga.uy - Bandeja';
-      return;
-    }
-    if (view.name === 'caso') {
-      document.title = 'carga.uy - Resolver caso';
-      return;
-    }
-    document.title = 'carga.uy - Funcionario';
-  }, [session, view]);
+    document.title = pageTitle(session, official, citizen, closed);
+  }, [session, official, citizen, closed]);
 
   function applySession(next: Session | null) {
     sessionRef.current = next;
@@ -138,17 +136,29 @@ export function App() {
     }
   }
 
+  function goHome(rol: Role) {
+    if (rol === 'OFFICIAL') {
+      window.location.hash = '#/ruta';
+      return;
+    }
+    if (rol === 'CITIZEN') {
+      if (!isCitizenHash(window.location.hash)) {
+        window.location.hash = '#/vehiculos';
+      }
+      return;
+    }
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    syncHash();
+  }
+
   async function signIn(perfil: DevProfile) {
     setError(null);
+    setClosed(false);
     try {
       const next = await devLogin(perfil);
       applySession(next);
-      if (next.rol === 'OFFICIAL' && !window.location.hash.startsWith('#/')) {
-        window.location.hash = '#/ruta';
-      }
-      if (next.rol !== 'OFFICIAL') {
-        window.history.replaceState(null, '', window.location.pathname + window.location.search);
-        setView(readOfficialView());
+      if (next.rol && !next.needsCompany) {
+        goHome(next.rol);
       }
     } catch (err) {
       applySession(null);
@@ -171,9 +181,24 @@ export function App() {
       return;
     }
     signedOut();
+    setClosed(true);
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
-    setView(readOfficialView());
+    syncHash();
   }
+
+  function linked(next: Session) {
+    applySession(next);
+    if (next.rol && !next.needsCompany) {
+      goHome(next.rol);
+    }
+  }
+
+  const citizenSection =
+    citizen.name === 'guias' || citizen.name === 'nueva' || citizen.name === 'asignar'
+      ? 'guias'
+      : citizen.name === 'casos' || citizen.name === 'caso'
+        ? 'casos'
+        : 'vehiculos';
 
   return (
     <>
@@ -183,13 +208,29 @@ export function App() {
       </header>
       {session && (
         <nav>
-          {session.rol === 'OFFICIAL' && (
+          {session.rol === 'OFFICIAL' && !session.needsCompany && (
             <>
-              <a href="#/ruta" aria-current={view.name === 'ruta' ? 'page' : undefined}>
+              <a href="#/ruta" aria-current={official.name === 'ruta' ? 'page' : undefined}>
                 Ruta del viaje
               </a>
-              <a href="#/bandeja" aria-current={view.name === 'bandeja' ? 'page' : undefined}>
+              <a href="#/bandeja" aria-current={official.name === 'bandeja' ? 'page' : undefined}>
                 Bandeja
+              </a>
+            </>
+          )}
+          {session.rol === 'CITIZEN' && !session.needsCompany && (
+            <>
+              <a href="#/vehiculos" aria-current={citizenSection === 'vehiculos' ? 'page' : undefined}>
+                Vehículos
+              </a>
+              <a href="#/guias" aria-current={citizen.name === 'guias' ? 'page' : undefined}>
+                Listado de guías
+              </a>
+              <a href="#/guias/nueva" aria-current={citizen.name === 'nueva' ? 'page' : undefined}>
+                Nueva guía
+              </a>
+              <a href="#/casos" aria-current={citizenSection === 'casos' ? 'page' : undefined}>
+                Casos
               </a>
             </>
           )}
@@ -202,8 +243,17 @@ export function App() {
         {!ready && !session && <p>Cargando…</p>}
         {ready && !session && (
           <section>
+            {closed && (
+              <>
+                <h2>Sesión cerrada</h2>
+                <p>Volvé a ingresar.</p>
+              </>
+            )}
             <h2>Ingresar</h2>
-            <p>El acceso de producción es con gub.uy. En desarrollo se puede entrar con un perfil de prueba.</p>
+            <form action="/login/gubuy" method="get">
+              <button type="submit">Iniciar sesión con gub.uy</button>
+            </form>
+            <p>En desarrollo se puede entrar con un perfil de prueba.</p>
             <button type="button" onClick={() => void signIn('ciudadano-a')}>
               Ciudadano empresa A
             </button>
@@ -219,14 +269,39 @@ export function App() {
             {error && <p className="error">{error}</p>}
           </section>
         )}
-        {session?.rol === 'CITIZEN' && <VehiclesScreen onSignedOut={signedOut} />}
-        {session?.rol === 'DRIVER' && <DriverScreen />}
-        {session?.rol === 'OFFICIAL' && view.name === 'ruta' && (
-          <OfficialRouteScreen waybillId={view.waybillId} onSignedOut={signedOut} />
+        {session?.needsCompany && (
+          <LinkCompanyScreen cedula={session.cedula ?? null} onLinked={linked} onSignedOut={signedOut} />
         )}
-        {session?.rol === 'OFFICIAL' && view.name === 'bandeja' && <OfficialInboxScreen onSignedOut={signedOut} />}
-        {session?.rol === 'OFFICIAL' && view.name === 'caso' && (
-          <OfficialCaseScreen caseId={view.id} onSignedOut={signedOut} />
+        {session?.rol === 'CITIZEN' && !session.needsCompany && citizen.name === 'vehiculos' && (
+          <VehiclesScreen onSignedOut={signedOut} />
+        )}
+        {session?.rol === 'CITIZEN' && !session.needsCompany && citizen.name === 'guias' && (
+          <WaybillListScreen
+            created={citizen.created}
+            assigned={citizen.assigned}
+            queryError={citizen.error}
+            onSignedOut={signedOut}
+          />
+        )}
+        {session?.rol === 'CITIZEN' && !session.needsCompany && citizen.name === 'nueva' && (
+          <NewWaybillScreen onSignedOut={signedOut} />
+        )}
+        {session?.rol === 'CITIZEN' && !session.needsCompany && citizen.name === 'asignar' && (
+          <AssignWaybillScreen waybillId={citizen.id} onSignedOut={signedOut} />
+        )}
+        {session?.rol === 'CITIZEN' && !session.needsCompany && citizen.name === 'casos' && (
+          <CitizenCasesScreen onSignedOut={signedOut} />
+        )}
+        {session?.rol === 'CITIZEN' && !session.needsCompany && citizen.name === 'caso' && (
+          <CitizenCaseScreen caseId={citizen.id} onSignedOut={signedOut} />
+        )}
+        {session?.rol === 'DRIVER' && <DriverScreen />}
+        {session?.rol === 'OFFICIAL' && official.name === 'ruta' && (
+          <OfficialRouteScreen waybillId={official.waybillId} onSignedOut={signedOut} />
+        )}
+        {session?.rol === 'OFFICIAL' && official.name === 'bandeja' && <OfficialInboxScreen onSignedOut={signedOut} />}
+        {session?.rol === 'OFFICIAL' && official.name === 'caso' && (
+          <OfficialCaseScreen caseId={official.id} onSignedOut={signedOut} />
         )}
       </main>
     </>
