@@ -53,6 +53,7 @@ services:
       GUBUY_CLIENT_ID: ${GUBUY_CLIENT_ID:-890192}
       GUBUY_CLIENT_SECRET: ${GUBUY_CLIENT_SECRET}
       GUBUY_REDIRECT_URI: ${GUBUY_REDIRECT_URI:-http://localhost:8080}
+      GUBUY_FRONT_URL: ${GUBUY_FRONT_URL:-http://localhost:5173}
       GUBUY_ISSUER: ${GUBUY_ISSUER:-https://auth-testing.iduruguay.gub.uy/oidc/v1}
       TZ: America/Montevideo
       JAVA_TOOL_OPTIONS: -Duser.timezone=America/Montevideo
