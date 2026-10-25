@@ -66,6 +66,10 @@ public class InitialDataBean {
         Vehicle v1 = new Vehicle();
         v1.setCompany(company);
         v1.setLicensePlate("STP 4521");
+        v1.setBrand("Scania");
+        v1.setModel("R 450");
+        v1.setTareWeightKg(15_000d);
+        v1.setLoadCapacityKg(25_000d);
         v1.setConfiguration("Camion + semirremolque");
         v1.setPncNumber("PNC-1001");
         v1.setPncValidUntil(LocalDate.now().plusYears(1));
@@ -75,6 +79,10 @@ public class InitialDataBean {
         Vehicle v2 = new Vehicle();
         v2.setCompany(company);
         v2.setLicensePlate("STP 9999");
+        v2.setBrand("Mercedes-Benz");
+        v2.setModel("Atego");
+        v2.setTareWeightKg(8_000d);
+        v2.setLoadCapacityKg(12_000d);
         v2.setConfiguration("Camion rígido");
         v2.setPncNumber("PNC-VENCIDO");
         v2.setPncValidUntil(LocalDate.now().minusDays(10));

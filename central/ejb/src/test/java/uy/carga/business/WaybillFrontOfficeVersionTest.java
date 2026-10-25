@@ -149,6 +149,26 @@ class WaybillFrontOfficeVersionTest {
             }
 
             @Override
+            public Vehicle findByLicensePlate(String licensePlate) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public Vehicle save(Vehicle vehicle) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public void delete(Vehicle vehicle) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public boolean isInUse(Long vehicleId) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
             public List<Driver> listDriversByCompany(Long companyId) {
                 throw new UnsupportedOperationException();
             }

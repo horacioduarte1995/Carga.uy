@@ -72,6 +72,10 @@ public class InspectionFixture {
         Vehicle vehicle = new Vehicle();
         vehicle.setCompany(company);
         vehicle.setLicensePlate(clip("T" + Long.toUnsignedString(System.nanoTime()), 20));
+        vehicle.setBrand("Scania");
+        vehicle.setModel("R 450");
+        vehicle.setTareWeightKg(15_000d);
+        vehicle.setLoadCapacityKg(25_000d);
         em.persist(vehicle);
         InspectionCase inspectionCase = new InspectionCase();
         inspectionCase.setCompany(company);
