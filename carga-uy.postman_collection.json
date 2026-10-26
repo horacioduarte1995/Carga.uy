@@ -64,12 +64,39 @@
     {
       "key": "cuc02CasoId",
       "value": ""
+    },
+    {
+      "key": "balanzasCasoId",
+      "value": ""
     }
   ],
   "item": [
     {
       "name": "1. Guía (central)",
       "item": [
+        {
+          "name": "Login ciudadano A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const cookie = pm.response.headers.get(\"Set-Cookie\") || \"\";",
+                  "const sid = /JSESSIONID=([^;]+)/.exec(cookie);",
+                  "if (sid) pm.collectionVariables.set(\"jsessionid\", sid[1]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{central}}/dev/login?perfil=ciudadano-a",
+            "description": "La Guía se crea con la empresa de la sesión: Transportes del Litoral, dueña del STP 4521."
+          }
+        },
         {
           "name": "Crear Guía para hoy",
           "event": [
@@ -103,6 +130,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
               }
             ],
             "url": "{{central}}/api/waybills",
@@ -116,6 +147,9 @@
                 }
               }
             }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
           }
         },
         {
@@ -138,6 +172,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
               }
             ],
             "url": "{{central}}/api/waybills/{{waybillId}}/assignment",
@@ -151,6 +189,9 @@
                 }
               }
             }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
           }
         },
         {
@@ -169,9 +210,17 @@
           ],
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
             "url": "{{central}}/api/waybills/{{waybillId}}",
             "description": "La Guía con su vehículo, su chofer y su estado."
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
           }
         }
       ]
@@ -1066,6 +1115,184 @@
             ],
             "url": "{{central}}/api/inspection/cases/{{cuc02CasoId}}",
             "description": "Uno de los casos que abrió el motor, visto por el funcionario."
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Balanzas: exceso de carga (CUC-02)",
+      "description": "El central le pide al nodo de balanzas los pesajes de cada viaje del día y los pasa por el motor. Necesita la carpeta 1 (Guía de hoy asignada al STP 4521). En el nodo, el STP 4521 pasa por Mercedes con 44.800 kg, y el tope es 42.000: 15.000 de tara más 25.000 de capacidad, más el 5 % de tolerancia. El central pregunta cada WEIGHING_POLL_INTERVAL_SECONDS (300 por defecto); para la demo conviene 15 en el .env.",
+      "item": [
+        {
+          "name": "Login ciudadano A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const cookie = pm.response.headers.get(\"Set-Cookie\") || \"\";",
+                  "const sid = /JSESSIONID=([^;]+)/.exec(cookie);",
+                  "if (sid) pm.collectionVariables.set(\"jsessionid\", sid[1]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{central}}/dev/login?perfil=ciudadano-a",
+            "description": "La empresa A es la dueña del STP 9999."
+          }
+        },
+        {
+          "name": "Mis casos: llegó el exceso de carga",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// En los reintentos se espera 5 s: el caso aparece cuando el central le pregunta a Balanzas",
+                  "if (pm.collectionVariables.get(\"balanzasIntento\")) {",
+                  "    setTimeout(() => {}, 5000);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const vehiculo = Number(pm.collectionVariables.get(\"vehicleId\"));",
+                  "const esElExceso = c => c.tipo === \"EXCESO_CARGA\" && c.vehiculoId === vehiculo && c.estado === \"NOTIFICADA\";",
+                  "const exceso = pm.response.json().find(esElExceso);",
+                  "const intento = Number(pm.collectionVariables.get(\"balanzasIntento\") || 0) + 1;",
+                  "if (!exceso && intento < 30) {",
+                  "    pm.collectionVariables.set(\"balanzasIntento\", intento);",
+                  "    pm.execution.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "    pm.collectionVariables.unset(\"balanzasIntento\");",
+                  "    pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "    pm.test(\"El motor abrió el caso de exceso de carga del STP 4521\", () => pm.expect(exceso).to.be.an(\"object\"));",
+                  "    pm.test(\"Llega notificado y con fecha de notificación\", () => pm.expect(exceso.fechaNotificacion).to.be.a(\"string\"));",
+                  "    if (exceso) pm.collectionVariables.set(\"balanzasCasoId\", exceso.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/inspection/my-cases",
+            "description": "Se repite cada 5 s hasta que el central le pregunta a Balanzas y aparece el caso (hasta 2,5 min)."
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Mis casos: no se duplica",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Más que una vuelta del temporizador con WEIGHING_POLL_INTERVAL_SECONDS=15",
+                  "setTimeout(() => {}, 20000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const vehiculo = Number(pm.collectionVariables.get(\"vehicleId\"));",
+                  "const esElExceso = c => c.tipo === \"EXCESO_CARGA\" && c.vehiculoId === vehiculo && c.estado === \"NOTIFICADA\";",
+                  "pm.test(\"Un solo caso por pesaje\", () => pm.expect(pm.response.json().filter(esElExceso)).to.have.lengthOf(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/inspection/my-cases",
+            "description": "Pasada otra vuelta del temporizador, el central volvió a pedir los mismos pesajes y el caso sigue siendo uno."
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Login funcionario",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const cookie = pm.response.headers.get(\"Set-Cookie\") || \"\";",
+                  "const sid = /JSESSIONID=([^;]+)/.exec(cookie);",
+                  "if (sid) pm.collectionVariables.set(\"jsessionid\", sid[1]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{central}}/dev/login?perfil=funcionario",
+            "description": "Reemplaza la sesión por la del funcionario."
+          }
+        },
+        {
+          "name": "Detalle del caso (funcionario)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Exceso de carga, notificado\", () => {",
+                  "    pm.expect(pm.response.json().tipo).to.eql(\"EXCESO_CARGA\");",
+                  "    pm.expect(pm.response.json().estado).to.eql(\"NOTIFICADA\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/inspection/cases/{{balanzasCasoId}}",
+            "description": "El caso de exceso de carga, visto por el funcionario."
           },
           "protocolProfileBehavior": {
             "disableCookies": true
