@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Lo que pasa con una posición nueva, sin base ni servidor: la base es un mapa y el generador de
  * casos anota lo que recibe.
  */
-class PositionDetectorTest {
+class FactDetectorTest {
 
     private static final String PLATE = "STP 4521";
     // 15/10/2026 a las 14:00 en Uruguay (UTC-3)
@@ -34,7 +34,7 @@ class PositionDetectorTest {
 
     private final FakeFinder finder = new FakeFinder();
     private final RecordingCaseOpener opener = new RecordingCaseOpener();
-    private final PositionDetector detector = new PositionDetector(finder, opener);
+    private final FactDetector detector = new FactDetector(finder, opener);
 
     @Test
     void aCompliantPositionOpensNothing() {
@@ -108,13 +108,25 @@ class PositionDetectorTest {
     }
 
     @Test
+    void anOverweightWeighingOpensACase() {
+        // 15.000 + 25.000 kg declarados: con el 5 % de tolerancia, el tope es 42.000
+        finder.vehicle(PLATE, VALID, VALID).declaredWeights(PLATE, 15_000, 25_000).waybillOn(PLATE, OCT_15);
+
+        List<Detection> detections = detector.inspect(
+                new Fact.Weighing("w1", PLATE, OCT_15_AFTERNOON, "Peaje Mercedes", 44_800));
+
+        assertEquals(List.of("EXCESS_WEIGHT"), rules(detections));
+        assertEquals(List.of("EXCESS_WEIGHT|w1"), opener.keys());
+    }
+
+    @Test
     void weightAndCapacityAreNotDeclaredYet() {
         Vehicle vehicle = new Vehicle();
         vehicle.setLicensePlate(PLATE);
         vehicle.setPncValidUntil(VALID);
         vehicle.setItvValidUntil(EXPIRED);
 
-        assertEquals(new VehicleSnapshot(PLATE, VALID, EXPIRED, null, null), PositionDetector.snapshot(vehicle));
+        assertEquals(new VehicleSnapshot(PLATE, VALID, EXPIRED, null, null), FactDetector.snapshot(vehicle));
     }
 
     private static PositionEvent position(String id, Instant measuredAt) {
@@ -145,6 +157,12 @@ class PositionDetectorTest {
             return this;
         }
 
+        FakeFinder declaredWeights(String plate, double tareWeightKg, double loadCapacityKg) {
+            vehicles.get(plate).setTareWeightKg(tareWeightKg);
+            vehicles.get(plate).setLoadCapacityKg(loadCapacityKg);
+            return this;
+        }
+
         @Override
         public Optional<Vehicle> findVehicle(String licensePlate) {
             return Optional.ofNullable(vehicles.get(licensePlate));
@@ -154,6 +172,11 @@ class PositionDetectorTest {
         public boolean hasWaybillOn(String licensePlate, LocalDate day) {
             waybillQueries.add(licensePlate + "|" + day);
             return waybills.contains(licensePlate + "|" + day);
+        }
+
+        @Override
+        public List<ActiveTrip> activeTripsOn(LocalDate day) {
+            return List.of();
         }
     }
 

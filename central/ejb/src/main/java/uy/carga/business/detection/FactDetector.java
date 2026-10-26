@@ -12,16 +12,19 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Evalúa una posición nueva contra las reglas (CUC-02, pasos 3 a 5): arma lo que el central
- * sabe del vehículo en ese momento, corre el motor y le pasa cada infracción al generador de
- * casos. Devuelve las infracciones para poder probarlo.
+ * Evalúa un hecho nuevo contra las reglas (CUC-02, pasos 3 a 5): arma lo que el central sabe del
+ * vehículo en ese momento, corre el motor y le pasa cada infracción al generador de casos.
+ * Devuelve las infracciones para poder probarlo.
+ *
+ * Los hechos son las posiciones que llegan del nodo de tracking y los pesajes que el central le
+ * pide al nodo de balanzas (WeighingInspector).
  *
  * "Viaje asignado y en curso" es una Guía de ese día en estado asignada o en curso.
  */
 @ApplicationScoped
-public class PositionDetector {
+public class FactDetector {
 
-    private static final Logger LOG = Logger.getLogger(PositionDetector.class);
+    private static final Logger LOG = Logger.getLogger(FactDetector.class);
 
     private final DetectionEngine engine = DetectionEngine.withDefaultRules();
 
@@ -31,32 +34,35 @@ public class PositionDetector {
     private CaseOpener caseOpener;
 
     // Para el proxy de CDI
-    protected PositionDetector() {
+    protected FactDetector() {
         this.thresholds = DetectionThresholds.fromEnvironment();
     }
 
     @Inject
-    public PositionDetector(DetectionFinder finder, CaseOpener caseOpener) {
+    public FactDetector(DetectionFinder finder, CaseOpener caseOpener) {
         this(finder, caseOpener, DetectionThresholds.fromEnvironment());
     }
 
-    PositionDetector(DetectionFinder finder, CaseOpener caseOpener, DetectionContext.Thresholds thresholds) {
+    FactDetector(DetectionFinder finder, CaseOpener caseOpener, DetectionContext.Thresholds thresholds) {
         this.finder = finder;
         this.caseOpener = caseOpener;
         this.thresholds = thresholds;
     }
 
     public List<Detection> inspect(PositionEvent event) {
-        Optional<Vehicle> vehicle = finder.findVehicle(event.licensePlate());
+        return inspect(new Fact.Position(event.id(), event.licensePlate(), event.measuredAt()));
+    }
+
+    public List<Detection> inspect(Fact fact) {
+        Optional<Vehicle> vehicle = finder.findVehicle(fact.licensePlate());
         if (vehicle.isEmpty()) {
             // Sin vehículo registrado no hay empresa a la que notificar el caso
-            LOG.debug("position of an unregistered vehicle: not inspected");
+            LOG.debug("fact of an unregistered vehicle: not inspected");
             return List.of();
         }
-        Fact fact = new Fact.Position(event.id(), event.licensePlate(), event.measuredAt());
-        LocalDate day = DetectionFormats.dayInUruguay(event.measuredAt());
+        LocalDate day = DetectionFormats.dayInUruguay(fact.measuredAt());
         DetectionContext context = new DetectionContext(snapshot(vehicle.get()),
-                finder.hasWaybillOn(event.licensePlate(), day), thresholds);
+                finder.hasWaybillOn(fact.licensePlate(), day), thresholds);
 
         List<Detection> detections = engine.detect(fact, context);
         for (Detection detection : detections) {

@@ -64,6 +64,11 @@ services:
       QUEUE_SIZE_POLL_TIMEOUT_SECONDS: ${QUEUE_SIZE_POLL_TIMEOUT_SECONDS:-}
       # Tolerancia de exceso de carga. Vacía, el central usa 5
       EXCESS_WEIGHT_TOLERANCE_PERCENT: ${EXCESS_WEIGHT_TOLERANCE_PERCENT:-}
+      # Clave para pedirle pesajes al nodo de balanzas (en http://weighing-node:8080). Sin ella el
+      # central arranca igual, pero no puede detectar exceso de carga
+      WEIGHING_NODE_API_KEY: ${WEIGHING_NODE_API_KEY}
+      # Cada cuántos segundos el central pide los pesajes de los viajes del día. Vacía, 300
+      WEIGHING_POLL_INTERVAL_SECONDS: ${WEIGHING_POLL_INTERVAL_SECONDS:-}
     ports:
       - "8080:8080"
     volumes:
@@ -102,6 +107,22 @@ services:
     # está, responde 503 y el celular reintenta
     depends_on:
       - broker
+  weighing-node:
+    logging: *logging
+    build:
+      context: weighing-node
+      # JVM y no nativo como el de tracking: este nodo hace de Sistema de Balanzas, que es externo,
+      # y no va a Knative. Así el build no pide los 3-4 GB de RAM del nativo
+      dockerfile: Dockerfile.jvm
+    environment:
+      # La misma clave que el central; sin ella el nodo no arranca
+      WEIGHING_NODE_API_KEY: ${WEIGHING_NODE_API_KEY}
+      # Para probar el escenario de Balanzas indisponible (true) o lento (por ejemplo PT3S)
+      SIMULATE_UNAVAILABLE: ${SIMULATE_UNAVAILABLE:-false}
+      SIMULATE_DELAY: ${SIMULATE_DELAY:-PT0S}
+      QUARKUS_PROFILE: prod,tracing-${TRACING:-off}
+    ports:
+      - "8082:8080"
 
   # Observabilidad (D3): solo con el perfil, para no gastar RAM cuando no se usa.
   # docker compose --profile observability up, o COMPOSE_PROFILES=observability en el .env

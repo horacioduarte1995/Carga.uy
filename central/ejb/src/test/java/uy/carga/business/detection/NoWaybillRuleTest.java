@@ -50,6 +50,16 @@ class NoWaybillRuleTest {
         assertEquals("NO_WAYBILL|SBA1234|2026-10-15", detection.key().value());
     }
 
+    // Si un nodo manda la matrícula escrita distinto, el caso es el mismo
+    @Test
+    void theCaseUsesTheRegisteredPlate() {
+        Detection detection = rule.evaluate(new Fact.Position("p1", "sba-1234", OCT_15_AFTERNOON), context(false))
+                .orElseThrow();
+
+        assertEquals("NO_WAYBILL|SBA1234|2026-10-15", detection.key().value());
+        assertTrue(detection.summary().startsWith("Vehículo SBA1234 "), detection.summary());
+    }
+
     private static DetectionContext context(boolean hasActiveWaybill) {
         return new DetectionContext(TRUCK, hasActiveWaybill, new DetectionContext.Thresholds(0));
     }
