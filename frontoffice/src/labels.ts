@@ -1,0 +1,43 @@
+import type { CaseStatus, ViolationType, WaybillStatus } from './types';
+
+const CASE_TYPE: Record<ViolationType, string> = {
+  EXCESO_CARGA: 'Exceso de carga',
+  VEHICULO_SIN_HABILITACION: 'Vehículo sin habilitación',
+  VIAJE_SIN_GUIA: 'Viaje sin guía',
+  DESVIO_DE_RUTA: 'Desvío de ruta',
+};
+
+const CASE_STATUS: Record<CaseStatus, string> = {
+  DETECTADA: 'Detectada',
+  NOTIFICADA: 'Notificada',
+  EN_DESCARGO: 'En descargo',
+  CONFIRMADA: 'Confirmada',
+  DESESTIMADA: 'Desestimada',
+};
+
+export function caseTypeLabel(type: string): string {
+  return CASE_TYPE[type as ViolationType] ?? type;
+}
+
+export function caseStatusLabel(status: string): string {
+  return CASE_STATUS[status as CaseStatus] ?? status;
+}
+
+const WAYBILL_STATUS: Record<WaybillStatus, string> = {
+  PENDING_ASSIGNMENT: 'Pendiente de asignación',
+  ASSIGNED: 'Asignada',
+  IN_PROGRESS: 'En curso',
+  FINISHED: 'Finalizada',
+};
+
+export function waybillStatusLabel(status: string): string {
+  return WAYBILL_STATUS[status as WaybillStatus] ?? status;
+}
+
+export function hourInUruguay(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return iso;
+  }
+  return date.toLocaleTimeString('es-UY', { timeZone: 'America/Montevideo', hour12: false });
+}

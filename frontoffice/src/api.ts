@@ -1,0 +1,229 @@
+import type {
+  ApiError,
+  CaseDetail,
+  CaseSummary,
+  DevProfile,
+  ResolutionDecision,
+  AssignableDriver,
+  AssignableVehicle,
+  CompanyOption,
+  NamedRef,
+  Role,
+  RouteCollection,
+  Session,
+  Vehicle,
+  VehicleInput,
+  Waybill,
+  WaybillInput,
+} from './types';
+
+export class RequestError extends Error {
+  status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(path, {
+    ...init,
+    headers: {
+      Accept: 'application/json',
+      ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+      ...init?.headers,
+    },
+  });
+  if (response.status === 204) {
+    return undefined as T;
+  }
+  const text = await response.text();
+  const body = text ? (JSON.parse(text) as T & ApiError) : undefined;
+  if (!response.ok) {
+    throw new RequestError(response.status, body?.mensaje || body?.error || 'No se pudo completar la operación.');
+  }
+  return body as T;
+}
+
+export function messageOf(err: unknown, fallback: string): string {
+  return err instanceof Error ? err.message : fallback;
+}
+
+export function listVehicles() {
+  return request<Vehicle[]>('/api/vehicles');
+}
+
+export function createVehicle(input: VehicleInput) {
+  return request<Vehicle>('/api/vehicles', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export function updateVehicle(id: number, input: VehicleInput) {
+  return request<Vehicle>(`/api/vehicles/${id}`, { method: 'PUT', body: JSON.stringify(input) });
+}
+
+export function deleteVehicle(id: number) {
+  return request<void>(`/api/vehicles/${id}`, { method: 'DELETE' });
+}
+
+export async function devLogin(perfil: DevProfile): Promise<Session> {
+  await request(`/dev/login?perfil=${perfil}`, { method: 'POST' });
+  const session = await getSession();
+  if (!session) {
+    throw new RequestError(401, 'No se pudo iniciar sesión.');
+  }
+  return session;
+}
+
+export async function getSession(): Promise<Session | null> {
+  try {
+    return asSession(await request<SessionBody>('/api/session'));
+  } catch (err) {
+    if (err instanceof RequestError && err.status === 401) {
+      return null;
+    }
+    throw err;
+  }
+}
+
+export function listMyCases() {
+  return request<CaseSummary[]>('/api/inspection/my-cases');
+}
+
+export function getMyCase(id: number) {
+  return request<CaseDetail>(`/api/inspection/my-cases/${id}`);
+}
+
+export function registerDefense(id: number, texto: string) {
+  return request<CaseDetail>(`/api/inspection/cases/${id}/defense`, {
+    method: 'POST',
+    body: JSON.stringify({ texto }),
+  });
+}
+
+export function listWaybills() {
+  return request<Waybill[]>('/api/waybills');
+}
+
+export function getWaybill(id: number) {
+  return request<Waybill>(`/api/waybills/${id}`);
+}
+
+export function createWaybill(input: WaybillInput) {
+  return request<Waybill>('/api/waybills', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export function assignWaybill(id: number, vehicleId: number, driverId: number) {
+  return request<Waybill>(`/api/waybills/${id}/assignment`, {
+    method: 'POST',
+    body: JSON.stringify({ vehicleId, driverId }),
+  });
+}
+
+export function listIndustries() {
+  return request<NamedRef[]>('/api/waybills/catalogs/industries');
+}
+
+export function listCargoTypes() {
+  return request<NamedRef[]>('/api/waybills/catalogs/cargo-types');
+}
+
+export function listAuthorizedVehicles(waybillId: number) {
+  return request<AssignableVehicle[]>(`/api/waybills/${waybillId}/authorized-vehicles`);
+}
+
+export function listDrivers() {
+  return request<AssignableDriver[]>('/api/waybills/catalogs/drivers');
+}
+
+export function loadCompanies() {
+  return request<CompanyOption[]>('/api/companies');
+}
+
+export async function linkCompany(companyId: number, role: Role) {
+  return asSession(
+    await request<SessionBody>('/api/profile/company', {
+      method: 'POST',
+      body: JSON.stringify({ companyId, role }),
+    }),
+  );
+}
+
+export function listInbox() {
+  return request<CaseSummary[]>('/api/inspection/inbox');
+}
+
+export function getCase(id: number) {
+  return request<CaseDetail>(`/api/inspection/cases/${id}`);
+}
+
+export function resolveCase(id: number, decision: ResolutionDecision, fundamento: string, version: number) {
+  return request<CaseDetail>(`/api/inspection/cases/${id}/resolution`, {
+    method: 'POST',
+    body: JSON.stringify({ decision, fundamento, version }),
+  });
+}
+
+export async function getRoute(id: string): Promise<RouteCollection> {
+  try {
+    return asRoute(await request<unknown>(`/api/waybills/${encodeURIComponent(id)}/route`));
+  } catch (err) {
+    if (err instanceof RequestError) {
+      if (err.status === 401) {
+        throw new RequestError(401, 'La sesión venció. Entrá de nuevo como funcionario.');
+      }
+      if (err.status === 403) {
+        throw new RequestError(403, 'Solo un funcionario puede ver la ruta de un viaje.');
+      }
+      if (err.status === 404) {
+        throw new RequestError(404, `No existe la Guía ${id}.`);
+      }
+      if (err.message === 'No se pudo completar la operación.') {
+        throw new RequestError(err.status, `El central respondió ${err.status}. Probá de nuevo.`);
+      }
+    }
+    throw err;
+  }
+}
+
+export async function logout() {
+  const response = await fetch('/logout');
+  if (!response.ok) {
+    throw new RequestError(response.status, 'No se pudo cerrar la sesión.');
+  }
+}
+
+interface SessionBody {
+  usuarioId?: string | null;
+  rol?: string | null;
+  empresaId?: number | null;
+  nombre?: string | null;
+  cedula?: string | null;
+}
+
+function asSession(body: SessionBody): Session {
+  const rol = body.rol == null || body.rol === '' ? null : asRole(body.rol);
+  return {
+    usuarioId: body.usuarioId ?? null,
+    rol,
+    empresaId: body.empresaId ?? null,
+    nombre: body.nombre ?? null,
+    cedula: body.cedula ?? null,
+    needsCompany: body.empresaId == null && rol !== 'OFFICIAL',
+  };
+}
+
+function asRole(value: string): Role {
+  if (value === 'CITIZEN' || value === 'DRIVER' || value === 'OFFICIAL') {
+    return value;
+  }
+  throw new RequestError(400, 'El servidor devolvió un rol desconocido.');
+}
+
+function asRoute(body: unknown): RouteCollection {
+  const value = typeof body === 'string' ? (JSON.parse(body) as unknown) : body;
+  if (!value || typeof value !== 'object' || !Array.isArray((value as RouteCollection).features)) {
+    throw new RequestError(502, 'La ruta no tiene el formato esperado.');
+  }
+  return value as RouteCollection;
+}

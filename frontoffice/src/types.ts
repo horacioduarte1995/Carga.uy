@@ -1,0 +1,126 @@
+/** Lo que envía el alta y la modificación. */
+export interface VehicleInput {
+  licensePlate: string;
+  brand: string;
+  model: string;
+  tareWeightKg: number;
+  loadCapacityKg: number;
+  configuration?: string;
+  pncNumber?: string;
+  pncValidUntil?: string;
+  itvValidUntil?: string;
+}
+
+/** Lo que devuelve el listado y el detalle. */
+export interface Vehicle extends VehicleInput {
+  id: number;
+  companyId: number;
+}
+
+export interface ApiError {
+  codigo?: string;
+  mensaje?: string;
+  error?: string;
+}
+
+export type DevProfile = 'ciudadano-a' | 'ciudadano-b' | 'funcionario' | 'chofer';
+
+export type Role = 'CITIZEN' | 'DRIVER' | 'OFFICIAL';
+
+export interface Session {
+  usuarioId: string | null;
+  rol: Role | null;
+  empresaId: number | null;
+  nombre?: string | null;
+  cedula?: string | null;
+  /** Todavía no eligió empresa. El funcionario no tiene empresa y no entra acá. */
+  needsCompany?: boolean;
+}
+
+export type ViolationType =
+  | 'EXCESO_CARGA'
+  | 'VEHICULO_SIN_HABILITACION'
+  | 'VIAJE_SIN_GUIA'
+  | 'DESVIO_DE_RUTA';
+
+export type CaseStatus = 'DETECTADA' | 'NOTIFICADA' | 'EN_DESCARGO' | 'CONFIRMADA' | 'DESESTIMADA';
+
+export type ResolutionDecision = 'CONFIRMAR' | 'DESESTIMAR';
+
+export interface CaseSummary {
+  id: number;
+  tipo: ViolationType;
+  estado: CaseStatus;
+  version: number;
+  empresaId: number | null;
+  vehiculoId: number | null;
+  fechaNotificacion: string | null;
+}
+
+export interface CaseDetail extends CaseSummary {
+  evidencia: string | null;
+  descargo: string | null;
+}
+
+export interface RouteCollection {
+  type: 'FeatureCollection';
+  features: RouteFeature[];
+}
+
+export interface NamedRef {
+  id: number;
+  name: string;
+}
+
+export type WaybillStatus = 'PENDING_ASSIGNMENT' | 'ASSIGNED' | 'IN_PROGRESS' | 'FINISHED';
+
+export interface Waybill {
+  id: number;
+  tripDate: string;
+  volume: number;
+  origin: string;
+  destination: string;
+  status: WaybillStatus;
+  industry?: NamedRef | null;
+  cargoType?: NamedRef | null;
+  vehicle?: { licensePlate?: string | null } | null;
+  driver?: { name?: string | null } | null;
+}
+
+export interface WaybillInput {
+  industryId: number;
+  cargoTypeId: number;
+  volume: number;
+  tripDate: string;
+  origin: string;
+  destination: string;
+}
+
+export interface AssignableVehicle {
+  id: number;
+  licensePlate: string;
+  configuration?: string | null;
+}
+
+export interface AssignableDriver {
+  id: number;
+  name: string;
+  nationalId: string;
+}
+
+export interface CompanyOption {
+  id: number;
+  name: string;
+}
+
+export interface RouteFeature {
+  type: 'Feature';
+  id?: string | number;
+  geometry?: {
+    type?: string;
+    coordinates?: [number, number];
+  };
+  properties?: {
+    measuredAt?: string;
+  };
+}

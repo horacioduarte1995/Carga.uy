@@ -23,19 +23,47 @@ WHERE NOT EXISTS (SELECT 1 FROM company WHERE rut = '219876540013');
 
 ---
 
-INSERT INTO vehicle (company_id, license_plate, configuration)
-SELECT e.id, 'FIS-SEED-A', 'Seed fiscalizacion'
+INSERT INTO vehicle (company_id, license_plate, configuration, brand, model, tare_weight_kg, load_capacity_kg)
+SELECT e.id, 'FIS-SEED-A', 'Seed fiscalizacion', 'Volvo', 'FH', 16000, 28000
 FROM company e
 WHERE e.rut = '214567890012'
   AND NOT EXISTS (SELECT 1 FROM vehicle WHERE license_plate = 'FIS-SEED-A');
 
 ---
 
-INSERT INTO vehicle (company_id, license_plate, configuration)
-SELECT e.id, 'FIS-SEED-B', 'Seed fiscalizacion'
+INSERT INTO vehicle (company_id, license_plate, configuration, brand, model, tare_weight_kg, load_capacity_kg)
+SELECT e.id, 'FIS-SEED-B', 'Seed fiscalizacion', 'Iveco', 'Tector', 9000, 14000
 FROM company e
 WHERE e.rut = '219876540013'
   AND NOT EXISTS (SELECT 1 FROM vehicle WHERE license_plate = 'FIS-SEED-B');
+
+---
+
+UPDATE vehicle
+SET brand = 'Scania', model = 'R 450', tare_weight_kg = 15000, load_capacity_kg = 25000
+WHERE license_plate = 'STP 4521'
+  AND (brand IS NULL OR btrim(brand) = '' OR tare_weight_kg IS NULL OR tare_weight_kg = 0);
+
+---
+
+UPDATE vehicle
+SET brand = 'Mercedes-Benz', model = 'Atego', tare_weight_kg = 8000, load_capacity_kg = 12000
+WHERE license_plate = 'STP 9999'
+  AND (brand IS NULL OR btrim(brand) = '' OR tare_weight_kg IS NULL OR tare_weight_kg = 0);
+
+---
+
+UPDATE vehicle
+SET brand = 'Volvo', model = 'FH', tare_weight_kg = 16000, load_capacity_kg = 28000
+WHERE license_plate = 'FIS-SEED-A'
+  AND (brand IS NULL OR btrim(brand) = '' OR tare_weight_kg IS NULL OR tare_weight_kg = 0);
+
+---
+
+UPDATE vehicle
+SET brand = 'Iveco', model = 'Tector', tare_weight_kg = 9000, load_capacity_kg = 14000
+WHERE license_plate = 'FIS-SEED-B'
+  AND (brand IS NULL OR btrim(brand) = '' OR tare_weight_kg IS NULL OR tare_weight_kg = 0);
 
 ---
 

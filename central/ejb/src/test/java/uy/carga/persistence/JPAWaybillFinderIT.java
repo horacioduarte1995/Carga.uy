@@ -146,6 +146,10 @@ class JPAWaybillFinderIT {
         Vehicle vehicle = new Vehicle();
         vehicle.setCompany(company);
         vehicle.setLicensePlate(licensePlate);
+        vehicle.setBrand("Scania");
+        vehicle.setModel("R 450");
+        vehicle.setTareWeightKg(15_000d);
+        vehicle.setLoadCapacityKg(25_000d);
         em.persist(vehicle);
         return vehicle;
     }

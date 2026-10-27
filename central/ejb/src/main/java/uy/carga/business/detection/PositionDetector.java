@@ -70,10 +70,8 @@ public class PositionDetector {
         return detections;
     }
 
-    // El peso y la capacidad de carga todavía no están en Vehicle: sin ellos, la regla de exceso
-    // de carga no evalúa
     static VehicleSnapshot snapshot(Vehicle vehicle) {
         return new VehicleSnapshot(vehicle.getLicensePlate(), vehicle.getPncValidUntil(), vehicle.getItvValidUntil(),
-                null, null);
+                vehicle.getTareWeightKg(), vehicle.getLoadCapacityKg());
     }
 }

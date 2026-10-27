@@ -71,6 +71,47 @@ public class CatalogDaoBean implements CatalogDaoLocal {
     }
 
     @Override
+    public Vehicle findByLicensePlate(String licensePlate) {
+        List<Vehicle> found = em.createQuery(
+                        "SELECT v FROM Vehicle v WHERE v.licensePlate = :plate", Vehicle.class)
+                .setParameter("plate", licensePlate)
+                .setMaxResults(1)
+                .getResultList();
+        return found.isEmpty() ? null : found.get(0);
+    }
+
+    @Override
+    public Vehicle save(Vehicle vehicle) {
+        if (vehicle.getId() == null) {
+            em.persist(vehicle);
+            return vehicle;
+        }
+        return em.merge(vehicle);
+    }
+
+    @Override
+    public void delete(Vehicle vehicle) {
+        Vehicle managed = em.contains(vehicle) ? vehicle : em.merge(vehicle);
+        em.remove(managed);
+    }
+
+    @Override
+    public boolean isInUse(Long vehicleId) {
+        Long waybills = em.createQuery(
+                        "SELECT COUNT(w) FROM Waybill w WHERE w.vehicle.id = :id", Long.class)
+                .setParameter("id", vehicleId)
+                .getSingleResult();
+        if (waybills != null && waybills > 0) {
+            return true;
+        }
+        Long cases = em.createQuery(
+                        "SELECT COUNT(c) FROM InspectionCase c WHERE c.vehicle.id = :id", Long.class)
+                .setParameter("id", vehicleId)
+                .getSingleResult();
+        return cases != null && cases > 0;
+    }
+
+    @Override
     public List<Driver> listDriversByCompany(Long companyId) {
         return em.createQuery(
                         "SELECT d FROM Driver d WHERE d.company.id = :companyId ORDER BY d.name",

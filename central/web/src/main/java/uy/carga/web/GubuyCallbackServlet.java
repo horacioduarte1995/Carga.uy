@@ -9,8 +9,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import uy.carga.business.AuthServiceLocal;
@@ -18,6 +16,7 @@ import uy.carga.business.DriverAccessServiceLocal;
 import uy.carga.domain.CitizenProfile;
 import uy.carga.mock.SessionUser;
 import uy.carga.web.oidc.GubuyClient;
+import uy.carga.web.oidc.GubuyConfig;
 import uy.carga.web.oidc.GubuyException;
 import uy.carga.web.oidc.GubuyIdentity;
 
@@ -93,7 +92,7 @@ public class GubuyCallbackServlet extends HttpServlet {
                 resp.sendRedirect(WebSession.mobileRedirect(mobileReturn, "token", sessionToken));
                 return;
             }
-            resp.sendRedirect(req.getContextPath() + user.getHome());
+            resp.sendRedirect(GubuyConfig.frontReturn(user.getHome()));
         } catch (GubuyException ex) {
             auth.recordLoginEvent(null, "ERROR", ex.getMessage());
             redirectWithError(req, resp, ex.getMessage());
@@ -115,7 +114,6 @@ public class GubuyCallbackServlet extends HttpServlet {
             resp.sendRedirect(WebSession.mobileRedirect(mobileReturn, "error", message));
             return;
         }
-        resp.sendRedirect(req.getContextPath() + "/login?error="
-                + URLEncoder.encode(message, StandardCharsets.UTF_8));
+        resp.sendRedirect(GubuyConfig.frontError(message));
     }
 }

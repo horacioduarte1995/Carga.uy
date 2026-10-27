@@ -32,6 +32,19 @@ public class Vehicle implements Serializable {
     @Column(name = "license_plate", nullable = false, length = 20)
     private String licensePlate;
 
+    /** El default deja que hbm2ddl agregue la columna cuando ya hay vehículos. El seed lo reemplaza. */
+    @Column(nullable = false, length = 100, columnDefinition = "varchar(100) default ''")
+    private String brand;
+
+    @Column(nullable = false, length = 100, columnDefinition = "varchar(100) default ''")
+    private String model;
+
+    @Column(name = "tare_weight_kg", nullable = false, columnDefinition = "double precision default 0")
+    private Double tareWeightKg;
+
+    @Column(name = "load_capacity_kg", nullable = false, columnDefinition = "double precision default 0")
+    private Double loadCapacityKg;
+
     @Column(length = 100)
     private String configuration;
 

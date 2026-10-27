@@ -29,6 +29,14 @@ public interface CatalogDaoLocal {
 
     List<Vehicle> listVehiclesByCompany(Long companyId);
 
+    Vehicle findByLicensePlate(String licensePlate);
+
+    Vehicle save(Vehicle vehicle);
+
+    void delete(Vehicle vehicle);
+
+    boolean isInUse(Long vehicleId);
+
     List<Driver> listDriversByCompany(Long companyId);
 
     List<Company> listCompanies();
