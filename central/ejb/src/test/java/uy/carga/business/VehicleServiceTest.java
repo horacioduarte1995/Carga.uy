@@ -15,6 +15,7 @@ import uy.carga.domain.CargoType;
 import uy.carga.domain.Company;
 import uy.carga.domain.Driver;
 import uy.carga.domain.Industry;
+import uy.carga.domain.Locality;
 import uy.carga.domain.UserRole;
 import uy.carga.domain.Vehicle;
 import uy.carga.persistence.CatalogDaoLocal;
@@ -167,6 +168,16 @@ class VehicleServiceTest {
 
         @Override
         public List<CargoType> listCargoTypes() {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public List<Locality> listLocalities() {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public Locality findLocalityByName(String name) {
             throw new UnsupportedOperationException();
         }
 

@@ -53,6 +53,18 @@ public class Waybill implements Serializable {
     @Column(nullable = false, length = 200)
     private String destination;
 
+    /**
+     * Las localidades del catálogo de origin y destination: dan las coordenadas para el desvío de
+     * ruta (CUC-02). Vacías en las Guías creadas antes del catálogo, que no se evalúan.
+     */
+    @ManyToOne
+    @JoinColumn(name = "origin_locality_id")
+    private Locality originLocality;
+
+    @ManyToOne
+    @JoinColumn(name = "destination_locality_id")
+    private Locality destinationLocality;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 40)
     private WaybillStatus status;

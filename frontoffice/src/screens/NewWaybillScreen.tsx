@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { createWaybill, listCargoTypes, listIndustries, messageOf, RequestError } from '../api';
-import type { NamedRef } from '../types';
+import { createWaybill, listCargoTypes, listIndustries, listLocalities, messageOf, RequestError } from '../api';
+import type { Locality, NamedRef } from '../types';
 
 interface FormState {
   industryId: string;
@@ -20,22 +20,30 @@ const emptyForm: FormState = {
   destination: '',
 };
 
+// "Young (Río Negro)", pero "Montevideo" y no "Montevideo (Montevideo)"
+function localityLabel(locality: Locality) {
+  return locality.name === locality.department ? locality.name : `${locality.name} (${locality.department})`;
+}
+
 export function NewWaybillScreen({ onSignedOut }: { onSignedOut: (message?: string) => void }) {
   const [industries, setIndustries] = useState<NamedRef[]>([]);
   const [cargoTypes, setCargoTypes] = useState<NamedRef[]>([]);
+  const [localities, setLocalities] = useState<Locality[]>([]);
   const [form, setForm] = useState<FormState>(emptyForm);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     let active = true;
-    Promise.all([listIndustries(), listCargoTypes()])
-      .then(([industryList, cargoList]) => {
+    Promise.all([listIndustries(), listCargoTypes(), listLocalities()])
+      .then(([industryList, cargoList, localityList]) => {
         if (!active) {
           return;
         }
         setIndustries(industryList);
         setCargoTypes(cargoList);
+        // Orden alfabético en español: la base pone "Río Branco" después de "Rosario"
+        setLocalities([...localityList].sort((a, b) => a.name.localeCompare(b.name, 'es')));
       })
       .catch((err: unknown) => {
         if (!active) {
@@ -138,18 +146,28 @@ export function NewWaybillScreen({ onSignedOut }: { onSignedOut: (message?: stri
           Fecha del viaje
           <input type="date" required value={form.tripDate} onChange={(event) => setField('tripDate', event.target.value)} />
         </label>
+        {/* De una lista y no texto libre: el central necesita las coordenadas para el desvío de ruta */}
         <label>
           Origen
-          <input required maxLength={200} value={form.origin} onChange={(event) => setField('origin', event.target.value)} />
+          <select value={form.origin} onChange={(event) => setField('origin', event.target.value)} required>
+            <option value="">-- seleccionar --</option>
+            {localities.map((locality) => (
+              <option key={locality.id} value={locality.name}>
+                {localityLabel(locality)}
+              </option>
+            ))}
+          </select>
         </label>
         <label>
           Destino
-          <input
-            required
-            maxLength={200}
-            value={form.destination}
-            onChange={(event) => setField('destination', event.target.value)}
-          />
+          <select value={form.destination} onChange={(event) => setField('destination', event.target.value)} required>
+            <option value="">-- seleccionar --</option>
+            {localities.map((locality) => (
+              <option key={locality.id} value={locality.name}>
+                {localityLabel(locality)}
+              </option>
+            ))}
+          </select>
         </label>
         <div className="actions">
           <button type="submit" name="action" value="save" disabled={saving}>

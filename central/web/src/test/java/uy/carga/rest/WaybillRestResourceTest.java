@@ -19,6 +19,7 @@ import uy.carga.domain.CargoType;
 import uy.carga.domain.Company;
 import uy.carga.domain.Driver;
 import uy.carga.domain.Industry;
+import uy.carga.domain.Locality;
 import uy.carga.domain.Vehicle;
 import uy.carga.domain.Waybill;
 import uy.carga.mock.SessionUser;
@@ -145,6 +146,11 @@ class WaybillRestResourceTest {
 
         @Override
         public List<CargoType> listCargoTypes() {
+            return List.of();
+        }
+
+        @Override
+        public List<Locality> listLocalities() {
             return List.of();
         }
 

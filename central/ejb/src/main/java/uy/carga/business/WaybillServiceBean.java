@@ -14,6 +14,7 @@ import uy.carga.domain.WaybillStatus;
 import uy.carga.domain.Waybill;
 import uy.carga.domain.Industry;
 import uy.carga.domain.CargoType;
+import uy.carga.domain.Locality;
 import uy.carga.domain.Vehicle;
 import uy.carga.persistence.CatalogDaoLocal;
 import uy.carga.persistence.WaybillDaoLocal;
@@ -46,14 +47,27 @@ public class WaybillServiceBean implements WaybillServiceLocal, WaybillServiceRe
             throw new BusinessException("Tipo de carga inexistente en el catalogo.");
         }
 
+        // Origen y destino siguen viajando como nombres, pero tienen que ser del catálogo: sus
+        // coordenadas son las que usa la regla de desvío de ruta (CUC-02)
+        Locality origin = catalogDao.findLocalityByName(request.getOrigin());
+        if (origin == null) {
+            throw new BusinessException("El origen tiene que ser una localidad del catalogo.");
+        }
+        Locality destination = catalogDao.findLocalityByName(request.getDestination());
+        if (destination == null) {
+            throw new BusinessException("El destino tiene que ser una localidad del catalogo.");
+        }
+
         Waybill waybill = new Waybill();
         waybill.setCompany(company);
         waybill.setIndustry(industry);
         waybill.setCargoType(cargoType);
         waybill.setVolume(request.getVolume());
         waybill.setTripDate(request.getTripDate());
-        waybill.setOrigin(request.getOrigin().trim());
-        waybill.setDestination(request.getDestination().trim());
+        waybill.setOrigin(origin.getName());
+        waybill.setOriginLocality(origin);
+        waybill.setDestination(destination.getName());
+        waybill.setDestinationLocality(destination);
         waybill.setStatus(WaybillStatus.PENDING_ASSIGNMENT);
         waybill.setVersion(0);
         waybill.setCreatedBy(user);
@@ -116,6 +130,11 @@ public class WaybillServiceBean implements WaybillServiceLocal, WaybillServiceRe
     @Override
     public List<CargoType> listCargoTypes() {
         return catalogDao.listCargoTypes();
+    }
+
+    @Override
+    public List<Locality> listLocalities() {
+        return catalogDao.listLocalities();
     }
 
     @Override
