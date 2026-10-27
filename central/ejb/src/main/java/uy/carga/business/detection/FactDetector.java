@@ -50,7 +50,7 @@ public class FactDetector {
     }
 
     public List<Detection> inspect(PositionEvent event) {
-        return inspect(new Fact.Position(event.id(), event.licensePlate(), event.measuredAt()));
+        return inspect(new Fact.Position(event.id(), event.licensePlate(), event.measuredAt(), event.coordinates()));
     }
 
     public List<Detection> inspect(Fact fact) {
@@ -62,7 +62,7 @@ public class FactDetector {
         }
         LocalDate day = DetectionFormats.dayInUruguay(fact.measuredAt());
         DetectionContext context = new DetectionContext(snapshot(vehicle.get()),
-                finder.hasWaybillOn(fact.licensePlate(), day), thresholds);
+                finder.hasWaybillOn(fact.licensePlate(), day), thresholds, route(fact, day));
 
         List<Detection> detections = engine.detect(fact, context);
         for (Detection detection : detections) {
@@ -74,6 +74,17 @@ public class FactDetector {
             }
         }
         return detections;
+    }
+
+    // Solo las posiciones tienen dónde estaba el camión
+    private DetectionContext.RouteDetour route(Fact fact, LocalDate day) {
+        if (!(fact instanceof Fact.Position position) || position.coordinates() == null) {
+            return null;
+        }
+        return finder.tripRouteOn(fact.licensePlate(), day, position.coordinates())
+                .map(trip -> new DetectionContext.RouteDetour(trip.waybillId(), trip.origin(), trip.destination(),
+                        trip.directMeters(), trip.viaPositionMeters()))
+                .orElse(null);
     }
 
     static VehicleSnapshot snapshot(Vehicle vehicle) {

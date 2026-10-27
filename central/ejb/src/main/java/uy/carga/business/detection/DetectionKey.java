@@ -21,6 +21,12 @@ public record DetectionKey(String rule, String fact) {
         return new DetectionKey(rule, factId);
     }
 
+    // Para reglas sobre el viaje entero: un camión desviado sigue reportando posiciones fuera de
+    // la ruta, y todas son el mismo desvío
+    public static DetectionKey perTrip(String rule, long waybillId) {
+        return new DetectionKey(rule, "waybill-" + waybillId);
+    }
+
     public String value() {
         return rule + "|" + fact;
     }

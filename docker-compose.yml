@@ -62,8 +62,9 @@ services:
       # Métrica del tamaño de la cola. Vacías, el central usa 15 y 5 segundos
       QUEUE_SIZE_POLL_INTERVAL_SECONDS: ${QUEUE_SIZE_POLL_INTERVAL_SECONDS:-}
       QUEUE_SIZE_POLL_TIMEOUT_SECONDS: ${QUEUE_SIZE_POLL_TIMEOUT_SECONDS:-}
-      # Tolerancia de exceso de carga. Vacía, el central usa 5
+      # Tolerancias de exceso de carga y de desvío de ruta. Vacías, el central usa 5 y 20
       EXCESS_WEIGHT_TOLERANCE_PERCENT: ${EXCESS_WEIGHT_TOLERANCE_PERCENT:-}
+      ROUTE_DEVIATION_TOLERANCE_PERCENT: ${ROUTE_DEVIATION_TOLERANCE_PERCENT:-}
       # Clave para pedirle pesajes al nodo de balanzas (en http://weighing-node:8080). Sin ella el
       # central arranca igual, pero no puede detectar exceso de carga
       WEIGHING_NODE_API_KEY: ${WEIGHING_NODE_API_KEY}

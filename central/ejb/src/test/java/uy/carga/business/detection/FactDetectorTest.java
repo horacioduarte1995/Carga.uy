@@ -120,6 +120,35 @@ class FactDetectorTest {
     }
 
     @Test
+    void aPositionFarFromTheRouteOpensADeviationCase() {
+        // Pasando por la posición, el viaje es un 118 % más largo
+        finder.vehicle(PLATE, VALID, VALID).waybillOn(PLATE, OCT_15).route(337_000, 735_000);
+
+        List<Detection> detections = detector.inspect(position("p1", OCT_15_AFTERNOON));
+
+        assertEquals(List.of("ROUTE_DEVIATION"), rules(detections));
+        assertEquals(List.of("ROUTE_DEVIATION|waybill-7"), opener.keys());
+        // Se pregunta con las coordenadas de la posición y el día de Uruguay
+        assertEquals(List.of(PLATE + "|" + OCT_15 + "|-34.9,-56.2"), finder.routeQueries);
+    }
+
+    @Test
+    void aPositionOnTheRouteOpensNothing() {
+        finder.vehicle(PLATE, VALID, VALID).waybillOn(PLATE, OCT_15).route(337_000, 340_000);
+
+        assertTrue(detector.inspect(position("p1", OCT_15_AFTERNOON)).isEmpty());
+    }
+
+    @Test
+    void aWeighingDoesNotAskForTheRoute() {
+        finder.vehicle(PLATE, VALID, VALID).waybillOn(PLATE, OCT_15).route(337_000, 735_000);
+
+        detector.inspect(new Fact.Weighing("w1", PLATE, OCT_15_AFTERNOON, "Peaje Mercedes", 30_000));
+
+        assertTrue(finder.routeQueries.isEmpty());
+    }
+
+    @Test
     void weightAndCapacityAreNotDeclaredYet() {
         Vehicle vehicle = new Vehicle();
         vehicle.setLicensePlate(PLATE);
@@ -142,6 +171,14 @@ class FactDetectorTest {
         private final Map<String, Vehicle> vehicles = new HashMap<>();
         private final Set<String> waybills = new HashSet<>();
         private final List<String> waybillQueries = new ArrayList<>();
+        private final List<String> routeQueries = new ArrayList<>();
+        private TripRoute route;
+
+        // El recorrido de la Guía visto desde la posición, como lo devolvería PostGIS
+        FakeFinder route(double directMeters, double viaPositionMeters) {
+            route = new TripRoute(7, "Montevideo", "Paysandú", directMeters, viaPositionMeters);
+            return this;
+        }
 
         FakeFinder vehicle(String plate, LocalDate pncValidUntil, LocalDate itvValidUntil) {
             Vehicle vehicle = new Vehicle();
@@ -177,6 +214,12 @@ class FactDetectorTest {
         @Override
         public List<ActiveTrip> activeTripsOn(LocalDate day) {
             return List.of();
+        }
+
+        @Override
+        public Optional<TripRoute> tripRouteOn(String licensePlate, LocalDate day, Coordinates position) {
+            routeQueries.add(licensePlate + "|" + day + "|" + position.latitude() + "," + position.longitude());
+            return Optional.ofNullable(route);
         }
     }
 

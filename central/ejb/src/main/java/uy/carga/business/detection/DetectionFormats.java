@@ -1,5 +1,7 @@
 package uy.carga.business.detection;
 
+import uy.carga.domain.Coordinates;
+
 import java.text.NumberFormat;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -37,6 +39,16 @@ final class DetectionFormats {
     // 46500 -> "46.500 kg", como se escribe en Uruguay
     static String kilograms(double kilograms) {
         return NumberFormat.getIntegerInstance(ES_UY).format(Math.round(kilograms)) + " kg";
+    }
+
+    // 337412.6 -> "337 km"
+    static String kilometers(double meters) {
+        return NumberFormat.getIntegerInstance(ES_UY).format(Math.round(meters / 1000)) + " km";
+    }
+
+    // Con punto y no con coma decimal, que se confundiría con la coma que separa los dos números
+    static String coordinates(Coordinates coordinates) {
+        return String.format(Locale.ROOT, "%.4f, %.4f", coordinates.latitude(), coordinates.longitude());
     }
 
     // 5 -> "5%", 2.5 -> "2,5%"

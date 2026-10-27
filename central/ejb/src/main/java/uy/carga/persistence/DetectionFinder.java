@@ -1,5 +1,6 @@
 package uy.carga.persistence;
 
+import uy.carga.domain.Coordinates;
 import uy.carga.domain.Vehicle;
 
 import java.time.LocalDate;
@@ -22,6 +23,18 @@ public interface DetectionFinder {
     /** Las Guías asignadas o en curso de ese día, con la matrícula de su vehículo. */
     List<ActiveTrip> activeTripsOn(LocalDate day);
 
+    /**
+     * El recorrido de la Guía del vehículo ese día, medido desde una posición: la distancia directa
+     * del origen al destino y la que hay pasando por la posición, en metros. Si tiene varias, la que
+     * menos se alarga pasando por la posición. Vacío si no tiene Guía ese día con origen y destino
+     * del catálogo.
+     */
+    Optional<TripRoute> tripRouteOn(String licensePlate, LocalDate day, Coordinates position);
+
     record ActiveTrip(long waybillId, String licensePlate) {
+    }
+
+    record TripRoute(long waybillId, String origin, String destination, double directMeters,
+                     double viaPositionMeters) {
     }
 }

@@ -10,13 +10,16 @@ import org.junit.jupiter.api.Test;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 import uy.carga.domain.CargoType;
+import uy.carga.domain.Coordinates;
 import uy.carga.domain.Company;
 import uy.carga.domain.Driver;
 import uy.carga.domain.Industry;
+import uy.carga.domain.Locality;
 import uy.carga.domain.Vehicle;
 import uy.carga.domain.Waybill;
 import uy.carga.domain.WaybillStatus;
 import uy.carga.persistence.DetectionFinder.ActiveTrip;
+import uy.carga.persistence.DetectionFinder.TripRoute;
 
 import java.lang.reflect.Field;
 import java.math.BigDecimal;
@@ -39,10 +42,16 @@ class JPADetectionFinderIT {
             DockerImageName.parse("postgis/postgis:18-3.6-alpine").asCompatibleSubstituteFor("postgres"));
 
     private static final LocalDate TRIP_DAY = LocalDate.parse("2026-10-16");
+    // Ese día STP 9999 tiene dos Guías: a Paysandú y a Rivera
+    private static final LocalDate TWO_TRIPS_DAY = LocalDate.parse("2026-10-20");
+    // Y ese, dos iguales, de Montevideo a Paysandú
+    private static final LocalDate SAME_TRIP_TWICE_DAY = LocalDate.parse("2026-10-21");
 
     private static EntityManagerFactory factory;
     private static Long assigned;
     private static Long inProgress;
+    private static Long toRivera;
+    private static Long latestTwin;
 
     @BeforeAll
     static void start() {
@@ -54,6 +63,7 @@ class JPADetectionFinderIT {
                 .managedClass(Company.class)
                 .managedClass(Industry.class)
                 .managedClass(CargoType.class)
+                .managedClass(Locality.class)
                 .property(PersistenceConfiguration.JDBC_URL, POSTGIS.getJdbcUrl())
                 .property(PersistenceConfiguration.JDBC_USER, POSTGIS.getUsername())
                 .property(PersistenceConfiguration.JDBC_PASSWORD, POSTGIS.getPassword())
@@ -77,10 +87,22 @@ class JPADetectionFinderIT {
             Vehicle handTyped = vehicle(em, company, "sba1234");
             Vehicle idle = vehicle(em, company, "STP 9999");
 
-            assigned = waybill(em, company, industry, cargoType, withSpace, WaybillStatus.ASSIGNED).getId();
+            Locality montevideo = locality(em, "Montevideo", -34.9011, -56.1645);
+            Locality paysandu = locality(em, "Paysandú", -32.3214, -58.0756);
+            Locality rivera = locality(em, "Rivera", -30.9053, -55.5508);
+
+            Waybill trip = waybill(em, company, industry, cargoType, withSpace, WaybillStatus.ASSIGNED);
+            trip.setOriginLocality(montevideo);
+            trip.setDestinationLocality(paysandu);
+            assigned = trip.getId();
+            // Creada antes del catálogo: sin localidades
             inProgress = waybill(em, company, industry, cargoType, handTyped, WaybillStatus.IN_PROGRESS).getId();
             waybill(em, company, industry, cargoType, null, WaybillStatus.PENDING_ASSIGNMENT);
             waybill(em, company, industry, cargoType, idle, WaybillStatus.PENDING_ASSIGNMENT);
+            trip(em, company, industry, cargoType, idle, TWO_TRIPS_DAY, montevideo, paysandu);
+            toRivera = trip(em, company, industry, cargoType, idle, TWO_TRIPS_DAY, montevideo, rivera).getId();
+            trip(em, company, industry, cargoType, idle, SAME_TRIP_TWICE_DAY, montevideo, paysandu);
+            latestTwin = trip(em, company, industry, cargoType, idle, SAME_TRIP_TWICE_DAY, montevideo, paysandu).getId();
         });
     }
 
@@ -128,6 +150,61 @@ class JPADetectionFinderIT {
         assertEquals(List.of(), inTransaction(finder -> finder.activeTripsOn(TRIP_DAY.plusDays(1))));
     }
 
+    // Montevideo a Paysandú son 337 km en línea recta, que PostGIS mide sobre el elipsoide
+    @Test
+    void theRouteIsMeasuredWithPostgis() {
+        TripRoute route = tripRoute("STP 4521", TRIP_DAY, new Coordinates(-33.11904, -57.19160)).orElseThrow();
+
+        assertEquals(assigned, route.waybillId());
+        assertEquals("Montevideo", route.origin());
+        assertEquals("Paysandú", route.destination());
+        assertEquals(337, route.directMeters() / 1000, 2);
+    }
+
+    // Sobre la Ruta 3, cerca de Young: casi no alarga el viaje
+    @Test
+    void aPositionOnTheRouteBarelyLengthensTheTrip() {
+        assertEquals(1, percent(tripRoute("STP 4521", TRIP_DAY, new Coordinates(-33.11904, -57.19160))), 1);
+    }
+
+    @Test
+    void passingThroughRiveraMoreThanDoublesTheTrip() {
+        assertEquals(118, percent(tripRoute("STP 4521", TRIP_DAY, new Coordinates(-30.9053, -55.5508))), 2);
+    }
+
+    @Test
+    void theRouteIgnoresHowThePlateIsWritten() {
+        assertTrue(tripRoute("stp-4521", TRIP_DAY, new Coordinates(-30.9053, -55.5508)).isPresent());
+    }
+
+    @Test
+    void aWaybillWithoutLocalitiesHasNoRoute() {
+        assertEquals(Optional.empty(), tripRoute("sba1234", TRIP_DAY, new Coordinates(-30.9053, -55.5508)));
+    }
+
+    // En Rivera se aparta del viaje a Paysandú pero no del viaje a Rivera: no es desvío
+    @Test
+    void withTwoWaybillsTheClosestOneIsUsed() {
+        TripRoute route = tripRoute("STP 9999", TWO_TRIPS_DAY, new Coordinates(-30.9053, -55.5508)).orElseThrow();
+
+        assertEquals(toRivera, route.waybillId());
+        assertEquals(0, percent(Optional.of(route)), 1);
+    }
+
+    @Test
+    void twoEqualWaybillsUseTheLatest() {
+        assertEquals(latestTwin,
+                tripRoute("STP 9999", SAME_TRIP_TWICE_DAY, new Coordinates(-30.9053, -55.5508)).orElseThrow().waybillId());
+    }
+
+    private static Optional<TripRoute> tripRoute(String licensePlate, LocalDate day, Coordinates position) {
+        return inTransaction(finder -> finder.tripRouteOn(licensePlate, day, position));
+    }
+
+    private static double percent(Optional<TripRoute> route) {
+        return (route.orElseThrow().viaPositionMeters() / route.orElseThrow().directMeters() - 1) * 100;
+    }
+
     private static Optional<String> plateOfVehicle(String licensePlate) {
         return inTransaction(finder -> finder.findVehicle(licensePlate).map(Vehicle::getLicensePlate));
     }
@@ -151,6 +228,25 @@ class JPADetectionFinderIT {
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    private static Waybill trip(EntityManager em, Company company, Industry industry, CargoType cargoType,
+                                Vehicle vehicle, LocalDate day, Locality origin, Locality destination) {
+        Waybill waybill = waybill(em, company, industry, cargoType, vehicle, WaybillStatus.ASSIGNED);
+        waybill.setTripDate(day);
+        waybill.setOriginLocality(origin);
+        waybill.setDestinationLocality(destination);
+        return waybill;
+    }
+
+    private static Locality locality(EntityManager em, String name, double latitude, double longitude) {
+        Locality locality = new Locality();
+        locality.setName(name);
+        locality.setDepartment(name);
+        locality.setLatitude(latitude);
+        locality.setLongitude(longitude);
+        em.persist(locality);
+        return locality;
     }
 
     private static Vehicle vehicle(EntityManager em, Company company, String licensePlate) {
