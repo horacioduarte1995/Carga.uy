@@ -48,7 +48,7 @@ class ScriptSqlTest {
         List<String> statements = ScriptSql.statements(ScriptSql.read(ScriptSql.RESOURCE_SEED));
         String script = String.join("\n", statements);
 
-        assertEquals(16, statements.size());
+        assertEquals(20, statements.size());
         assertTrue(script.contains("ON CONFLICT (id) DO NOTHING"));
         assertTrue(script.contains("WHERE NOT EXISTS"));
         assertTrue(script.contains("214567890012"));
