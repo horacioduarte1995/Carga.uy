@@ -68,6 +68,14 @@
     {
       "key": "balanzasCasoId",
       "value": ""
+    },
+    {
+      "key": "desvioAntes",
+      "value": ""
+    },
+    {
+      "key": "desvioCasoId",
+      "value": ""
     }
   ],
   "item": [
@@ -1293,6 +1301,440 @@
             ],
             "url": "{{central}}/api/inspection/cases/{{balanzasCasoId}}",
             "description": "El caso de exceso de carga, visto por el funcionario."
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Desvío de ruta (CUC-02)",
+      "description": "Sobre la Guía de la carpeta 1 (hoy, STP 4521, de Montevideo a Paysandú). Es desvío si pasar por la posición hace el viaje más de un 20 % más largo que ir directo del origen al destino (ROUTE_DEVIATION_TOLERANCE_PERCENT); las distancias las mide PostGIS. Un caso por viaje: para volver a correrla, antes hay que correr la carpeta 1, que crea otra Guía. Si el STP 4521 tiene más de una Guía de hoy con origen y destino del catálogo, no se sabe de qué viaje es la posición y no se mide.",
+      "item": [
+        {
+          "name": "Login ciudadano A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const cookie = pm.response.headers.get(\"Set-Cookie\") || \"\";",
+                  "const sid = /JSESSIONID=([^;]+)/.exec(cookie);",
+                  "if (sid) pm.collectionVariables.set(\"jsessionid\", sid[1]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{central}}/dev/login?perfil=ciudadano-a",
+            "description": "La empresa A es la dueña del STP 9999."
+          }
+        },
+        {
+          "name": "Catálogo de localidades",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const localidades = pm.response.json();",
+                  "pm.test(\"Las 30 localidades, con las capitales de los 19 departamentos\", () => {",
+                  "    pm.expect(localidades).to.have.lengthOf(30);",
+                  "    pm.expect(new Set(localidades.map(l => l.department)).size).to.eql(19);",
+                  "});",
+                  "pm.test(\"Con coordenadas\", () => {",
+                  "    const montevideo = localidades.find(l => l.name === \"Montevideo\");",
+                  "    pm.expect(montevideo.latitude).to.be.closeTo(-34.9, 0.1);",
+                  "    pm.expect(montevideo.longitude).to.be.closeTo(-56.16, 0.1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/waybills/catalogs/localities",
+            "description": "Origen y destino de la Guía se eligen de esta lista: el central necesita sus coordenadas para medir el desvío."
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Guía con un origen fuera del catálogo",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// El día en Uruguay y no en UTC: entre las 21 y las 24 de Uruguay, en UTC ya es mañana, y la",
+                  "// Guía no tomaría las posiciones de hoy",
+                  "pm.collectionVariables.set(\"tripDate\", new Date().toLocaleDateString(\"en-CA\", { timeZone: \"America/Montevideo\" }));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Dice que tiene que ser del catálogo\", () =>",
+                  "    pm.expect(pm.response.json().error).to.eql(\"El origen tiene que ser una localidad del catalogo.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/waybills",
+            "description": "Sin coordenadas no se puede medir el desvío: una localidad que no está en la lista se rechaza.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"industryId\": 1,\n  \"cargoTypeId\": 1,\n  \"volume\": 20,\n  \"tripDate\": \"{{tripDate}}\",\n  \"origin\": \"Atlántida\",\n  \"destination\": \"Paysandú\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Mis casos antes de las posiciones",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"desvioAntes\", JSON.stringify(pm.response.json().map(c => c.id)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/inspection/my-cases",
+            "description": "Para distinguir después el caso nuevo."
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Posición sobre la ruta (cerca de Young)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"202\", () => pm.response.to.have.status(202));",
+                  "pm.test(\"El nodo aceptó la posición\", () => pm.expect(pm.response.json().accepted).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "[{\"id\": \"{{$guid}}\", \"licensePlate\": \"{{plate}}\", \"measuredAt\": \"{{$isoTimestamp}}\", \"coordinates\": {\"latitude\": -33.11904, \"longitude\": -57.1916}}]"
+            },
+            "url": "{{node}}/positions",
+            "description": "Sobre la Ruta 3, camino a Paysandú: pasar por acá hace el viaje un 1 % más largo."
+          }
+        },
+        {
+          "name": "Mis casos: sobre la ruta no hay desvío",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// La detección es asincrónica: se le da un momento al motor",
+                  "setTimeout(() => {}, 3000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const antes = JSON.parse(pm.collectionVariables.get(\"desvioAntes\") || \"[]\");",
+                  "const vehiculo = Number(pm.collectionVariables.get(\"vehicleId\"));",
+                  "const desvios = pm.response.json().filter(c => c.tipo === \"DESVIO_DE_RUTA\" && c.vehiculoId === vehiculo && !antes.includes(c.id));",
+                  "pm.test(\"No se abrió un caso de desvío\", () => pm.expect(desvios).to.have.lengthOf(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/inspection/my-cases",
+            "description": "Dentro de la tolerancia (20 % por defecto)."
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Posición en Rivera",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"202\", () => pm.response.to.have.status(202));",
+                  "pm.test(\"El nodo aceptó la posición\", () => pm.expect(pm.response.json().accepted).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "[{\"id\": \"{{$guid}}\", \"licensePlate\": \"{{plate}}\", \"measuredAt\": \"{{$isoTimestamp}}\", \"coordinates\": {\"latitude\": -30.9053, \"longitude\": -55.5508}}]"
+            },
+            "url": "{{node}}/positions",
+            "description": "Rivera queda lejos del camino de Montevideo a Paysandú: pasar por ahí hace el viaje un 118 % más largo."
+          }
+        },
+        {
+          "name": "Mis casos: el motor abrió el desvío",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.collectionVariables.get(\"desvioIntento\")) {",
+                  "    setTimeout(() => {}, 2000);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const antes = JSON.parse(pm.collectionVariables.get(\"desvioAntes\") || \"[]\");",
+                  "const vehiculo = Number(pm.collectionVariables.get(\"vehicleId\"));",
+                  "const desvios = pm.response.json().filter(c => c.tipo === \"DESVIO_DE_RUTA\" && c.vehiculoId === vehiculo && !antes.includes(c.id));",
+                  "const intento = Number(pm.collectionVariables.get(\"desvioIntento\") || 0) + 1;",
+                  "if (desvios.length === 0 && intento < 10) {",
+                  "    pm.collectionVariables.set(\"desvioIntento\", intento);",
+                  "    pm.execution.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "    pm.collectionVariables.unset(\"desvioIntento\");",
+                  "    pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "    pm.test(\"Se abrió un caso de desvío de ruta\", () => pm.expect(desvios).to.have.lengthOf(1));",
+                  "    pm.test(\"Llega notificado y con fecha de notificación\", () => desvios.forEach(c => {",
+                  "        pm.expect(c.estado).to.eql(\"NOTIFICADA\");",
+                  "        pm.expect(c.fechaNotificacion).to.be.a(\"string\");",
+                  "    }));",
+                  "    if (desvios.length > 0) pm.collectionVariables.set(\"desvioCasoId\", desvios[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/inspection/my-cases",
+            "description": "Se repite cada 2 s hasta que aparece el caso (hasta 20 s): la detección es asincrónica."
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Otra posición en Rivera",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"202\", () => pm.response.to.have.status(202));",
+                  "pm.test(\"El nodo aceptó la posición\", () => pm.expect(pm.response.json().accepted).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "[{\"id\": \"{{$guid}}\", \"licensePlate\": \"{{plate}}\", \"measuredAt\": \"{{$isoTimestamp}}\", \"coordinates\": {\"latitude\": -30.9, \"longitude\": -55.54}}]"
+            },
+            "url": "{{node}}/positions",
+            "description": "El camión sigue desviado."
+          }
+        },
+        {
+          "name": "Mis casos: no se duplica",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// La detección es asincrónica: se le da un momento al motor",
+                  "setTimeout(() => {}, 3000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const antes = JSON.parse(pm.collectionVariables.get(\"desvioAntes\") || \"[]\");",
+                  "const vehiculo = Number(pm.collectionVariables.get(\"vehicleId\"));",
+                  "const desvios = pm.response.json().filter(c => c.tipo === \"DESVIO_DE_RUTA\" && c.vehiculoId === vehiculo && !antes.includes(c.id));",
+                  "pm.test(\"Sigue habiendo un solo caso de desvío\", () => pm.expect(desvios).to.have.lengthOf(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/inspection/my-cases",
+            "description": "Un caso por viaje: las posiciones siguientes no abren otro."
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Login funcionario",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const cookie = pm.response.headers.get(\"Set-Cookie\") || \"\";",
+                  "const sid = /JSESSIONID=([^;]+)/.exec(cookie);",
+                  "if (sid) pm.collectionVariables.set(\"jsessionid\", sid[1]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{central}}/dev/login?perfil=funcionario",
+            "description": "Reemplaza la sesión por la del funcionario."
+          }
+        },
+        {
+          "name": "Detalle del caso (funcionario)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Desvío de ruta, notificado\", () => {",
+                  "    pm.expect(pm.response.json().tipo).to.eql(\"DESVIO_DE_RUTA\");",
+                  "    pm.expect(pm.response.json().estado).to.eql(\"NOTIFICADA\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/inspection/cases/{{desvioCasoId}}",
+            "description": "El caso de desvío de ruta, visto por el funcionario."
           },
           "protocolProfileBehavior": {
             "disableCookies": true
