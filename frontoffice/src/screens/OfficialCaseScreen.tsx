@@ -109,6 +109,12 @@ export function OfficialCaseScreen({
       <p className="texto">{detail.evidencia?.trim() ? detail.evidencia : 'Sin evidencia cargada.'}</p>
       <h3>Descargo</h3>
       <p className="texto">{detail.descargo?.trim() ? detail.descargo : 'La empresa no presentó descargo.'}</p>
+      {detail.fundamento?.trim() && (
+        <>
+          <h3>Fundamento de la resolución</h3>
+          <p className="texto">{detail.fundamento}</p>
+        </>
+      )}
       {RESOLVABLE.has(detail.estado) && (
         <form onSubmit={(event) => void submit(event)}>
           <label>

@@ -34,6 +34,10 @@
         <p class="texto"><c:out value="${empty detail.evidence ? 'Sin evidencia cargada.' : detail.evidence}"/></p>
         <h3>Descargo</h3>
         <p class="texto"><c:out value="${empty detail.defense ? 'La empresa no presentó descargo.' : detail.defense}"/></p>
+        <c:if test="${not empty detail.grounds}">
+            <h3>Fundamento de la resolución</h3>
+            <p class="texto"><c:out value="${detail.grounds}"/></p>
+        </c:if>
         <c:if test="${detail.status == 'NOTIFICADA' || detail.status == 'EN_DESCARGO'}">
             <form method="post" action="${pageContext.request.contextPath}/official/cases">
                 <input type="hidden" name="id" value="${detail.id}">

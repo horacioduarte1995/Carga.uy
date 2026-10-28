@@ -119,6 +119,12 @@ export function CitizenCaseScreen({
         </form>
       )}
       {!detail.descargo?.trim() && detail.estado !== 'NOTIFICADA' && <p>No hay descargo.</p>}
+      {detail.fundamento?.trim() && (
+        <>
+          <h3>Fundamento de la resolución</h3>
+          <p className="texto">{detail.fundamento}</p>
+        </>
+      )}
     </>
   );
 }

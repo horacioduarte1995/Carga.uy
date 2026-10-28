@@ -19,6 +19,7 @@ public class CaseDetail {
     private final LocalDate notificationDate;
     private final String evidence;
     private final String defense;
+    private final String grounds;
 
     public CaseDetail(
             Long id,
@@ -29,7 +30,8 @@ public class CaseDetail {
             Long vehicleId,
             LocalDate notificationDate,
             String evidence,
-            String defense) {
+            String defense,
+            String grounds) {
         this.id = id;
         this.type = type;
         this.status = status;
@@ -39,6 +41,7 @@ public class CaseDetail {
         this.notificationDate = notificationDate;
         this.evidence = evidence;
         this.defense = defense;
+        this.grounds = grounds;
     }
 
     public Long getId() {
@@ -82,5 +85,10 @@ public class CaseDetail {
     @JsonbProperty("descargo")
     public String getDefense() {
         return defense;
+    }
+
+    @JsonbProperty("fundamento")
+    public String getGrounds() {
+        return grounds;
     }
 }

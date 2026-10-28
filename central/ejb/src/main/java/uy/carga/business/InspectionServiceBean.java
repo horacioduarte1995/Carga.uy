@@ -70,7 +70,7 @@ public class InspectionServiceBean implements InspectionServiceLocal {
         defense.setInspectionCase(inspectionCase);
         defense.setText(normalizado);
         save(defense, inspectionCase, anterior, nuevo, actor, AuditAction.PRESENTAR_DESCARGO, normalizado);
-        return toDetail(inspectionCase, normalizado);
+        return toDetail(inspectionCase, normalizado, null);
     }
 
     @Override
@@ -215,10 +215,25 @@ public class InspectionServiceBean implements InspectionServiceLocal {
 
     private CaseDetail toDetail(InspectionCase inspectionCase) {
         Defense defense = defenseDao.findByCase(inspectionCase.getId());
-        return toDetail(inspectionCase, defense == null ? null : defense.getText());
+        return toDetail(inspectionCase, defense == null ? null : defense.getText(), resolutionGrounds(inspectionCase));
     }
 
-    private CaseDetail toDetail(InspectionCase inspectionCase, String defenseText) {
+    /** Fundamento de la última resolución del funcionario, o null si el caso aún no fue resuelto. */
+    private String resolutionGrounds(InspectionCase inspectionCase) {
+        if (inspectionCase.getStatus() != InspectionCaseStatus.CONFIRMADA
+                && inspectionCase.getStatus() != InspectionCaseStatus.DESESTIMADA) {
+            return null;
+        }
+        String grounds = null;
+        for (InspectionAudit audit : auditDao.listByCase(inspectionCase.getId())) {
+            if (audit.getAction() == AuditAction.RESOLVER) {
+                grounds = audit.getGrounds();
+            }
+        }
+        return grounds;
+    }
+
+    private CaseDetail toDetail(InspectionCase inspectionCase, String defenseText, String grounds) {
         return new CaseDetail(
                 inspectionCase.getId(),
                 inspectionCase.getType(),
@@ -228,7 +243,8 @@ public class InspectionServiceBean implements InspectionServiceLocal {
                 vehicleId(inspectionCase),
                 CaseNotificationDate.from(inspectionCase),
                 inspectionCase.getEvidence(),
-                defenseText);
+                defenseText,
+                grounds);
     }
 
     private CaseSummary toSummary(InspectionCase inspectionCase) {

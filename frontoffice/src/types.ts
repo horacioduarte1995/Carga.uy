@@ -60,6 +60,7 @@ export interface CaseSummary {
 export interface CaseDetail extends CaseSummary {
   evidencia: string | null;
   descargo: string | null;
+  fundamento: string | null;
 }
 
 export interface RouteCollection {

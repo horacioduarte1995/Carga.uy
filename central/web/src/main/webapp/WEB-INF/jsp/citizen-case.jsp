@@ -46,6 +46,10 @@
         <c:if test="${detail.defense == null && detail.status != 'NOTIFICADA'}">
             <p>No hay descargo.</p>
         </c:if>
+        <c:if test="${not empty detail.grounds}">
+            <h3>Fundamento de la resolución</h3>
+            <p class="texto"><c:out value="${detail.grounds}"/></p>
+        </c:if>
     </c:if>
 </main>
 </body>
