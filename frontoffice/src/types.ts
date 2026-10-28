@@ -73,6 +73,11 @@ export interface NamedRef {
   name: string;
 }
 
+// Origen y destino de la guía: sus coordenadas las usa el central para el desvío de ruta
+export interface Locality extends NamedRef {
+  department: string;
+}
+
 export type WaybillStatus = 'PENDING_ASSIGNMENT' | 'ASSIGNED' | 'IN_PROGRESS' | 'FINISHED';
 
 export interface Waybill {

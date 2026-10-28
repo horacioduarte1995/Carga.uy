@@ -6,6 +6,7 @@ import uy.carga.domain.Driver;
 import uy.carga.domain.Company;
 import uy.carga.domain.Industry;
 import uy.carga.domain.CargoType;
+import uy.carga.domain.Locality;
 import uy.carga.domain.Vehicle;
 
 @Local
@@ -26,6 +27,11 @@ public interface CatalogDaoLocal {
     List<Industry> listIndustries();
 
     List<CargoType> listCargoTypes();
+
+    List<Locality> listLocalities();
+
+    /** La localidad con ese nombre, sin importar mayúsculas, o null si no está en el catálogo. */
+    Locality findLocalityByName(String name);
 
     List<Vehicle> listVehiclesByCompany(Long companyId);
 

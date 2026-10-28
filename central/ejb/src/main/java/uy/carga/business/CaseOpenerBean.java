@@ -16,6 +16,7 @@ import uy.carga.business.detection.Detection;
 import uy.carga.business.detection.ExcessWeightRule;
 import uy.carga.business.detection.Fact;
 import uy.carga.business.detection.NoWaybillRule;
+import uy.carga.business.detection.RouteDeviationRule;
 import uy.carga.business.detection.UnauthorizedVehicleRule;
 import uy.carga.domain.Company;
 import uy.carga.domain.InspectionCase;
@@ -139,6 +140,7 @@ public class CaseOpenerBean implements CaseOpener {
             case UnauthorizedVehicleRule.RULE -> ViolationType.VEHICULO_SIN_HABILITACION;
             case ExcessWeightRule.RULE -> ViolationType.EXCESO_CARGA;
             case NoWaybillRule.RULE -> ViolationType.VIAJE_SIN_GUIA;
+            case RouteDeviationRule.RULE -> ViolationType.DESVIO_DE_RUTA;
             default -> throw new IllegalArgumentException("Regla sin tipo de infracción: " + rule);
         };
     }

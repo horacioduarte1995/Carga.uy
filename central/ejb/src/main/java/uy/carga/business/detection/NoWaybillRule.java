@@ -20,9 +20,9 @@ public class NoWaybillRule implements ViolationRule {
             return Optional.empty();
         }
         LocalDate day = DetectionFormats.dayInUruguay(fact.measuredAt());
-        String summary = "Vehículo " + fact.licensePlate() + " con actividad el "
+        String summary = "Vehículo " + context.vehicle().licensePlate() + " con actividad el "
                 + DetectionFormats.dateTime(fact.measuredAt()) + " (" + fact.description()
                 + ") sin un viaje asignado y en curso.";
-        return Optional.of(new Detection(RULE, DetectionKey.perVehicleAndDay(RULE, fact.licensePlate(), day), summary));
+        return Optional.of(new Detection(RULE, DetectionKey.perVehicleAndDay(RULE, context.vehicle().licensePlate(), day), summary));
     }
 }

@@ -19,13 +19,12 @@ public class DetectionEngine {
         this.rules = List.copyOf(rules);
     }
 
-    // Falta la regla de desvío de ruta: necesita las coordenadas del origen y el destino de la
-    // Guía, que hoy son texto
     public static DetectionEngine withDefaultRules() {
         return new DetectionEngine(List.of(
                 new UnauthorizedVehicleRule(),
                 new ExcessWeightRule(),
-                new NoWaybillRule()));
+                new NoWaybillRule(),
+                new RouteDeviationRule()));
     }
 
     public List<Detection> detect(Fact fact, DetectionContext context) {

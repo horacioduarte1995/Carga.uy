@@ -5,7 +5,7 @@ import jakarta.ejb.Stateless;
 import jakarta.inject.Inject;
 import org.jboss.logging.Logger;
 import org.jboss.logging.MDC;
-import uy.carga.business.detection.PositionDetector;
+import uy.carga.business.detection.FactDetector;
 import uy.carga.domain.PositionEvent;
 
 /**
@@ -22,7 +22,7 @@ public class DetectionServiceBean implements DetectionServiceLocal {
     private static final String[] MDC_KEYS = {"eventId", "licensePlate"};
 
     @Inject
-    private PositionDetector detector;
+    private FactDetector detector;
 
     @Asynchronous
     @Override

@@ -28,10 +28,10 @@ public class UnauthorizedVehicleRule implements ViolationRule {
         if (expired.isEmpty()) {
             return Optional.empty();
         }
-        String summary = "Vehículo " + fact.licensePlate() + " con actividad el "
+        String summary = "Vehículo " + vehicle.licensePlate() + " con actividad el "
                 + DetectionFormats.dateTime(fact.measuredAt()) + " (" + fact.description() + "): "
                 + String.join(" y ", expired) + ".";
-        return Optional.of(new Detection(RULE, DetectionKey.perVehicleAndDay(RULE, fact.licensePlate(), day), summary));
+        return Optional.of(new Detection(RULE, DetectionKey.perVehicleAndDay(RULE, vehicle.licensePlate(), day), summary));
     }
 
     private static Optional<String> expiredDocument(String document, String expiredWord,

@@ -8,6 +8,7 @@ import uy.carga.domain.Driver;
 import uy.carga.domain.Waybill;
 import uy.carga.domain.Industry;
 import uy.carga.domain.CargoType;
+import uy.carga.domain.Locality;
 import uy.carga.domain.Vehicle;
 
 @Local
@@ -24,6 +25,8 @@ public interface WaybillServiceLocal {
     List<Industry> listIndustries();
 
     List<CargoType> listCargoTypes();
+
+    List<Locality> listLocalities();
 
     List<Vehicle> listAuthorizedVehicles(Long companyId, Long waybillId) throws BusinessException;
 

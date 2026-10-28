@@ -7,6 +7,7 @@ import type {
   AssignableDriver,
   AssignableVehicle,
   CompanyOption,
+  Locality,
   NamedRef,
   Role,
   RouteCollection,
@@ -126,6 +127,10 @@ export function listIndustries() {
 
 export function listCargoTypes() {
   return request<NamedRef[]>('/api/waybills/catalogs/cargo-types');
+}
+
+export function listLocalities() {
+  return request<Locality[]>('/api/waybills/catalogs/localities');
 }
 
 export function listAuthorizedVehicles(waybillId: number) {

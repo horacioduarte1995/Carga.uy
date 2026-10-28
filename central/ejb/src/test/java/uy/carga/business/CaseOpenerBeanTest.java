@@ -32,11 +32,12 @@ class CaseOpenerBeanTest {
         assertEquals(ViolationType.VEHICULO_SIN_HABILITACION, CaseOpenerBean.violationType("UNAUTHORIZED_VEHICLE"));
         assertEquals(ViolationType.EXCESO_CARGA, CaseOpenerBean.violationType("EXCESS_WEIGHT"));
         assertEquals(ViolationType.VIAJE_SIN_GUIA, CaseOpenerBean.violationType("NO_WAYBILL"));
+        assertEquals(ViolationType.DESVIO_DE_RUTA, CaseOpenerBean.violationType("ROUTE_DEVIATION"));
     }
 
     @Test
     void anUnknownRuleIsAnError() {
-        assertThrows(IllegalArgumentException.class, () -> CaseOpenerBean.violationType("ROUTE_DEVIATION"));
+        assertThrows(IllegalArgumentException.class, () -> CaseOpenerBean.violationType("SPEEDING"));
     }
 
     @Test

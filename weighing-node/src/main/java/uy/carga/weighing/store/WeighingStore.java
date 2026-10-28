@@ -18,7 +18,8 @@ import java.util.Locale;
 /**
  * Los pesajes que registraron las balanzas. Este nodo simula el Sistema de Balanzas, así que
  * los toma de weighings.json, que coincide con los vehículos de prueba del central: STP 4521
- * pesa lo normal y STP 9999 viene con exceso de carga.
+ * pesa lo normal en Santa Lucía y pasa con exceso de carga por Mercedes (el caso de la demo,
+ * porque tiene la Guía de Postman), y STP 9999, que no tiene Guía, también viene con exceso.
  *
  * Las fechas se calculan al arrancar: si el nodo queda prendido varios días, hay que
  * reiniciarlo para volver a tener pesajes de hoy. @Startup lo carga al arrancar, así un

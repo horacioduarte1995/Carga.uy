@@ -8,6 +8,7 @@ import uy.carga.domain.Driver;
 import uy.carga.domain.Company;
 import uy.carga.domain.Industry;
 import uy.carga.domain.CargoType;
+import uy.carga.domain.Locality;
 import uy.carga.domain.Vehicle;
 
 @Stateless
@@ -59,6 +60,20 @@ public class CatalogDaoBean implements CatalogDaoLocal {
     @Override
     public List<CargoType> listCargoTypes() {
         return em.createQuery("SELECT ct FROM CargoType ct ORDER BY ct.name", CargoType.class).getResultList();
+    }
+
+    @Override
+    public List<Locality> listLocalities() {
+        return em.createQuery("SELECT l FROM Locality l ORDER BY l.name", Locality.class).getResultList();
+    }
+
+    @Override
+    public Locality findLocalityByName(String name) {
+        return em.createQuery("SELECT l FROM Locality l WHERE lower(l.name) = lower(:name)", Locality.class)
+                .setParameter("name", name.trim())
+                .getResultStream()
+                .findFirst()
+                .orElse(null);
     }
 
     @Override

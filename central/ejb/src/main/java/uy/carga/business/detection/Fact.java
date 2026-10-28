@@ -1,5 +1,7 @@
 package uy.carga.business.detection;
 
+import uy.carga.domain.Coordinates;
+
 import java.time.Instant;
 
 /**
@@ -17,8 +19,13 @@ public sealed interface Fact {
     // Cómo se nombra el hecho en la evidencia que lee el usuario
     String description();
 
-    // Posición GPS que llega por el nodo de tracking (CUC-06)
-    record Position(String id, String licensePlate, Instant measuredAt) implements Fact {
+    // Posición GPS que llega por el nodo de tracking (CUC-06). Sin coordenadas, el desvío de ruta
+    // no se evalúa
+    record Position(String id, String licensePlate, Instant measuredAt, Coordinates coordinates) implements Fact {
+
+        public Position(String id, String licensePlate, Instant measuredAt) {
+            this(id, licensePlate, measuredAt, null);
+        }
 
         @Override
         public String description() {

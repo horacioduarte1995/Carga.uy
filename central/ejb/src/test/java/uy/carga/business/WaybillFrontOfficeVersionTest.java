@@ -1,6 +1,7 @@
 package uy.carga.business;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.lang.reflect.Field;
 import java.math.BigDecimal;
@@ -13,6 +14,7 @@ import uy.carga.domain.CargoType;
 import uy.carga.domain.Company;
 import uy.carga.domain.Driver;
 import uy.carga.domain.Industry;
+import uy.carga.domain.Locality;
 import uy.carga.domain.TripEventType;
 import uy.carga.domain.Vehicle;
 import uy.carga.domain.Waybill;
@@ -32,6 +34,25 @@ class WaybillFrontOfficeVersionTest {
     void aNewWaybillStartsAtVersionZero() throws Exception {
         Waybill saved = service().createWaybill(COMPANY_ID, "Ana", request());
         assertEquals(0, saved.getVersion());
+    }
+
+    // Origen y destino salen del catálogo de localidades: sus coordenadas las usa el desvío de ruta
+    @Test
+    void theWaybillKeepsTheLocalitiesOfTheCatalog() throws Exception {
+        Waybill saved = service().createWaybill(COMPANY_ID, "Ana", request());
+
+        assertEquals("Montevideo", saved.getOriginLocality().getName());
+        assertEquals("Paysandu", saved.getDestinationLocality().getName());
+    }
+
+    @Test
+    void anOriginOutsideTheCatalogIsRejected() {
+        CreateWaybillRequest request = request();
+        request.setOrigin("Atlántida");
+
+        BusinessException error = assertThrows(BusinessException.class,
+                () -> service().createWaybill(COMPANY_ID, "Ana", request));
+        assertEquals("El origen tiene que ser una localidad del catalogo.", error.getMessage());
     }
 
     @Test
@@ -108,6 +129,22 @@ class WaybillFrontOfficeVersionTest {
                 CargoType cargoType = new CargoType();
                 cargoType.setId(id);
                 return cargoType;
+            }
+
+            @Override
+            public Locality findLocalityByName(String name) {
+                if (name.equals("Atlántida")) {
+                    // No está en el catálogo
+                    return null;
+                }
+                Locality locality = new Locality();
+                locality.setName(name);
+                return locality;
+            }
+
+            @Override
+            public List<Locality> listLocalities() {
+                throw new UnsupportedOperationException();
             }
 
             @Override

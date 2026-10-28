@@ -22,6 +22,7 @@ import uy.carga.domain.CargoType;
 import uy.carga.domain.Company;
 import uy.carga.domain.Driver;
 import uy.carga.domain.Industry;
+import uy.carga.domain.Locality;
 import uy.carga.domain.Vehicle;
 import uy.carga.domain.Waybill;
 import uy.carga.mock.SessionUser;
@@ -110,6 +111,13 @@ public class WaybillRestResource {
     @Path("/catalogs/cargo-types")
     public List<CargoType> cargoTypes() {
         return waybillService.listCargoTypes();
+    }
+
+    // Para elegir origen y destino de la Guía
+    @GET
+    @Path("/catalogs/localities")
+    public List<Locality> localities() {
+        return waybillService.listLocalities();
     }
 
     @GET
