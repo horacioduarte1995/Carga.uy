@@ -9,13 +9,16 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import uy.carga.business.WaybillServiceBean;
 import uy.carga.business.WaybillServiceLocal;
+import uy.carga.business.dto.AddressSearch;
 import uy.carga.business.dto.CreateWaybillRequest;
 import uy.carga.business.exception.BusinessException;
 import uy.carga.domain.CargoType;
@@ -118,6 +121,26 @@ public class WaybillRestResource {
     @Path("/catalogs/localities")
     public List<Locality> localities() {
         return waybillService.listLocalities();
+    }
+
+    /** Direcciones reales de Nominatim dentro de la localidad. La lista vacía es que no existe. */
+    @GET
+    @Path("/catalogs/addresses")
+    public Response addresses(@QueryParam("locality") String locality, @QueryParam("q") String query,
+            @Context HttpServletRequest request) {
+        SessionUser user = companyUser(request);
+        if (user == null) {
+            return denial(request);
+        }
+        try {
+            AddressSearch search = waybillService.searchAddresses(locality, query);
+            if (!search.available()) {
+                return error(503, WaybillServiceBean.MAP_DOWN);
+            }
+            return Response.ok(search.matches()).build();
+        } catch (BusinessException e) {
+            return error(400, e.getMessage());
+        }
     }
 
     @GET

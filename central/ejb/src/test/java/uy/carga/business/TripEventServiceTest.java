@@ -200,6 +200,16 @@ class TripEventServiceTest {
             public List<Waybill> listAssignedToDriver(Long driverId) {
                 throw new UnsupportedOperationException();
             }
+
+            @Override
+            public List<Waybill> pendingGeocodes() {
+                return List.of();
+            }
+
+            @Override
+            public List<Waybill> pendingRoutes() {
+                return List.of();
+            }
         };
         Map<String, TripEvent> saved = new HashMap<>();
         TripEventDaoLocal events = new TripEventDaoLocal() {

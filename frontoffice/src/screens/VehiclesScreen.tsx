@@ -1,13 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { createVehicle, deleteVehicle, listVehicles, messageOf, RequestError, updateVehicle } from '../api';
 import type { Vehicle, VehicleInput } from '../types';
+import { kgFromTonnes, tonnesText } from '../units';
 
 interface FormState {
   licensePlate: string;
   brand: string;
   model: string;
-  tareWeightKg: string;
-  loadCapacityKg: string;
+  tareTonnes: string;
+  loadCapacityTonnes: string;
   configuration: string;
   pncNumber: string;
   pncValidUntil: string;
@@ -18,8 +19,8 @@ const emptyForm: FormState = {
   licensePlate: '',
   brand: '',
   model: '',
-  tareWeightKg: '',
-  loadCapacityKg: '',
+  tareTonnes: '',
+  loadCapacityTonnes: '',
   configuration: '',
   pncNumber: '',
   pncValidUntil: '',
@@ -31,8 +32,8 @@ function fromVehicle(vehicle: Vehicle): FormState {
     licensePlate: vehicle.licensePlate,
     brand: vehicle.brand,
     model: vehicle.model,
-    tareWeightKg: String(vehicle.tareWeightKg),
-    loadCapacityKg: String(vehicle.loadCapacityKg),
+    tareTonnes: tonnesText(vehicle.tareWeightKg),
+    loadCapacityTonnes: tonnesText(vehicle.loadCapacityKg),
     configuration: vehicle.configuration ?? '',
     pncNumber: vehicle.pncNumber ?? '',
     pncValidUntil: vehicle.pncValidUntil ?? '',
@@ -41,8 +42,8 @@ function fromVehicle(vehicle: Vehicle): FormState {
 }
 
 function toInput(form: FormState): VehicleInput | string {
-  const tareWeightKg = Number(form.tareWeightKg);
-  const loadCapacityKg = Number(form.loadCapacityKg);
+  const tareWeightKg = kgFromTonnes(form.tareTonnes);
+  const loadCapacityKg = kgFromTonnes(form.loadCapacityTonnes);
   if (!Number.isFinite(tareWeightKg) || !Number.isFinite(loadCapacityKg)) {
     return 'El peso y la capacidad tienen que ser números.';
   }
@@ -166,12 +167,12 @@ export function VehiclesScreen({ onSignedOut }: { onSignedOut: (message?: string
             <input value={form.model} onChange={(event) => setField('model', event.target.value)} required maxLength={100} />
           </label>
           <label>
-            Peso del vehículo (kg)
-            <input type="number" min="1" step="1" value={form.tareWeightKg} onChange={(event) => setField('tareWeightKg', event.target.value)} required />
+            Peso del vehículo (t)
+            <input type="number" min="0.001" step="0.001" value={form.tareTonnes} onChange={(event) => setField('tareTonnes', event.target.value)} required />
           </label>
           <label>
-            Capacidad de carga (kg)
-            <input type="number" min="1" step="1" value={form.loadCapacityKg} onChange={(event) => setField('loadCapacityKg', event.target.value)} required />
+            Capacidad de carga (t)
+            <input type="number" min="0.001" step="0.001" value={form.loadCapacityTonnes} onChange={(event) => setField('loadCapacityTonnes', event.target.value)} required />
           </label>
           <label>
             Configuración
@@ -213,8 +214,8 @@ export function VehiclesScreen({ onSignedOut }: { onSignedOut: (message?: string
             <th>Matrícula</th>
             <th>Marca</th>
             <th>Modelo</th>
-            <th>Peso (kg)</th>
-            <th>Capacidad (kg)</th>
+            <th>Peso (t)</th>
+            <th>Capacidad (t)</th>
             <th></th>
           </tr>
         </thead>
@@ -235,8 +236,8 @@ export function VehiclesScreen({ onSignedOut }: { onSignedOut: (message?: string
                 <td>{vehicle.licensePlate}</td>
                 <td>{vehicle.brand}</td>
                 <td>{vehicle.model}</td>
-                <td>{vehicle.tareWeightKg}</td>
-                <td>{vehicle.loadCapacityKg}</td>
+                <td>{tonnesText(vehicle.tareWeightKg)}</td>
+                <td>{tonnesText(vehicle.loadCapacityKg)}</td>
                 <td>
                   <button
                     type="button"

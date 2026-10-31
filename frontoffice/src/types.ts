@@ -86,11 +86,21 @@ export interface Waybill {
   volume: number;
   origin: string;
   destination: string;
+  originAddress?: string | null;
+  destinationAddress?: string | null;
   status: WaybillStatus;
+  routeNotice?: string | null;
   industry?: NamedRef | null;
   cargoType?: NamedRef | null;
   vehicle?: { licensePlate?: string | null } | null;
   driver?: { name?: string | null } | null;
+}
+
+/** Una dirección que Nominatim encontró dentro de la localidad. */
+export interface AddressMatch {
+  label: string;
+  latitude: number;
+  longitude: number;
 }
 
 export interface WaybillInput {
@@ -100,6 +110,12 @@ export interface WaybillInput {
   tripDate: string;
   origin: string;
   destination: string;
+  originAddress: string;
+  destinationAddress: string;
+  originLatitude: number;
+  originLongitude: number;
+  destinationLatitude: number;
+  destinationLongitude: number;
 }
 
 export interface AssignableVehicle {

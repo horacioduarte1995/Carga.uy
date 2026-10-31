@@ -7,6 +7,9 @@ import jakarta.persistence.ValidationMode;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.locationtech.jts.geom.Coordinate;
+import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.geom.PrecisionModel;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 import uy.carga.domain.CargoType;
@@ -150,26 +153,22 @@ class JPADetectionFinderIT {
         assertEquals(List.of(), inTransaction(finder -> finder.activeTripsOn(TRIP_DAY.plusDays(1))));
     }
 
-    // Montevideo a Paysandú son 337 km en línea recta, que PostGIS mide sobre el elipsoide
+    // El origen de la polilínea queda a 0 m. PostGIS mide sobre el elipsoide.
     @Test
-    void theRouteIsMeasuredWithPostgis() {
-        TripRoute route = tripRoute("STP 4521", TRIP_DAY, new Coordinates(-33.11904, -57.19160)).orElseThrow();
+    void theDistanceToThePlannedRouteIsMeasuredWithPostgis() {
+        TripRoute route = tripRoute("STP 4521", TRIP_DAY, new Coordinates(-34.9011, -56.1645)).orElseThrow();
 
         assertEquals(assigned, route.waybillId());
         assertEquals("Montevideo", route.origin());
         assertEquals("Paysandú", route.destination());
-        assertEquals(337, route.directMeters() / 1000, 2);
-    }
-
-    // Sobre la Ruta 3, cerca de Young: casi no alarga el viaje
-    @Test
-    void aPositionOnTheRouteBarelyLengthensTheTrip() {
-        assertEquals(1, percent(tripRoute("STP 4521", TRIP_DAY, new Coordinates(-33.11904, -57.19160))), 1);
+        assertEquals(0, route.distanceMeters(), 50);
     }
 
     @Test
-    void passingThroughRiveraMoreThanDoublesTheTrip() {
-        assertEquals(118, percent(tripRoute("STP 4521", TRIP_DAY, new Coordinates(-30.9053, -55.5508))), 2);
+    void aPointAwayFromTheLineIsFar() {
+        TripRoute route = tripRoute("STP 4521", TRIP_DAY, new Coordinates(-30.9053, -55.5508)).orElseThrow();
+
+        assertTrue(route.distanceMeters() > 50_000);
     }
 
     @Test
@@ -178,7 +177,7 @@ class JPADetectionFinderIT {
     }
 
     @Test
-    void aWaybillWithoutLocalitiesHasNoRoute() {
+    void aWaybillWithoutAPlannedRouteIsIgnored() {
         assertEquals(Optional.empty(), tripRoute("sba1234", TRIP_DAY, new Coordinates(-30.9053, -55.5508)));
     }
 
@@ -188,7 +187,7 @@ class JPADetectionFinderIT {
         TripRoute route = tripRoute("STP 9999", TWO_TRIPS_DAY, new Coordinates(-30.9053, -55.5508)).orElseThrow();
 
         assertEquals(toRivera, route.waybillId());
-        assertEquals(0, percent(Optional.of(route)), 1);
+        assertEquals(0, route.distanceMeters(), 50);
     }
 
     @Test
@@ -199,10 +198,6 @@ class JPADetectionFinderIT {
 
     private static Optional<TripRoute> tripRoute(String licensePlate, LocalDate day, Coordinates position) {
         return inTransaction(finder -> finder.tripRouteOn(licensePlate, day, position));
-    }
-
-    private static double percent(Optional<TripRoute> route) {
-        return (route.orElseThrow().viaPositionMeters() / route.orElseThrow().directMeters() - 1) * 100;
     }
 
     private static Optional<String> plateOfVehicle(String licensePlate) {
@@ -236,6 +231,10 @@ class JPADetectionFinderIT {
         waybill.setTripDate(day);
         waybill.setOriginLocality(origin);
         waybill.setDestinationLocality(destination);
+        waybill.setPlannedRoute(new GeometryFactory(new PrecisionModel(), 4326).createLineString(new Coordinate[] {
+                new Coordinate(origin.getLongitude(), origin.getLatitude()),
+                new Coordinate(destination.getLongitude(), destination.getLatitude())
+        }));
         return waybill;
     }
 

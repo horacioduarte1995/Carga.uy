@@ -36,14 +36,24 @@ final class DetectionFormats {
         return DATE_TIME.format(instant);
     }
 
-    // 46500 -> "46.500 kg", como se escribe en Uruguay
+    // 46500 kg -> "46,5 t". El cálculo sigue en kilos; el texto de la infracción, en toneladas.
     static String kilograms(double kilograms) {
-        return NumberFormat.getIntegerInstance(ES_UY).format(Math.round(kilograms)) + " kg";
+        NumberFormat format = NumberFormat.getNumberInstance(ES_UY);
+        format.setMaximumFractionDigits(3);
+        return format.format(kilograms / 1000d) + " t";
     }
 
     // 337412.6 -> "337 km"
     static String kilometers(double meters) {
         return NumberFormat.getIntegerInstance(ES_UY).format(Math.round(meters / 1000)) + " km";
+    }
+
+    // 500 -> "500 m"; a partir de un kilómetro, en km
+    static String distance(double meters) {
+        if (meters >= 1000) {
+            return kilometers(meters);
+        }
+        return NumberFormat.getIntegerInstance(ES_UY).format(Math.round(meters)) + " m";
     }
 
     // Con punto y no con coma decimal, que se confundiría con la coma que separa los dos números

@@ -18,4 +18,11 @@ public class CreateWaybillRequest implements Serializable {
     private LocalDate tripDate;
     private String origin;
     private String destination;
+    private String originAddress;
+    private String destinationAddress;
+    /** Punto elegido en la lista de Nominatim. Si viene, no se vuelve a geocodificar el texto. */
+    private Double originLatitude;
+    private Double originLongitude;
+    private Double destinationLatitude;
+    private Double destinationLongitude;
 }

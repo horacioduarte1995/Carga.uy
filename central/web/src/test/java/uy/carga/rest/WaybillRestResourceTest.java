@@ -155,6 +155,11 @@ class WaybillRestResourceTest {
         }
 
         @Override
+        public uy.carga.business.dto.AddressSearch searchAddresses(String localityName, String query) {
+            return new uy.carga.business.dto.AddressSearch(true, List.of());
+        }
+
+        @Override
         public List<Vehicle> listAuthorizedVehicles(Long companyId, Long waybillId) {
             vehiclesCompany = companyId;
             return List.of();

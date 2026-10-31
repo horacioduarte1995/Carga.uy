@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { assignWaybill, getWaybill, listAuthorizedVehicles, listDrivers, messageOf, RequestError } from '../api';
 import type { AssignableDriver, AssignableVehicle, Waybill } from '../types';
+import { tonnesText } from '../units';
 
 export function AssignWaybillScreen({
   waybillId,
@@ -92,10 +93,13 @@ export function AssignWaybillScreen({
       </p>
       <h2>Asignar guía (flujo A1)</h2>
       <p>
-        Viaje: <strong>{waybill.tripDate}</strong> — {waybill.origin} → {waybill.destination}
+        Viaje: <strong>{waybill.tripDate}</strong> — {waybill.origin}
+        {waybill.originAddress ? ` (${waybill.originAddress})` : ''} → {waybill.destination}
+        {waybill.destinationAddress ? ` (${waybill.destinationAddress})` : ''}
         <br />
-        Carga: {waybill.cargoType?.name ?? ''} ({waybill.volume} kg) — Rubro: {waybill.industry?.name ?? ''}
+        Carga: {waybill.cargoType?.name ?? ''} ({tonnesText(waybill.volume)} t) — Rubro: {waybill.industry?.name ?? ''}
       </p>
+      {waybill.routeNotice && <p className="error">{waybill.routeNotice}</p>}
       {error && <p className="error">{error}</p>}
       <form onSubmit={(event) => void submit(event)}>
         <label>

@@ -2,6 +2,15 @@ import { useEffect, useState } from 'react';
 import { listWaybills, messageOf, RequestError } from '../api';
 import { waybillStatusLabel } from '../labels';
 import type { Waybill } from '../types';
+import { tonnesText } from '../units';
+
+function noticeOf(waybills: Waybill[], created: string | null, assigned: string | null): string | null {
+  const id = assigned ?? created;
+  if (!id) {
+    return null;
+  }
+  return waybills.find((waybill) => String(waybill.id) === id)?.routeNotice ?? null;
+}
 
 export function WaybillListScreen({
   created,
@@ -51,6 +60,9 @@ export function WaybillListScreen({
       <h2>Gestión de viajes de carga</h2>
       {created && <p className="ok">Guía #{created} creada (pendiente de asignación).</p>}
       {assigned && <p className="ok">Guía #{assigned} asignada correctamente.</p>}
+      {noticeOf(waybills, created, assigned) && (
+        <p className="error">{noticeOf(waybills, created, assigned)}</p>
+      )}
       {queryError && <p className="error">{queryError}</p>}
       {error && <p className="error">{error}</p>}
       <table>
@@ -60,7 +72,7 @@ export function WaybillListScreen({
             <th>Fecha viaje</th>
             <th>Rubro</th>
             <th>Tipo carga</th>
-            <th>Volumen</th>
+            <th>Volumen (t)</th>
             <th>Origen</th>
             <th>Destino</th>
             <th>Estado</th>
@@ -84,7 +96,7 @@ export function WaybillListScreen({
               <td>{waybill.tripDate}</td>
               <td>{waybill.industry?.name ?? ''}</td>
               <td>{waybill.cargoType?.name ?? ''}</td>
-              <td>{waybill.volume}</td>
+              <td>{tonnesText(waybill.volume)}</td>
               <td>{waybill.origin}</td>
               <td>{waybill.destination}</td>
               <td>{waybillStatusLabel(waybill.status)}</td>

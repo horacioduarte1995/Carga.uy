@@ -24,7 +24,7 @@
     <p>
         Viaje: <strong>${waybill.tripDate}</strong> —
         ${waybill.origin} → ${waybill.destination}<br>
-        Carga: ${waybill.cargoType.name} (${waybill.volume} kg) — Rubro: ${waybill.industry.name}
+        Carga: ${waybill.cargoType.name} (${waybill.volume / 1000} t) — Rubro: ${waybill.industry.name}
     </p>
 
     <c:if test="${error != null}">

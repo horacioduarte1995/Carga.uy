@@ -83,7 +83,7 @@ public class FactDetector {
         }
         return finder.tripRouteOn(fact.licensePlate(), day, position.coordinates())
                 .map(trip -> new DetectionContext.RouteDetour(trip.waybillId(), trip.origin(), trip.destination(),
-                        trip.directMeters(), trip.viaPositionMeters()))
+                        trip.distanceMeters()))
                 .orElse(null);
     }
 

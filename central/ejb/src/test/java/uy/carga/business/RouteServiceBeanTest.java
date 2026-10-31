@@ -93,6 +93,16 @@ class RouteServiceBeanTest {
             public List<Waybill> listAssignedToDriver(Long driverId) {
                 throw new UnsupportedOperationException();
             }
+
+            @Override
+            public List<Waybill> pendingGeocodes() {
+                return List.of();
+            }
+
+            @Override
+            public List<Waybill> pendingRoutes() {
+                return List.of();
+            }
         };
         try {
             RouteServiceBean service = new RouteServiceBean();

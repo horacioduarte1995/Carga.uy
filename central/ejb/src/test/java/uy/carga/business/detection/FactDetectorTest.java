@@ -121,8 +121,8 @@ class FactDetectorTest {
 
     @Test
     void aPositionFarFromTheRouteOpensADeviationCase() {
-        // Pasando por la posición, el viaje es un 118 % más largo
-        finder.vehicle(PLATE, VALID, VALID).waybillOn(PLATE, OCT_15).route(337_000, 735_000);
+        // A 12 km de la ruta prevista, por encima de los 500 m
+        finder.vehicle(PLATE, VALID, VALID).waybillOn(PLATE, OCT_15).route(12_000);
 
         List<Detection> detections = detector.inspect(position("p1", OCT_15_AFTERNOON));
 
@@ -134,14 +134,14 @@ class FactDetectorTest {
 
     @Test
     void aPositionOnTheRouteOpensNothing() {
-        finder.vehicle(PLATE, VALID, VALID).waybillOn(PLATE, OCT_15).route(337_000, 340_000);
+        finder.vehicle(PLATE, VALID, VALID).waybillOn(PLATE, OCT_15).route(100);
 
         assertTrue(detector.inspect(position("p1", OCT_15_AFTERNOON)).isEmpty());
     }
 
     @Test
     void aWeighingDoesNotAskForTheRoute() {
-        finder.vehicle(PLATE, VALID, VALID).waybillOn(PLATE, OCT_15).route(337_000, 735_000);
+        finder.vehicle(PLATE, VALID, VALID).waybillOn(PLATE, OCT_15).route(12_000);
 
         detector.inspect(new Fact.Weighing("w1", PLATE, OCT_15_AFTERNOON, "Peaje Mercedes", 30_000));
 
@@ -175,8 +175,8 @@ class FactDetectorTest {
         private TripRoute route;
 
         // El recorrido de la Guía visto desde la posición, como lo devolvería PostGIS
-        FakeFinder route(double directMeters, double viaPositionMeters) {
-            route = new TripRoute(7, "Montevideo", "Paysandú", directMeters, viaPositionMeters);
+        FakeFinder route(double distanceMeters) {
+            route = new TripRoute(7, "Montevideo", "Paysandú", distanceMeters);
             return this;
         }
 

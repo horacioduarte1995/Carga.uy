@@ -40,6 +40,31 @@ public class WaybillDaoBean implements WaybillDaoLocal {
     }
 
     @Override
+    public List<Waybill> pendingGeocodes() {
+        return em.createQuery("""
+                        SELECT w FROM Waybill w
+                        WHERE w.originLatitude IS NULL OR w.destinationLatitude IS NULL
+                        ORDER BY w.id
+                        """, Waybill.class)
+                .setMaxResults(2)
+                .getResultList();
+    }
+
+    @Override
+    public List<Waybill> pendingRoutes() {
+        return em.createQuery("""
+                        SELECT w FROM Waybill w
+                        WHERE w.vehicle IS NOT NULL
+                          AND w.originLatitude IS NOT NULL
+                          AND w.destinationLatitude IS NOT NULL
+                          AND w.plannedRoute IS NULL
+                        ORDER BY w.id
+                        """, Waybill.class)
+                .setMaxResults(5)
+                .getResultList();
+    }
+
+    @Override
     public List<Waybill> listAssignedToDriver(Long driverId) {
         return em.createQuery(
                         "SELECT w FROM Waybill w WHERE w.driver.id = :driverId "

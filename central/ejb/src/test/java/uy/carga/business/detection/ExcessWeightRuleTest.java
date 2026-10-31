@@ -26,9 +26,9 @@ class ExcessWeightRuleTest {
         Detection detection = rule.evaluate(weighing("w1", 46500), context(TRUCK, 5)).orElseThrow();
 
         assertEquals("EXCESS_WEIGHT", detection.rule());
-        assertEquals("Vehículo SBA1234 pesó 46.500 kg el 15/10/2026 14:00 (pesaje w1 en Peaje Santa Lucía). "
-                + "Declarado: 40.000 kg (peso 15.000 kg + capacidad 25.000 kg); con 5% de tolerancia el límite "
-                + "es 42.000 kg. Exceso sobre lo declarado: 6.500 kg.", detection.summary());
+        assertEquals("Vehículo SBA1234 pesó 46,5 t el 15/10/2026 14:00 (pesaje w1 en Peaje Santa Lucía). "
+                + "Declarado: 40 t (peso 15 t + capacidad 25 t); con 5% de tolerancia el límite "
+                + "es 42 t. Exceso sobre lo declarado: 6,5 t.", detection.summary());
     }
 
     @Test
@@ -45,7 +45,7 @@ class ExcessWeightRuleTest {
     void decimalToleranceIsShownTheUruguayanWay() {
         Detection detection = rule.evaluate(weighing("w1", 41500), context(TRUCK, 2.5)).orElseThrow();
 
-        assertTrue(detection.summary().contains("con 2,5% de tolerancia el límite es 41.000 kg"), detection.summary());
+        assertTrue(detection.summary().contains("con 2,5% de tolerancia el límite es 41 t"), detection.summary());
     }
 
     @Test

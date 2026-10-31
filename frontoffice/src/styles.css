@@ -113,6 +113,42 @@ button {
   margin-top: 8px;
 }
 
+.hint {
+  margin: -6px 0 12px;
+  max-width: 420px;
+  font-size: 0.85rem;
+}
+
+.hint.bad {
+  color: #8a1f11;
+}
+
+.suggestions {
+  list-style: none;
+  margin: -6px 0 12px;
+  padding: 0;
+  max-width: 420px;
+  border: 1px solid #ccc;
+  background: #fff;
+}
+
+.suggestions button {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 8px;
+  text-align: left;
+  background: #fff;
+  border: 0;
+  border-bottom: 1px solid #eee;
+  font: inherit;
+  cursor: pointer;
+}
+
+.suggestions button:hover {
+  background: #e8eef5;
+}
+
 .texto {
   white-space: pre-wrap;
 }

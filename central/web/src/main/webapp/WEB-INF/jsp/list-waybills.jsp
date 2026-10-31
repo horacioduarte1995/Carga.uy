@@ -41,7 +41,7 @@
             <th>Fecha viaje</th>
             <th>Rubro</th>
             <th>Tipo carga</th>
-            <th>Volumen</th>
+            <th>Volumen (t)</th>
             <th>Origen</th>
             <th>Destino</th>
             <th>Estado</th>
@@ -55,7 +55,7 @@
                 <td>${waybill.tripDate}</td>
                 <td>${waybill.industry.name}</td>
                 <td>${waybill.cargoType.name}</td>
-                <td>${waybill.volume}</td>
+                <td>${waybill.volume / 1000}</td>
                 <td>${waybill.origin}</td>
                 <td>${waybill.destination}</td>
                 <%-- El estado se guarda con el nombre del enum, en inglés; la pantalla sigue en español --%>

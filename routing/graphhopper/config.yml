@@ -1,0 +1,23 @@
+# GraphHopper con max_weight, la etiqueta maxweight de OpenStreetMap (toneladas).
+# El central manda un custom model que descarta las vías con max_weight menor al peso del camión.
+# ch no se precalcula: un custom model por pedido no puede usar contraction hierarchies.
+graphhopper:
+  datareader.file: /data/uruguay-latest.osm.pbf
+  graph.location: /data/graph-cache
+  graph.encoded_values: car_access, car_average_speed, max_weight
+  import.osm.ignored_highways: footway,cycleway,path,pedestrian,steps
+  profiles:
+    - name: car
+      custom_model_files: [carga.json]
+  profiles_ch: []
+  profiles_lm: []
+
+server:
+  application_connectors:
+    - type: http
+      port: 8989
+      bind_host: 0.0.0.0
+  admin_connectors:
+    - type: http
+      port: 8990
+      bind_host: 127.0.0.1

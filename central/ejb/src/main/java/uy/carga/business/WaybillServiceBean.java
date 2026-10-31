@@ -6,8 +6,11 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import uy.carga.business.dto.AddressMatch;
+import uy.carga.business.dto.AddressSearch;
 import uy.carga.business.dto.CreateWaybillRequest;
 import uy.carga.business.exception.BusinessException;
+import uy.carga.integration.route.PlaceGeocoder;
 import uy.carga.domain.Driver;
 import uy.carga.domain.Company;
 import uy.carga.domain.WaybillStatus;
@@ -28,6 +31,14 @@ public class WaybillServiceBean implements WaybillServiceLocal, WaybillServiceRe
     @EJB
     private CatalogDaoLocal catalogDao;
 
+    @EJB
+    private WaybillRouteBean routes;
+
+    @EJB
+    private PlaceGeocoder geocoder;
+
+    public static final String MAP_DOWN = "No se pudo consultar el mapa. Probá de nuevo en unos segundos.";
+
     @Override
     public Waybill createWaybill(Long companyId, String user, CreateWaybillRequest request) throws BusinessException {
         validateRequest(request);
@@ -47,8 +58,8 @@ public class WaybillServiceBean implements WaybillServiceLocal, WaybillServiceRe
             throw new BusinessException("Tipo de carga inexistente en el catalogo.");
         }
 
-        // Origen y destino siguen viajando como nombres, pero tienen que ser del catálogo: sus
-        // coordenadas son las que usa la regla de desvío de ruta (CUC-02)
+        // Origen y destino se eligen del catálogo. Las coordenadas las pide Nominatim; si no
+        // responde, la Guía se crea igual (RNF-03).
         Locality origin = catalogDao.findLocalityByName(request.getOrigin());
         if (origin == null) {
             throw new BusinessException("El origen tiene que ser una localidad del catalogo.");
@@ -64,14 +75,19 @@ public class WaybillServiceBean implements WaybillServiceLocal, WaybillServiceRe
         waybill.setCargoType(cargoType);
         waybill.setVolume(request.getVolume());
         waybill.setTripDate(request.getTripDate());
-        waybill.setOrigin(origin.getName());
+        waybill.setOrigin(request.getOrigin().trim());
+        waybill.setOriginAddress(request.getOriginAddress().trim());
         waybill.setOriginLocality(origin);
-        waybill.setDestination(destination.getName());
+        waybill.setDestination(request.getDestination().trim());
+        waybill.setDestinationAddress(request.getDestinationAddress().trim());
         waybill.setDestinationLocality(destination);
         waybill.setStatus(WaybillStatus.PENDING_ASSIGNMENT);
         waybill.setVersion(0);
         waybill.setCreatedBy(user);
         waybill.setCreatedAt(LocalDateTime.now());
+        applyConfirmed(waybill, request.getOriginLatitude(), request.getOriginLongitude(), true);
+        applyConfirmed(waybill, request.getDestinationLatitude(), request.getDestinationLongitude(), false);
+        routes.geocodeForCreate(waybill);
 
         return waybillDao.save(waybill);
     }
@@ -103,6 +119,9 @@ public class WaybillServiceBean implements WaybillServiceLocal, WaybillServiceRe
         waybill.setDriver(driver);
         waybill.setStatus(WaybillStatus.ASSIGNED);
         waybill.changedFromFrontOffice();
+        // La ruta por peso recién se puede calcular con el vehículo asignado. Si GraphHopper
+        // falla, la asignación queda hecha y el aviso queda en la Guía.
+        routes.plan(waybill);
 
         // Mock: en el futuro aqui se notifica al componente movil del chofer.
         return waybillDao.update(waybill);
@@ -135,6 +154,48 @@ public class WaybillServiceBean implements WaybillServiceLocal, WaybillServiceRe
     @Override
     public List<Locality> listLocalities() {
         return catalogDao.listLocalities();
+    }
+
+    @Override
+    public AddressSearch searchAddresses(String localityName, String query) throws BusinessException {
+        if (localityName == null || localityName.isBlank()) {
+            throw new BusinessException("Elegí la localidad antes de buscar la dirección.");
+        }
+        if (query == null || query.trim().length() < 3) {
+            throw new BusinessException("Escribí al menos 3 caracteres de la dirección.");
+        }
+        if (query.trim().length() > 200) {
+            throw new BusinessException("La dirección admite hasta 200 caracteres.");
+        }
+        Locality locality = catalogDao.findLocalityByName(localityName.trim());
+        if (locality == null) {
+            throw new BusinessException("La localidad tiene que ser una del catalogo.");
+        }
+        PlaceGeocoder.Suggestions suggestions = geocoder.suggest(query.trim(), localityName.trim(), locality.getDepartment());
+        if (suggestions.status() == PlaceGeocoder.Status.UNAVAILABLE) {
+            return new AddressSearch(false, List.of());
+        }
+        List<AddressMatch> matches = suggestions.hits().stream()
+                .map(hit -> new AddressMatch(hit.label(), hit.latitude(), hit.longitude()))
+                .toList();
+        return new AddressSearch(true, matches);
+    }
+
+    /** El punto que eligió en la lista, si cae en Uruguay. Si no, Nominatim lo resuelve al guardar. */
+    private static void applyConfirmed(Waybill waybill, Double latitude, Double longitude, boolean origin) {
+        if (latitude == null || longitude == null) {
+            return;
+        }
+        if (latitude < -35.5 || latitude > -30.0 || longitude < -58.6 || longitude > -53.0) {
+            return;
+        }
+        if (origin) {
+            waybill.setOriginLatitude(latitude);
+            waybill.setOriginLongitude(longitude);
+        } else {
+            waybill.setDestinationLatitude(latitude);
+            waybill.setDestinationLongitude(longitude);
+        }
     }
 
     @Override
@@ -174,6 +235,15 @@ public class WaybillServiceBean implements WaybillServiceLocal, WaybillServiceRe
         }
         if (request.getDestination() == null || request.getDestination().isBlank()) {
             throw new BusinessException("Destino obligatorio.");
+        }
+        if (request.getOriginAddress() == null || request.getOriginAddress().isBlank()) {
+            throw new BusinessException("La dirección de origen es obligatoria.");
+        }
+        if (request.getDestinationAddress() == null || request.getDestinationAddress().isBlank()) {
+            throw new BusinessException("La dirección de destino es obligatoria.");
+        }
+        if (request.getOriginAddress().trim().length() > 200 || request.getDestinationAddress().trim().length() > 200) {
+            throw new BusinessException("La dirección admite hasta 200 caracteres.");
         }
     }
 }

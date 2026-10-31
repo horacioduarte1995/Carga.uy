@@ -7,6 +7,7 @@ import type {
   AssignableDriver,
   AssignableVehicle,
   CompanyOption,
+  AddressMatch,
   Locality,
   NamedRef,
   Role,
@@ -131,6 +132,11 @@ export function listCargoTypes() {
 
 export function listLocalities() {
   return request<Locality[]>('/api/waybills/catalogs/localities');
+}
+
+export function searchAddresses(locality: string, query: string) {
+  const params = new URLSearchParams({ locality, q: query });
+  return request<AddressMatch[]>(`/api/waybills/catalogs/addresses?${params}`);
 }
 
 export function listAuthorizedVehicles(waybillId: number) {

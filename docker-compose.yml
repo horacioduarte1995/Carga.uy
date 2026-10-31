@@ -62,9 +62,14 @@ services:
       # Métrica del tamaño de la cola. Vacías, el central usa 15 y 5 segundos
       QUEUE_SIZE_POLL_INTERVAL_SECONDS: ${QUEUE_SIZE_POLL_INTERVAL_SECONDS:-}
       QUEUE_SIZE_POLL_TIMEOUT_SECONDS: ${QUEUE_SIZE_POLL_TIMEOUT_SECONDS:-}
-      # Tolerancias de exceso de carga y de desvío de ruta. Vacías, el central usa 5 y 20
+      # Tolerancias de exceso de carga (%) y de desvío de ruta (metros). Vacías, el central usa 5 y 500
       EXCESS_WEIGHT_TOLERANCE_PERCENT: ${EXCESS_WEIGHT_TOLERANCE_PERCENT:-}
-      ROUTE_DEVIATION_TOLERANCE_PERCENT: ${ROUTE_DEVIATION_TOLERANCE_PERCENT:-}
+      ROUTE_DEVIATION_TOLERANCE_METERS: ${ROUTE_DEVIATION_TOLERANCE_METERS:-}
+      # Nominatim público y GraphHopper del compose. Si no responden, la Guía se crea igual
+      NOMINATIM_URL: ${NOMINATIM_URL:-https://nominatim.openstreetmap.org}
+      NOMINATIM_USER_AGENT: ${NOMINATIM_USER_AGENT:-Carga.UY/1.0 (laboratorio JAVA EE, Uruguay)}
+      GRAPHHOPPER_URL: ${GRAPHHOPPER_URL:-http://graphhopper:8989}
+      ROUTE_PLAN_RETRY_SECONDS: ${ROUTE_PLAN_RETRY_SECONDS:-}
       # Clave para pedirle pesajes al nodo de balanzas (en http://weighing-node:8080). Sin ella el
       # central arranca igual, pero no puede detectar exceso de carga
       WEIGHING_NODE_API_KEY: ${WEIGHING_NODE_API_KEY}
@@ -124,6 +129,24 @@ services:
       QUARKUS_PROFILE: prod,tracing-${TRACING:-off}
     ports:
       - "8082:8080"
+  # Ruta prevista por peso (CUC-05). La primera vez baja el mapa de Uruguay y arma el grafo:
+  # tarda y pide RAM. El central no lo espera: si todavía no responde, la Guía se asigna igual.
+  graphhopper:
+    logging: *logging
+    image: israelhikingmap/graphhopper:10.2
+    ports:
+      - "8989:8989"
+    volumes:
+      - graphhopper_data:/data
+      - ./routing/graphhopper/config.yml:/graphhopper/config-example.yml:ro
+      - ./routing/graphhopper/carga.json:/graphhopper/carga.json:ro
+    command:
+      - --url
+      - https://download.geofabrik.de/south-america/uruguay-latest.osm.pbf
+      - --host
+      - "0.0.0.0"
+      - --graph-cache
+      - /data/graph-cache
 
   # Observabilidad (D3): solo con el perfil, para no gastar RAM cuando no se usa.
   # docker compose --profile observability up, o COMPOSE_PROFILES=observability en el .env
@@ -156,3 +179,4 @@ volumes:
   postgres_data:
   central_data:
   broker_data:
+  graphhopper_data:

@@ -2,6 +2,7 @@ package uy.carga.business;
 
 import jakarta.ejb.Local;
 import java.util.List;
+import uy.carga.business.dto.AddressSearch;
 import uy.carga.business.dto.CreateWaybillRequest;
 import uy.carga.business.exception.BusinessException;
 import uy.carga.domain.Driver;
@@ -27,6 +28,8 @@ public interface WaybillServiceLocal {
     List<CargoType> listCargoTypes();
 
     List<Locality> listLocalities();
+
+    AddressSearch searchAddresses(String localityName, String query) throws BusinessException;
 
     List<Vehicle> listAuthorizedVehicles(Long companyId, Long waybillId) throws BusinessException;
 

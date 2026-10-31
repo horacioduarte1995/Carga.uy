@@ -44,8 +44,8 @@
             </select>
         </label>
 
-        <label>Volumen (kg)
-            <input type="number" name="volume" step="0.01" min="0.01" required
+        <label>Volumen (t)
+            <input type="number" name="volume" step="0.001" min="0.001" required
                    value="${form.volume}">
         </label>
 
@@ -57,8 +57,16 @@
             <input type="text" name="origin" required maxlength="200" value="${form.origin}">
         </label>
 
+        <label>Dirección de origen
+            <input type="text" name="originAddress" required maxlength="200" value="${form.originAddress}">
+        </label>
+
         <label>Destino
             <input type="text" name="destination" required maxlength="200" value="${form.destination}">
+        </label>
+
+        <label>Dirección de destino
+            <input type="text" name="destinationAddress" required maxlength="200" value="${form.destinationAddress}">
         </label>
 
         <div class="actions">

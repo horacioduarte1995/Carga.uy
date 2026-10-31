@@ -19,6 +19,8 @@ import uy.carga.domain.TripEventType;
 import uy.carga.domain.Vehicle;
 import uy.carga.domain.Waybill;
 import uy.carga.domain.WaybillStatus;
+import uy.carga.integration.route.PlaceGeocoder;
+import uy.carga.integration.route.PlannedRouteClient;
 import uy.carga.persistence.CatalogDaoLocal;
 import uy.carga.persistence.WaybillDaoLocal;
 
@@ -109,6 +111,16 @@ class WaybillFrontOfficeVersionTest {
             @Override
             public List<Waybill> listAssignedToDriver(Long driverId) {
                 throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public List<Waybill> pendingGeocodes() {
+                return List.of();
+            }
+
+            @Override
+            public List<Waybill> pendingRoutes() {
+                return List.of();
             }
         };
         CatalogDaoLocal catalog = new CatalogDaoLocal() {
@@ -215,9 +227,20 @@ class WaybillFrontOfficeVersionTest {
                 throw new UnsupportedOperationException();
             }
         };
+        WaybillRouteBean routes = new WaybillRouteBean();
+        set(routes, "geocoder", new PlaceGeocoder() {
+            @Override
+            public PlaceGeocoder.Outcome locate(String address, String name, String department) {
+                return PlaceGeocoder.Outcome.unavailable();
+            }
+        });
+        set(routes, "routes", new PlannedRouteClient() {
+        });
+        set(routes, "waybillDao", waybills);
         WaybillServiceBean service = new WaybillServiceBean();
         set(service, "waybillDao", waybills);
         set(service, "catalogDao", catalog);
+        set(service, "routes", routes);
         return service;
     }
 
@@ -229,6 +252,8 @@ class WaybillFrontOfficeVersionTest {
         request.setTripDate(LocalDate.now().plusDays(1));
         request.setOrigin("Montevideo");
         request.setDestination("Paysandu");
+        request.setOriginAddress("Rambla 25 de Agosto 123");
+        request.setDestinationAddress("18 de Julio 500");
         return request;
     }
 

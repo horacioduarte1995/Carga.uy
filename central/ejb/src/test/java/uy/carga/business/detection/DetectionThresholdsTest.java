@@ -26,14 +26,14 @@ class DetectionThresholdsTest {
     }
 
     @Test
-    void routeDeviationUsesTwentyPercentByDefault() {
-        assertEquals(20, DetectionThresholds.parse(null, null).routeDeviationTolerancePercent());
-        assertEquals(20, DetectionThresholds.parse(null, " ").routeDeviationTolerancePercent());
+    void routeDeviationUsesFiveHundredMetersByDefault() {
+        assertEquals(500, DetectionThresholds.parse(null, null).routeDeviationToleranceMeters());
+        assertEquals(500, DetectionThresholds.parse(null, " ").routeDeviationToleranceMeters());
     }
 
     @Test
     void routeDeviationCanBeConfigured() {
-        assertEquals(35, DetectionThresholds.parse(null, "35").routeDeviationTolerancePercent());
+        assertEquals(800, DetectionThresholds.parse(null, "800").routeDeviationToleranceMeters());
         assertThrows(IllegalStateException.class, () -> DetectionThresholds.parse(null, "-5"));
     }
 }

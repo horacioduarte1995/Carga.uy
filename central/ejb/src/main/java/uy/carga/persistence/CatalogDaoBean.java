@@ -69,8 +69,21 @@ public class CatalogDaoBean implements CatalogDaoLocal {
 
     @Override
     public Locality findLocalityByName(String name) {
-        return em.createQuery("SELECT l FROM Locality l WHERE lower(l.name) = lower(:name)", Locality.class)
-                .setParameter("name", name.trim())
+        String key = name.trim();
+        Locality byName = em.createQuery("SELECT l FROM Locality l WHERE lower(l.name) = lower(:name)", Locality.class)
+                .setParameter("name", key)
+                .getResultStream()
+                .findFirst()
+                .orElse(null);
+        if (byName != null) {
+            return byName;
+        }
+        // El alta elige departamento. Varios no tienen una localidad con el mismo nombre (Colonia, Flores).
+        return em.createQuery(
+                        "SELECT l FROM Locality l WHERE lower(l.department) = lower(:name) ORDER BY l.name",
+                        Locality.class)
+                .setParameter("name", key)
+                .setMaxResults(1)
                 .getResultStream()
                 .findFirst()
                 .orElse(null);

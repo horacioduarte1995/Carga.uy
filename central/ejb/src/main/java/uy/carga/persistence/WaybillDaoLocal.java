@@ -16,4 +16,10 @@ public interface WaybillDaoLocal {
     List<Waybill> listByCompany(Long companyId);
 
     List<Waybill> listAssignedToDriver(Long driverId);
+
+    /** Guías a las que todavía les falta geocodificar el origen o el destino. */
+    List<Waybill> pendingGeocodes();
+
+    /** Guías con vehículo y coordenadas, todavía sin la ruta prevista. */
+    List<Waybill> pendingRoutes();
 }

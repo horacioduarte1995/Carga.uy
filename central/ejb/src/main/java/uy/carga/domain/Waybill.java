@@ -14,8 +14,10 @@ import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import jakarta.json.bind.annotation.JsonbTransient;
 import lombok.Getter;
 import lombok.Setter;
+import org.locationtech.jts.geom.LineString;
 
 @Getter
 @Setter
@@ -53,9 +55,17 @@ public class Waybill implements Serializable {
     @Column(nullable = false, length = 200)
     private String destination;
 
+    /** Calle y número, o un lugar concreto. Nominatim geocodifica esto dentro de la localidad. */
+    @Column(name = "origin_address", length = 200)
+    private String originAddress;
+
+    @Column(name = "destination_address", length = 200)
+    private String destinationAddress;
+
     /**
-     * Las localidades del catálogo de origin y destination: dan las coordenadas para el desvío de
-     * ruta (CUC-02). Vacías en las Guías creadas antes del catálogo, que no se evalúan.
+     * Las localidades del catálogo de origin y destination. Las coordenadas que usa la ruta son
+     * las de Nominatim, guardadas abajo; las del catálogo son el respaldo si Nominatim no encuentra
+     * el lugar.
      */
     @ManyToOne
     @JoinColumn(name = "origin_locality_id")
@@ -64,6 +74,31 @@ public class Waybill implements Serializable {
     @ManyToOne
     @JoinColumn(name = "destination_locality_id")
     private Locality destinationLocality;
+
+    /** Coordenadas geocodificadas. Vacías si Nominatim no respondió: se completan después. */
+    @Column(name = "origin_latitude")
+    private Double originLatitude;
+
+    @Column(name = "origin_longitude")
+    private Double originLongitude;
+
+    @Column(name = "destination_latitude")
+    private Double destinationLatitude;
+
+    @Column(name = "destination_longitude")
+    private Double destinationLongitude;
+
+    /**
+     * Ruta prevista por carretera, calculada al asignar el vehículo. La regla de desvío mide contra
+     * esta línea. No se serializa: es una geometría, no un dato de la pantalla.
+     */
+    @JsonbTransient
+    @Column(name = "planned_route", columnDefinition = "geography(LineString,4326)")
+    private LineString plannedRoute;
+
+    /** Aviso cuando Nominatim o GraphHopper fallan. La Guía se guarda igual. */
+    @Column(name = "route_notice", length = 300)
+    private String routeNotice;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 40)

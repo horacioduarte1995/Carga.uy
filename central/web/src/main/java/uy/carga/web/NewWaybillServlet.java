@@ -37,10 +37,12 @@ public class NewWaybillServlet extends HttpServlet {
         try {
             request.setIndustryId(parseLong(req.getParameter("industryId")));
             request.setCargoTypeId(parseLong(req.getParameter("cargoTypeId")));
-            request.setVolume(parseDecimal(req.getParameter("volume")));
+            request.setVolume(kilograms(parseDecimal(req.getParameter("volume"))));
             request.setTripDate(parseDate(req.getParameter("tripDate")));
             request.setOrigin(req.getParameter("origin"));
             request.setDestination(req.getParameter("destination"));
+            request.setOriginAddress(req.getParameter("originAddress"));
+            request.setDestinationAddress(req.getParameter("destinationAddress"));
 
             Waybill waybill = waybillService.createWaybill(user.getCompanyId(), user.getName(), request);
 
@@ -51,6 +53,9 @@ public class NewWaybillServlet extends HttpServlet {
                 resp.sendRedirect(req.getContextPath() + "/waybills?created=" + waybill.getId());
             }
         } catch (BusinessException | IllegalArgumentException ex) {
+            if (request.getVolume() != null) {
+                request.setVolume(request.getVolume().movePointLeft(3));
+            }
             req.setAttribute("error", ex.getMessage());
             req.setAttribute("form", request);
             loadCatalogs(req);
@@ -70,6 +75,11 @@ public class NewWaybillServlet extends HttpServlet {
             return null;
         }
         return Long.valueOf(value);
+    }
+
+    /** La pantalla pide toneladas. La Guía guarda kilos. */
+    private static BigDecimal kilograms(BigDecimal tonnes) {
+        return tonnes == null ? null : tonnes.movePointRight(3);
     }
 
     private BigDecimal parseDecimal(String value) {
