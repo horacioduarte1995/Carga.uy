@@ -51,6 +51,8 @@ central/Dockerfile.local
 tracking-node/avast-root.cer
 tracking-node/avast-root.pem
 tracking-node/Dockerfile.local
+pdi-node/Dockerfile.local
+pdi-node/avast-root.cer
 docker-compose.override.yml
 # Config de IntelliJ ligada a esta máquina: misc.xml referencia un SDK
 # llamado "24 (2)", que no existe en las otras máquinas del grupo.

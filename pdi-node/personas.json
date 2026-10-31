@@ -1,0 +1,24 @@
+[
+  {
+    "nroDocumento": "11111111",
+    "nombre1": "Ana",
+    "nombre2": "María",
+    "apellido1": "López",
+    "apellido2": "García",
+    "fechaNacimiento": "1985-03-15",
+    "sexo": "F",
+    "nacionalidad": "URY",
+    "lugarNacimiento": "Montevideo"
+  },
+  {
+    "nroDocumento": "22222222",
+    "nombre1": "Mateo",
+    "nombre2": "",
+    "apellido1": "Díaz",
+    "apellido2": "Pereira",
+    "fechaNacimiento": "2015-06-01",
+    "sexo": "M",
+    "nacionalidad": "URY",
+    "lugarNacimiento": "Canelones"
+  }
+]

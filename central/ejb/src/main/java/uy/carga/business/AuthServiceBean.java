@@ -2,9 +2,12 @@ package uy.carga.business;
 
 import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
+import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.logging.Logger;
 import uy.carga.business.exception.BusinessException;
@@ -12,6 +15,8 @@ import uy.carga.domain.Company;
 import uy.carga.domain.LoginEvent;
 import uy.carga.domain.CitizenProfile;
 import uy.carga.domain.UserRole;
+import uy.carga.integration.pdi.PdiGateway;
+import uy.carga.integration.pdi.PdiLookup;
 import uy.carga.persistence.CatalogDaoLocal;
 
 @Stateless
@@ -25,6 +30,14 @@ public class AuthServiceBean implements AuthServiceLocal {
     @EJB
     private CatalogDaoLocal catalog;
 
+    @Inject
+    private PdiGateway pdi;
+
+    public static final String PDI_LATER = "La PDI no respondió. Los datos de la DNIC se completan cuando vuelva a estar disponible.";
+    public static final String MINOR = "La persona es menor de edad.";
+    public static final String UNKNOWN_ID = "La DNIC no registra esa cédula. El perfil quedó con los datos de gub.uy.";
+    private static final ZoneId MONTEVIDEO = ZoneId.of("America/Montevideo");
+
     @Override
     public CitizenProfile findByUid(String uid) {
         List<CitizenProfile> profiles = em.createQuery(
@@ -36,16 +49,59 @@ public class AuthServiceBean implements AuthServiceLocal {
 
     @Override
     public CitizenProfile createProfile(String uid, String name, String email, String nationalId) {
-        // El caso de uso pide completar datos en DNIC. Ese servicio no esta
-        // disponible en el entorno de pruebas, asi que el perfil queda con lo que trae gub.uy.
-        LOG.info("Profile created without a DNIC lookup: the test environment does not expose that service.");
         CitizenProfile profile = new CitizenProfile();
         profile.setUid(uid);
         profile.setName(name == null || name.isBlank() ? "Ciudadano" : name);
         profile.setEmail(email);
         profile.setNationalId(nationalId);
+        // Sin cédula no hay a quién buscar. Si la PDI está caída, el perfil queda y el reintento
+        // completa la fecha de nacimiento. Un menor queda grabado, pero el login no abre sesión.
+        if (nationalId != null && !nationalId.isBlank()) {
+            applyDnic(profile);
+        }
         em.persist(profile);
         return profile;
+    }
+
+    @Override
+    public CitizenProfile refreshPending(String uid) {
+        CitizenProfile profile = findByUid(uid);
+        if (profile != null && profile.isPdiPending() && profile.getNationalId() != null) {
+            applyDnic(profile);
+        }
+        return profile;
+    }
+
+    @Override
+    public void completePendingProfiles() {
+        List<CitizenProfile> pending = em.createQuery(
+                        "SELECT p FROM CitizenProfile p WHERE p.pdiPending = true", CitizenProfile.class)
+                .setMaxResults(10)
+                .getResultList();
+        for (CitizenProfile profile : pending) {
+            applyDnic(profile);
+        }
+    }
+
+    private void applyDnic(CitizenProfile profile) {
+        PdiLookup lookup = pdi.lookup(profile.getNationalId());
+        if (lookup instanceof PdiLookup.Found found) {
+            profile.setBirthDate(found.birthDate());
+            profile.setSex(found.sex());
+            profile.setNationality(found.nationality());
+            profile.setBirthPlace(found.birthPlace());
+            if (found.fullName() != null) {
+                profile.setName(found.fullName());
+            }
+            profile.setPdiPending(false);
+            profile.setPdiNotice(found.ofAge(LocalDate.now(MONTEVIDEO)) ? null : MINOR);
+        } else if (lookup instanceof PdiLookup.NotFound) {
+            profile.setPdiPending(false);
+            profile.setPdiNotice(UNKNOWN_ID);
+        } else if (lookup instanceof PdiLookup.Unavailable) {
+            profile.setPdiPending(true);
+            profile.setPdiNotice(PDI_LATER);
+        }
     }
 
     @Override

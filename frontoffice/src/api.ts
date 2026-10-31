@@ -210,6 +210,7 @@ interface SessionBody {
   empresaId?: number | null;
   nombre?: string | null;
   cedula?: string | null;
+  aviso?: string | null;
 }
 
 function asSession(body: SessionBody): Session {
@@ -221,6 +222,7 @@ function asSession(body: SessionBody): Session {
     nombre: body.nombre ?? null,
     cedula: body.cedula ?? null,
     needsCompany: body.empresaId == null && rol !== 'OFFICIAL',
+    aviso: body.aviso ?? null,
   };
 }
 

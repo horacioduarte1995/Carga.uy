@@ -75,6 +75,9 @@ services:
       WEIGHING_NODE_API_KEY: ${WEIGHING_NODE_API_KEY}
       # Cada cuántos segundos el central pide los pesajes de los viajes del día. Vacía, 300
       WEIGHING_POLL_INTERVAL_SECONDS: ${WEIGHING_POLL_INTERVAL_SECONDS:-}
+      # Simulador de la PDI (DNIC). Si no responde, el login sigue
+      PDI_URL: ${PDI_URL:-http://pdi:8080/dnic}
+      PDI_RETRY_SECONDS: ${PDI_RETRY_SECONDS:-}
     ports:
       - "8080:8080"
     volumes:
@@ -129,6 +132,20 @@ services:
       QUARKUS_PROFILE: prod,tracing-${TRACING:-off}
     ports:
       - "8082:8080"
+  # Simulador de la PDI: Servicio Básico de Información de la DNIC, en SOAP.
+  # El central no lo espera. PDI_SIMULATE_UNAVAILABLE=true deja colgada la consulta (prueba de performance).
+  pdi:
+    logging: *logging
+    build: pdi-node
+    environment:
+      SIMULATE_UNAVAILABLE: ${PDI_SIMULATE_UNAVAILABLE:-false}
+      SIMULATE_DELAY: ${PDI_SIMULATE_DELAY:-PT0S}
+      # El entrypoint copia pdi-node/personas.json acá la primera vez. El archivo montado manda.
+      PDI_PERSONAS: /data/personas.json
+    volumes:
+      - ./pdi-node/personas.json:/data/personas.json:ro
+    ports:
+      - "8083:8080"
   # Ruta prevista por peso (CUC-05). La primera vez baja el mapa de Uruguay y arma el grafo:
   # tarda y pide RAM. El central no lo espera: si todavía no responde, la Guía se asigna igual.
   graphhopper:

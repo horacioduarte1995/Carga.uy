@@ -205,6 +205,7 @@ export function App() {
       <header>
         <h1>carga.uy</h1>
         <p className="muted">{session ? subtitle(session) : 'Frontoffice'}</p>
+        {session?.aviso && <p className="error">{session.aviso}</p>}
       </header>
       {session && (
         <nav>

@@ -12,6 +12,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.io.Serializable;
+import java.time.LocalDate;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
@@ -40,6 +41,25 @@ public class CitizenProfile implements Serializable {
 
     @Column(name = "national_id", length = 20)
     private String nationalId;
+
+    /** La completa la DNIC. Null mientras la PDI no respondió. */
+    private LocalDate birthDate;
+
+    @Column(length = 1)
+    private String sex;
+
+    @Column(length = 3)
+    private String nationality;
+
+    @Column(name = "birth_place", length = 80)
+    private String birthPlace;
+
+    @Column(name = "pdi_notice", length = 300)
+    private String pdiNotice;
+
+    /** Quedó el login hecho y falta la DNIC. El reintento lo completa. Null en filas viejas es lo mismo que false. */
+    @Column(name = "pdi_pending")
+    private boolean pdiPending;
 
     @Enumerated(EnumType.STRING)
     @Column(length = 20)

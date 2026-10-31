@@ -76,13 +76,15 @@ public class SessionResource {
         }
     }
 
-    private static SessionBody body(SessionUser user) {
+    private SessionBody body(SessionUser user) {
         SessionBody body = new SessionBody();
         body.usuarioId = user.getUid();
         body.rol = user.getRole();
         body.empresaId = user.getCompanyId();
         body.nombre = user.getName();
         body.cedula = user.getNationalId();
+        CitizenProfile profile = auth.findByUid(user.getUid());
+        body.aviso = profile == null ? null : profile.getPdiNotice();
         return body;
     }
 
@@ -107,6 +109,7 @@ public class SessionResource {
         public Long empresaId;
         public String nombre;
         public String cedula;
+        public String aviso;
     }
 
     public static class LinkRequest {

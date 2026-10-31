@@ -14,6 +14,12 @@ public interface AuthServiceLocal {
 
     CitizenProfile createProfile(String uid, String name, String email, String nationalId);
 
+    /** Vuelve a preguntar a la DNIC si este perfil quedó pendiente. */
+    CitizenProfile refreshPending(String uid);
+
+    /** Perfiles cuyo login siguió porque la PDI no respondió. */
+    void completePendingProfiles();
+
     CitizenProfile linkCompany(Long profileId, Long companyId, UserRole role) throws BusinessException;
 
     void recordLoginEvent(String identifier, String result, String detail);

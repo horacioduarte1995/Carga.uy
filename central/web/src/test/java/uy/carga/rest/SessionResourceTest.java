@@ -162,11 +162,21 @@ class SessionResourceTest {
 
         @Override
         public CitizenProfile findByUid(String uid) {
-            throw new UnsupportedOperationException();
+            return null;
         }
 
         @Override
         public CitizenProfile createProfile(String uid, String name, String email, String nationalId) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public CitizenProfile refreshPending(String uid) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void completePendingProfiles() {
             throw new UnsupportedOperationException();
         }
 

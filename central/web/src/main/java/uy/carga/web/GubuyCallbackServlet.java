@@ -9,8 +9,11 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import uy.carga.business.AuthServiceBean;
 import uy.carga.business.AuthServiceLocal;
 import uy.carga.business.DriverAccessServiceLocal;
 import uy.carga.domain.CitizenProfile;
@@ -73,6 +76,13 @@ public class GubuyCallbackServlet extends HttpServlet {
             CitizenProfile profile = auth.findByUid(identity.getUid());
             if (profile == null) {
                 profile = auth.createProfile(identity.getUid(), identity.getName(), identity.getEmail(), identity.getNationalId());
+            } else if (profile.isPdiPending()) {
+                profile = auth.refreshPending(identity.getUid());
+            }
+            if (isMinor(profile)) {
+                auth.recordLoginEvent(identity.getUid(), "RECHAZADO", "menor de edad");
+                redirectWithError(req, resp, profile.getPdiNotice() == null ? AuthServiceBean.MINOR : profile.getPdiNotice());
+                return;
             }
             auth.recordLoginEvent(identity.getUid(), "OK", "login");
 
@@ -101,6 +111,11 @@ public class GubuyCallbackServlet extends HttpServlet {
             auth.recordLoginEvent(null, "ERROR", "internal error");
             redirectWithError(req, resp, "No se pudo completar el inicio de sesion.");
         }
+    }
+
+    private static boolean isMinor(CitizenProfile profile) {
+        LocalDate birth = profile.getBirthDate();
+        return birth != null && birth.plusYears(18).isAfter(LocalDate.now(ZoneId.of("America/Montevideo")));
     }
 
     private static void redirectWithError(HttpServletRequest req, HttpServletResponse resp, String message)
