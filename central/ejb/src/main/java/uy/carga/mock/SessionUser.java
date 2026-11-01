@@ -7,7 +7,9 @@ import uy.carga.domain.CitizenProfile;
 import uy.carga.domain.UserRole;
 
 /**
- * Usuario autenticado en la sesion HTTP. La identidad viene de gub.uy.
+ * Usuario autenticado en la sesion HTTP.
+ * En el frontoffice la identidad viene de gub.uy y profileId es de CitizenProfile.
+ * En el backoffice profileId es el id de BackofficeUser, no de CitizenProfile.
  */
 @Getter
 public class SessionUser implements Serializable {
@@ -61,6 +63,11 @@ public class SessionUser implements Serializable {
     }
 
     public String getHome() {
+        // Antes del chequeo de companyId: AUTHORITY y ADMIN no tienen empresa, y si no
+        // este método los mandaría a /profile/company. Los roles de siempre siguen igual.
+        if (UserRole.AUTHORITY.name().equals(role) || UserRole.ADMIN.name().equals(role)) {
+            return "/backoffice";
+        }
         if (companyId == null || role == null) {
             return "/profile/company";
         }
