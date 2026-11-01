@@ -63,6 +63,9 @@ services:
       BACKOFFICE_AUTHORITY_PASSWORD: ${BACKOFFICE_AUTHORITY_PASSWORD}
       TZ: America/Montevideo
       JAVA_TOOL_OPTIONS: -Duser.timezone=America/Montevideo
+      # Juego de datos de prueba (empresas, vehículos, guías, fiscalización). true al hacer
+      # docker compose up; SEED_TEST_DATA=false lo deja apagado. Los catálogos cargan igual.
+      SEED_TEST_DATA: ${SEED_TEST_DATA:-true}
       # Trazas a Jaeger (on/off); las métricas van siempre a Prometheus, y si no está no pasa nada
       TRACING: ${TRACING:-off}
       # Métrica del tamaño de la cola. Vacías, el central usa 15 y 5 segundos
