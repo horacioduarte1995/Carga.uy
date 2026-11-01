@@ -34,5 +34,1733 @@
     "daysAgo": 0,
     "time": "09:30",
     "grossWeightKg": 46500
+  },
+  {
+    "id": "f15e0001-0000-4000-8000-000000000001",
+    "licensePlate": "STP 1001",
+    "tollStationId": "PEAJE-MERCEDES",
+    "tollStationName": "Peaje Mercedes",
+    "daysAgo": 15,
+    "time": "08:30",
+    "grossWeightKg": 22000
+  },
+  {
+    "id": "f15e0001-0000-4000-8000-000000000002",
+    "licensePlate": "STP 1008",
+    "tollStationId": "PEAJE-PANDO",
+    "tollStationName": "Peaje Pando",
+    "daysAgo": 15,
+    "time": "08:30",
+    "grossWeightKg": 22000
+  },
+  {
+    "id": "f15e0001-0000-4000-8000-000000000003",
+    "licensePlate": "STP 1015",
+    "tollStationId": "PEAJE-CENTENARIO",
+    "tollStationName": "Peaje Centenario",
+    "daysAgo": 15,
+    "time": "08:30",
+    "grossWeightKg": 22000
+  },
+  {
+    "id": "f15e0001-0000-4000-8000-000000000004",
+    "licensePlate": "STP 1022",
+    "tollStationId": "PEAJE-CUFRE",
+    "tollStationName": "Peaje Cufre",
+    "daysAgo": 15,
+    "time": "08:30",
+    "grossWeightKg": 22000
+  },
+  {
+    "id": "f15e0001-0000-4000-8000-000000000005",
+    "licensePlate": "STP 1029",
+    "tollStationId": "PEAJE-QUEBRACHO",
+    "tollStationName": "Peaje Quebracho",
+    "daysAgo": 15,
+    "time": "08:30",
+    "grossWeightKg": 22000
+  },
+  {
+    "id": "f15e0001-0000-4000-8000-000000000006",
+    "licensePlate": "STP 1036",
+    "tollStationId": "PEAJE-SOLIS",
+    "tollStationName": "Peaje Solís",
+    "daysAgo": 15,
+    "time": "08:30",
+    "grossWeightKg": 22000
+  },
+  {
+    "id": "f15e0001-0000-4000-8000-000000000007",
+    "licensePlate": "STP 1043",
+    "tollStationId": "PEAJE-GARZON",
+    "tollStationName": "Peaje Garzón",
+    "daysAgo": 15,
+    "time": "08:30",
+    "grossWeightKg": 22000
+  },
+  {
+    "id": "f15e0001-0000-4000-8000-000000000008",
+    "licensePlate": "STP 1050",
+    "tollStationId": "PEAJE-SANTA-LUCIA",
+    "tollStationName": "Peaje Santa Lucía",
+    "daysAgo": 15,
+    "time": "08:30",
+    "grossWeightKg": 22000
+  },
+  {
+    "id": "f15e0001-0000-4000-8000-000000000009",
+    "licensePlate": "STP 1001",
+    "tollStationId": "PEAJE-MERCEDES",
+    "tollStationName": "Peaje Mercedes",
+    "daysAgo": 45,
+    "time": "13:15",
+    "grossWeightKg": 22000
+  },
+  {
+    "id": "f15e0001-0000-4000-8000-000000000010",
+    "licensePlate": "STP 1008",
+    "tollStationId": "PEAJE-PANDO",
+    "tollStationName": "Peaje Pando",
+    "daysAgo": 45,
+    "time": "13:15",
+    "grossWeightKg": 22000
+  },
+  {
+    "id": "f15e0001-0000-4000-8000-000000000011",
+    "licensePlate": "STP 1015",
+    "tollStationId": "PEAJE-CENTENARIO",
+    "tollStationName": "Peaje Centenario",
+    "daysAgo": 45,
+    "time": "13:15",
+    "grossWeightKg": 22000
+  },
+  {
+    "id": "f15e0001-0000-4000-8000-000000000012",
+    "licensePlate": "STP 1022",
+    "tollStationId": "PEAJE-CUFRE",
+    "tollStationName": "Peaje Cufre",
+    "daysAgo": 45,
+    "time": "13:15",
+    "grossWeightKg": 22000
+  },
+  {
+    "id": "f15e0001-0000-4000-8000-000000000013",
+    "licensePlate": "STP 1029",
+    "tollStationId": "PEAJE-QUEBRACHO",
+    "tollStationName": "Peaje Quebracho",
+    "daysAgo": 45,
+    "time": "13:15",
+    "grossWeightKg": 22000
+  },
+  {
+    "id": "f15e0001-0000-4000-8000-000000000014",
+    "licensePlate": "STP 1036",
+    "tollStationId": "PEAJE-SOLIS",
+    "tollStationName": "Peaje Solís",
+    "daysAgo": 45,
+    "time": "13:15",
+    "grossWeightKg": 22000
+  },
+  {
+    "id": "f15e0001-0000-4000-8000-000000000015",
+    "licensePlate": "STP 1043",
+    "tollStationId": "PEAJE-GARZON",
+    "tollStationName": "Peaje Garzón",
+    "daysAgo": 45,
+    "time": "13:15",
+    "grossWeightKg": 22000
+  },
+  {
+    "id": "f15e0001-0000-4000-8000-000000000016",
+    "licensePlate": "STP 1050",
+    "tollStationId": "PEAJE-SANTA-LUCIA",
+    "tollStationName": "Peaje Santa Lucía",
+    "daysAgo": 45,
+    "time": "13:15",
+    "grossWeightKg": 22000
+  },
+  {
+    "id": "f15e0001-0000-4000-8000-000000000017",
+    "licensePlate": "STP 1001",
+    "tollStationId": "PEAJE-MERCEDES",
+    "tollStationName": "Peaje Mercedes",
+    "daysAgo": 90,
+    "time": "17:45",
+    "grossWeightKg": 22000
+  },
+  {
+    "id": "f15e0001-0000-4000-8000-000000000018",
+    "licensePlate": "STP 1008",
+    "tollStationId": "PEAJE-PANDO",
+    "tollStationName": "Peaje Pando",
+    "daysAgo": 90,
+    "time": "17:45",
+    "grossWeightKg": 22000
+  },
+  {
+    "id": "f15e0001-0000-4000-8000-000000000019",
+    "licensePlate": "STP 1015",
+    "tollStationId": "PEAJE-CENTENARIO",
+    "tollStationName": "Peaje Centenario",
+    "daysAgo": 90,
+    "time": "17:45",
+    "grossWeightKg": 22000
+  },
+  {
+    "id": "f15e0001-0000-4000-8000-000000000020",
+    "licensePlate": "STP 1022",
+    "tollStationId": "PEAJE-CUFRE",
+    "tollStationName": "Peaje Cufre",
+    "daysAgo": 90,
+    "time": "17:45",
+    "grossWeightKg": 22000
+  },
+  {
+    "id": "f15e0001-0000-4000-8000-000000000021",
+    "licensePlate": "STP 1029",
+    "tollStationId": "PEAJE-QUEBRACHO",
+    "tollStationName": "Peaje Quebracho",
+    "daysAgo": 90,
+    "time": "17:45",
+    "grossWeightKg": 22000
+  },
+  {
+    "id": "f15e0001-0000-4000-8000-000000000022",
+    "licensePlate": "STP 1036",
+    "tollStationId": "PEAJE-SOLIS",
+    "tollStationName": "Peaje Solís",
+    "daysAgo": 90,
+    "time": "17:45",
+    "grossWeightKg": 22000
+  },
+  {
+    "id": "f15e0001-0000-4000-8000-000000000023",
+    "licensePlate": "STP 1043",
+    "tollStationId": "PEAJE-GARZON",
+    "tollStationName": "Peaje Garzón",
+    "daysAgo": 90,
+    "time": "17:45",
+    "grossWeightKg": 22000
+  },
+  {
+    "id": "f15e0001-0000-4000-8000-000000000024",
+    "licensePlate": "STP 1050",
+    "tollStationId": "PEAJE-SANTA-LUCIA",
+    "tollStationName": "Peaje Santa Lucía",
+    "daysAgo": 90,
+    "time": "17:45",
+    "grossWeightKg": 22000
+  },
+  {
+    "id": "8acce88a-046f-5a08-9780-3f143702c7b0",
+    "licensePlate": "STP 1002",
+    "tollStationId": "PEAJE-SANTA-LUCIA",
+    "tollStationName": "Peaje Santa Lucía",
+    "daysAgo": 0,
+    "time": "07:00",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "f9d19194-0a25-5dc9-88d6-2d3f80973aba",
+    "licensePlate": "STP 1003",
+    "tollStationId": "PEAJE-MERCEDES",
+    "tollStationName": "Peaje Mercedes",
+    "daysAgo": 0,
+    "time": "07:00",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "55d162d1-3a67-5530-8593-185525cd0e15",
+    "licensePlate": "STP 1004",
+    "tollStationId": "PEAJE-PANDO",
+    "tollStationName": "Peaje Pando",
+    "daysAgo": 0,
+    "time": "07:00",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "e7d53dd7-37ff-529a-8014-b556b0ef8ced",
+    "licensePlate": "STP 1005",
+    "tollStationId": "PEAJE-CENTENARIO",
+    "tollStationName": "Peaje Centenario",
+    "daysAgo": 0,
+    "time": "07:00",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "c400ac1d-67db-58d7-918a-f9aa2a53d92d",
+    "licensePlate": "STP 1006",
+    "tollStationId": "PEAJE-CUFRE",
+    "tollStationName": "Peaje Cufre",
+    "daysAgo": 0,
+    "time": "07:00",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "144977af-1536-54d1-8b17-c52d42fc3a84",
+    "licensePlate": "STP 1007",
+    "tollStationId": "PEAJE-QUEBRACHO",
+    "tollStationName": "Peaje Quebracho",
+    "daysAgo": 0,
+    "time": "07:00",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "f173b738-d744-5544-af67-041c6699ea8c",
+    "licensePlate": "STP 1009",
+    "tollStationId": "PEAJE-SOLIS",
+    "tollStationName": "Peaje Solís",
+    "daysAgo": 0,
+    "time": "07:00",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "02b8acf3-9613-5df6-af55-07d1d33abe5d",
+    "licensePlate": "STP 1010",
+    "tollStationId": "PEAJE-GARZON",
+    "tollStationName": "Peaje Garzón",
+    "daysAgo": 0,
+    "time": "07:00",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "fb204255-f1e1-57e5-a2dd-173ffcc64d71",
+    "licensePlate": "STP 1001",
+    "tollStationId": "PEAJE-SANTA-LUCIA",
+    "tollStationName": "Peaje Santa Lucía",
+    "daysAgo": 2,
+    "time": "06:00",
+    "grossWeightKg": 12000
+  },
+  {
+    "id": "ea99e928-1d29-5d50-8180-b433985ea0e2",
+    "licensePlate": "STP 1002",
+    "tollStationId": "PEAJE-MERCEDES",
+    "tollStationName": "Peaje Mercedes",
+    "daysAgo": 3,
+    "time": "07:07",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "122bfd6b-c29d-5050-b46e-e85fcf4e55c1",
+    "licensePlate": "STP 1003",
+    "tollStationId": "PEAJE-PANDO",
+    "tollStationName": "Peaje Pando",
+    "daysAgo": 4,
+    "time": "08:14",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "667026b7-be8e-5340-833a-228e9546a3dc",
+    "licensePlate": "STP 1004",
+    "tollStationId": "PEAJE-CENTENARIO",
+    "tollStationName": "Peaje Centenario",
+    "daysAgo": 5,
+    "time": "09:21",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "4a97ed8d-9dad-57a2-8b70-e6b134029fd6",
+    "licensePlate": "STP 1005",
+    "tollStationId": "PEAJE-CUFRE",
+    "tollStationName": "Peaje Cufre",
+    "daysAgo": 6,
+    "time": "10:28",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "034fa7fe-f5cb-546e-aff4-514c5dc9cce4",
+    "licensePlate": "STP 1006",
+    "tollStationId": "PEAJE-QUEBRACHO",
+    "tollStationName": "Peaje Quebracho",
+    "daysAgo": 7,
+    "time": "11:35",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "e2932057-f932-5bc9-acd8-05214a2cac88",
+    "licensePlate": "STP 1007",
+    "tollStationId": "PEAJE-SOLIS",
+    "tollStationName": "Peaje Solís",
+    "daysAgo": 8,
+    "time": "12:42",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "01fedc87-ef3d-5219-960a-0d6c926acb66",
+    "licensePlate": "STP 1008",
+    "tollStationId": "PEAJE-GARZON",
+    "tollStationName": "Peaje Garzón",
+    "daysAgo": 9,
+    "time": "13:49",
+    "grossWeightKg": 12000
+  },
+  {
+    "id": "b646d3ee-558d-5767-bc0f-234cc5669935",
+    "licensePlate": "STP 1009",
+    "tollStationId": "PEAJE-SANTA-LUCIA",
+    "tollStationName": "Peaje Santa Lucía",
+    "daysAgo": 10,
+    "time": "14:56",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "59ca9263-dc14-5b2c-a1ea-a787efe994ee",
+    "licensePlate": "STP 1010",
+    "tollStationId": "PEAJE-MERCEDES",
+    "tollStationName": "Peaje Mercedes",
+    "daysAgo": 11,
+    "time": "15:03",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "921f7abc-8bbd-59d0-8f89-98646de9bc9c",
+    "licensePlate": "STP 1011",
+    "tollStationId": "PEAJE-PANDO",
+    "tollStationName": "Peaje Pando",
+    "daysAgo": 12,
+    "time": "06:10",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "60b5ac4a-a423-553d-808c-a4d40ca5c268",
+    "licensePlate": "STP 1012",
+    "tollStationId": "PEAJE-CENTENARIO",
+    "tollStationName": "Peaje Centenario",
+    "daysAgo": 13,
+    "time": "07:17",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "c2c38807-ae9e-59d7-95e6-12862d69fc78",
+    "licensePlate": "STP 1013",
+    "tollStationId": "PEAJE-CUFRE",
+    "tollStationName": "Peaje Cufre",
+    "daysAgo": 14,
+    "time": "08:24",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "f1e984e3-25fe-574c-bb57-639bab6889e3",
+    "licensePlate": "STP 1014",
+    "tollStationId": "PEAJE-QUEBRACHO",
+    "tollStationName": "Peaje Quebracho",
+    "daysAgo": 15,
+    "time": "09:31",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "b924f06b-3b8a-5790-bf27-745913b1c5c1",
+    "licensePlate": "STP 1015",
+    "tollStationId": "PEAJE-SOLIS",
+    "tollStationName": "Peaje Solís",
+    "daysAgo": 16,
+    "time": "10:38",
+    "grossWeightKg": 12000
+  },
+  {
+    "id": "b23fbf62-84ae-55e4-8d9a-ee5f1bc195be",
+    "licensePlate": "STP 1016",
+    "tollStationId": "PEAJE-GARZON",
+    "tollStationName": "Peaje Garzón",
+    "daysAgo": 17,
+    "time": "11:45",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "13c6e287-619a-58a9-bece-4e40f2e226dd",
+    "licensePlate": "STP 1017",
+    "tollStationId": "PEAJE-SANTA-LUCIA",
+    "tollStationName": "Peaje Santa Lucía",
+    "daysAgo": 18,
+    "time": "12:52",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "1e7c9612-3ddd-525f-b589-9829ec81fd04",
+    "licensePlate": "STP 1018",
+    "tollStationId": "PEAJE-MERCEDES",
+    "tollStationName": "Peaje Mercedes",
+    "daysAgo": 19,
+    "time": "13:59",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "29fd68f5-2087-5288-827f-5b6ef4839a76",
+    "licensePlate": "STP 1019",
+    "tollStationId": "PEAJE-PANDO",
+    "tollStationName": "Peaje Pando",
+    "daysAgo": 20,
+    "time": "14:06",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "54790c0e-987e-5277-b924-6d7d4aba8796",
+    "licensePlate": "STP 1020",
+    "tollStationId": "PEAJE-CENTENARIO",
+    "tollStationName": "Peaje Centenario",
+    "daysAgo": 21,
+    "time": "15:13",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "90528fdb-fe4a-5c31-a8f5-c8f16b179a89",
+    "licensePlate": "STP 1021",
+    "tollStationId": "PEAJE-CUFRE",
+    "tollStationName": "Peaje Cufre",
+    "daysAgo": 22,
+    "time": "06:20",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "00c227b9-5fd5-51cf-997b-58901a091a1d",
+    "licensePlate": "STP 1022",
+    "tollStationId": "PEAJE-QUEBRACHO",
+    "tollStationName": "Peaje Quebracho",
+    "daysAgo": 23,
+    "time": "07:27",
+    "grossWeightKg": 12000
+  },
+  {
+    "id": "2dd554c7-c774-55a5-a15d-d440b5c827f6",
+    "licensePlate": "STP 1023",
+    "tollStationId": "PEAJE-SOLIS",
+    "tollStationName": "Peaje Solís",
+    "daysAgo": 24,
+    "time": "08:34",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "beed442b-5418-56b4-8bcb-d1cd6518512f",
+    "licensePlate": "STP 1024",
+    "tollStationId": "PEAJE-GARZON",
+    "tollStationName": "Peaje Garzón",
+    "daysAgo": 25,
+    "time": "09:41",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "4783bfa9-af6b-5200-942b-732a7e27ee52",
+    "licensePlate": "STP 1025",
+    "tollStationId": "PEAJE-SANTA-LUCIA",
+    "tollStationName": "Peaje Santa Lucía",
+    "daysAgo": 26,
+    "time": "10:48",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "6f5e62d3-c81f-5556-bea1-a1220ab94842",
+    "licensePlate": "STP 1026",
+    "tollStationId": "PEAJE-MERCEDES",
+    "tollStationName": "Peaje Mercedes",
+    "daysAgo": 27,
+    "time": "11:55",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "367d5b63-f635-5fa1-9349-58ce5ee71dd3",
+    "licensePlate": "STP 1027",
+    "tollStationId": "PEAJE-PANDO",
+    "tollStationName": "Peaje Pando",
+    "daysAgo": 28,
+    "time": "12:02",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "3158e3fa-9027-5ceb-9431-8d30ac412b01",
+    "licensePlate": "STP 1028",
+    "tollStationId": "PEAJE-CENTENARIO",
+    "tollStationName": "Peaje Centenario",
+    "daysAgo": 29,
+    "time": "13:09",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "e99e40e6-7614-5d77-a04b-1b1dde2b5c18",
+    "licensePlate": "STP 1029",
+    "tollStationId": "PEAJE-CUFRE",
+    "tollStationName": "Peaje Cufre",
+    "daysAgo": 30,
+    "time": "14:16",
+    "grossWeightKg": 12000
+  },
+  {
+    "id": "79a73701-d921-5eed-bb84-446c6293af54",
+    "licensePlate": "STP 1030",
+    "tollStationId": "PEAJE-QUEBRACHO",
+    "tollStationName": "Peaje Quebracho",
+    "daysAgo": 31,
+    "time": "15:23",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "71da1992-cf35-51b0-9b52-1712ee486c59",
+    "licensePlate": "STP 1031",
+    "tollStationId": "PEAJE-SOLIS",
+    "tollStationName": "Peaje Solís",
+    "daysAgo": 32,
+    "time": "06:30",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "0b2e8146-651e-5cea-98d0-453082115666",
+    "licensePlate": "STP 1032",
+    "tollStationId": "PEAJE-GARZON",
+    "tollStationName": "Peaje Garzón",
+    "daysAgo": 33,
+    "time": "07:37",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "413cf716-9e5d-5474-a06e-aba8bfdd8201",
+    "licensePlate": "STP 1033",
+    "tollStationId": "PEAJE-SANTA-LUCIA",
+    "tollStationName": "Peaje Santa Lucía",
+    "daysAgo": 34,
+    "time": "08:44",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "9ed8522a-4795-5537-9f40-67e1d4051b84",
+    "licensePlate": "STP 1034",
+    "tollStationId": "PEAJE-MERCEDES",
+    "tollStationName": "Peaje Mercedes",
+    "daysAgo": 35,
+    "time": "09:51",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "846d3784-0589-5d08-81f0-8f501d7ceae5",
+    "licensePlate": "STP 1035",
+    "tollStationId": "PEAJE-PANDO",
+    "tollStationName": "Peaje Pando",
+    "daysAgo": 36,
+    "time": "10:58",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "48abb908-b1b8-5ad7-a589-fbdfc8f2910d",
+    "licensePlate": "STP 1036",
+    "tollStationId": "PEAJE-CENTENARIO",
+    "tollStationName": "Peaje Centenario",
+    "daysAgo": 37,
+    "time": "11:05",
+    "grossWeightKg": 12000
+  },
+  {
+    "id": "bbef15f1-5286-50e8-9469-e01e3e45860f",
+    "licensePlate": "STP 1037",
+    "tollStationId": "PEAJE-CUFRE",
+    "tollStationName": "Peaje Cufre",
+    "daysAgo": 38,
+    "time": "12:12",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "966c7f30-b32b-51ff-b211-fa501507451c",
+    "licensePlate": "STP 1038",
+    "tollStationId": "PEAJE-QUEBRACHO",
+    "tollStationName": "Peaje Quebracho",
+    "daysAgo": 39,
+    "time": "13:19",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "82b81223-4f50-5d1d-a9b7-2c4126184ed2",
+    "licensePlate": "STP 1039",
+    "tollStationId": "PEAJE-SOLIS",
+    "tollStationName": "Peaje Solís",
+    "daysAgo": 40,
+    "time": "14:26",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "227b7627-473e-5b20-87b4-0cca91aee91b",
+    "licensePlate": "STP 1040",
+    "tollStationId": "PEAJE-GARZON",
+    "tollStationName": "Peaje Garzón",
+    "daysAgo": 41,
+    "time": "15:33",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "3ed563ec-76bc-5a68-8a3e-64764ff26447",
+    "licensePlate": "STP 1041",
+    "tollStationId": "PEAJE-SANTA-LUCIA",
+    "tollStationName": "Peaje Santa Lucía",
+    "daysAgo": 42,
+    "time": "06:40",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "8f9b3592-d538-5eb1-9a4e-aa89754c102d",
+    "licensePlate": "STP 1042",
+    "tollStationId": "PEAJE-MERCEDES",
+    "tollStationName": "Peaje Mercedes",
+    "daysAgo": 43,
+    "time": "07:47",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "3d78933f-f1fd-5322-b6c7-f3234598caa1",
+    "licensePlate": "STP 1043",
+    "tollStationId": "PEAJE-PANDO",
+    "tollStationName": "Peaje Pando",
+    "daysAgo": 44,
+    "time": "08:54",
+    "grossWeightKg": 12000
+  },
+  {
+    "id": "a0bca759-1e45-5d87-9dec-9a68b39f88f7",
+    "licensePlate": "STP 1044",
+    "tollStationId": "PEAJE-CENTENARIO",
+    "tollStationName": "Peaje Centenario",
+    "daysAgo": 45,
+    "time": "09:01",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "73581a22-0d1d-5bbd-ba73-604812f872a3",
+    "licensePlate": "STP 1045",
+    "tollStationId": "PEAJE-CUFRE",
+    "tollStationName": "Peaje Cufre",
+    "daysAgo": 46,
+    "time": "10:08",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "7a89b280-1683-5611-9d25-73db2e521b57",
+    "licensePlate": "STP 1046",
+    "tollStationId": "PEAJE-QUEBRACHO",
+    "tollStationName": "Peaje Quebracho",
+    "daysAgo": 47,
+    "time": "11:15",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "892db523-3cc0-5c07-9656-7b14b0e86226",
+    "licensePlate": "STP 1047",
+    "tollStationId": "PEAJE-SOLIS",
+    "tollStationName": "Peaje Solís",
+    "daysAgo": 48,
+    "time": "12:22",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "52eaa27f-6126-5a5d-828f-67e63f011df0",
+    "licensePlate": "STP 1048",
+    "tollStationId": "PEAJE-GARZON",
+    "tollStationName": "Peaje Garzón",
+    "daysAgo": 49,
+    "time": "13:29",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "b8b68e29-f7ee-515d-b0d9-381affd84fc8",
+    "licensePlate": "STP 1049",
+    "tollStationId": "PEAJE-SANTA-LUCIA",
+    "tollStationName": "Peaje Santa Lucía",
+    "daysAgo": 50,
+    "time": "14:36",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "31186ab7-ee4b-5955-864c-63dd5ec1c5dd",
+    "licensePlate": "STP 1050",
+    "tollStationId": "PEAJE-MERCEDES",
+    "tollStationName": "Peaje Mercedes",
+    "daysAgo": 51,
+    "time": "15:43",
+    "grossWeightKg": 12000
+  },
+  {
+    "id": "3da26a5e-a55a-5207-a68a-be3195066073",
+    "licensePlate": "STP 1051",
+    "tollStationId": "PEAJE-PANDO",
+    "tollStationName": "Peaje Pando",
+    "daysAgo": 52,
+    "time": "06:50",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "d741cb82-79c8-50b0-b6b8-e8c268b7e2a9",
+    "licensePlate": "STP 1052",
+    "tollStationId": "PEAJE-CENTENARIO",
+    "tollStationName": "Peaje Centenario",
+    "daysAgo": 53,
+    "time": "07:57",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "ef69002d-8afa-58b9-8ef1-a17f4f291ceb",
+    "licensePlate": "STP 1053",
+    "tollStationId": "PEAJE-CUFRE",
+    "tollStationName": "Peaje Cufre",
+    "daysAgo": 54,
+    "time": "08:04",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "ae52922e-3924-55b5-a5eb-faa289bfd16a",
+    "licensePlate": "STP 1054",
+    "tollStationId": "PEAJE-QUEBRACHO",
+    "tollStationName": "Peaje Quebracho",
+    "daysAgo": 55,
+    "time": "09:11",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "bd220b0c-b829-59f2-88f7-47e3eafa586a",
+    "licensePlate": "STP 1055",
+    "tollStationId": "PEAJE-SOLIS",
+    "tollStationName": "Peaje Solís",
+    "daysAgo": 56,
+    "time": "10:18",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "ce421cb3-80a2-5984-a5dc-3096a7e2bdf9",
+    "licensePlate": "STP 1056",
+    "tollStationId": "PEAJE-GARZON",
+    "tollStationName": "Peaje Garzón",
+    "daysAgo": 57,
+    "time": "11:25",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "deaaf3f4-c3ea-55b0-ab85-9dd119f02e64",
+    "licensePlate": "STP 1001",
+    "tollStationId": "PEAJE-SANTA-LUCIA",
+    "tollStationName": "Peaje Santa Lucía",
+    "daysAgo": 58,
+    "time": "12:32",
+    "grossWeightKg": 12000
+  },
+  {
+    "id": "f01e49dd-2c09-5073-9a71-73608e401c41",
+    "licensePlate": "STP 1002",
+    "tollStationId": "PEAJE-MERCEDES",
+    "tollStationName": "Peaje Mercedes",
+    "daysAgo": 59,
+    "time": "13:39",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "78449c0d-be4c-5013-a7b3-ac1877f08919",
+    "licensePlate": "STP 1003",
+    "tollStationId": "PEAJE-PANDO",
+    "tollStationName": "Peaje Pando",
+    "daysAgo": 60,
+    "time": "14:46",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "6a250c20-a50c-5101-8115-99a79bf7f8c4",
+    "licensePlate": "STP 1004",
+    "tollStationId": "PEAJE-CENTENARIO",
+    "tollStationName": "Peaje Centenario",
+    "daysAgo": 61,
+    "time": "15:53",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "578b88b3-6bfc-516d-8aca-892feaa71ca3",
+    "licensePlate": "STP 1005",
+    "tollStationId": "PEAJE-CUFRE",
+    "tollStationName": "Peaje Cufre",
+    "daysAgo": 62,
+    "time": "06:00",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "a86640c7-6818-51ca-a234-155d622ac0cf",
+    "licensePlate": "STP 1006",
+    "tollStationId": "PEAJE-QUEBRACHO",
+    "tollStationName": "Peaje Quebracho",
+    "daysAgo": 63,
+    "time": "07:07",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "74fd93e3-48d3-5ce6-a8b8-6a831549c206",
+    "licensePlate": "STP 1007",
+    "tollStationId": "PEAJE-SOLIS",
+    "tollStationName": "Peaje Solís",
+    "daysAgo": 64,
+    "time": "08:14",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "45fac74c-2599-5a82-8533-23a6fa542346",
+    "licensePlate": "STP 1008",
+    "tollStationId": "PEAJE-GARZON",
+    "tollStationName": "Peaje Garzón",
+    "daysAgo": 65,
+    "time": "09:21",
+    "grossWeightKg": 12000
+  },
+  {
+    "id": "88a81d77-6bdc-564f-b2b1-d56381d2bf9d",
+    "licensePlate": "STP 1009",
+    "tollStationId": "PEAJE-SANTA-LUCIA",
+    "tollStationName": "Peaje Santa Lucía",
+    "daysAgo": 66,
+    "time": "10:28",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "9fa0d145-5c97-5d2e-948c-6cc88b6d79d6",
+    "licensePlate": "STP 1010",
+    "tollStationId": "PEAJE-MERCEDES",
+    "tollStationName": "Peaje Mercedes",
+    "daysAgo": 67,
+    "time": "11:35",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "0657f1d3-0742-5b12-9520-3a8fc210825b",
+    "licensePlate": "STP 1011",
+    "tollStationId": "PEAJE-PANDO",
+    "tollStationName": "Peaje Pando",
+    "daysAgo": 68,
+    "time": "12:42",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "2b9fed3f-dbb5-5b80-addd-03977ca6b61d",
+    "licensePlate": "STP 1012",
+    "tollStationId": "PEAJE-CENTENARIO",
+    "tollStationName": "Peaje Centenario",
+    "daysAgo": 69,
+    "time": "13:49",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "c39eb506-9926-5668-bccb-18b2127eb78d",
+    "licensePlate": "STP 1013",
+    "tollStationId": "PEAJE-CUFRE",
+    "tollStationName": "Peaje Cufre",
+    "daysAgo": 70,
+    "time": "14:56",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "c281c401-6bcb-5084-b8c9-b97102bf3299",
+    "licensePlate": "STP 1014",
+    "tollStationId": "PEAJE-QUEBRACHO",
+    "tollStationName": "Peaje Quebracho",
+    "daysAgo": 71,
+    "time": "15:03",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "b1638899-1f31-501a-8dfa-5d5ec854ec42",
+    "licensePlate": "STP 1015",
+    "tollStationId": "PEAJE-SOLIS",
+    "tollStationName": "Peaje Solís",
+    "daysAgo": 72,
+    "time": "06:10",
+    "grossWeightKg": 12000
+  },
+  {
+    "id": "770c6f75-9c6c-5bb6-95fb-9bfca18fc79b",
+    "licensePlate": "STP 1016",
+    "tollStationId": "PEAJE-GARZON",
+    "tollStationName": "Peaje Garzón",
+    "daysAgo": 73,
+    "time": "07:17",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "ca79a866-ba5a-5436-b261-37bdb10011b3",
+    "licensePlate": "STP 1017",
+    "tollStationId": "PEAJE-SANTA-LUCIA",
+    "tollStationName": "Peaje Santa Lucía",
+    "daysAgo": 74,
+    "time": "08:24",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "33d28c14-767e-5423-88ff-e596eece260d",
+    "licensePlate": "STP 1018",
+    "tollStationId": "PEAJE-MERCEDES",
+    "tollStationName": "Peaje Mercedes",
+    "daysAgo": 75,
+    "time": "09:31",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "3ff1034a-c1e0-5803-b839-6c846de770ec",
+    "licensePlate": "STP 1019",
+    "tollStationId": "PEAJE-PANDO",
+    "tollStationName": "Peaje Pando",
+    "daysAgo": 76,
+    "time": "10:38",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "d48b1da6-f1fc-5ec8-b574-e42fc80e3f34",
+    "licensePlate": "STP 1020",
+    "tollStationId": "PEAJE-CENTENARIO",
+    "tollStationName": "Peaje Centenario",
+    "daysAgo": 77,
+    "time": "11:45",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "028d241d-d0d1-5b17-b775-be4501cad9c6",
+    "licensePlate": "STP 1021",
+    "tollStationId": "PEAJE-CUFRE",
+    "tollStationName": "Peaje Cufre",
+    "daysAgo": 78,
+    "time": "12:52",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "beba957f-90f6-5f89-8bd8-e8cddb9b614d",
+    "licensePlate": "STP 1022",
+    "tollStationId": "PEAJE-QUEBRACHO",
+    "tollStationName": "Peaje Quebracho",
+    "daysAgo": 79,
+    "time": "13:59",
+    "grossWeightKg": 12000
+  },
+  {
+    "id": "7845d1a5-9e01-5139-91aa-e80bc7742a53",
+    "licensePlate": "STP 1023",
+    "tollStationId": "PEAJE-SOLIS",
+    "tollStationName": "Peaje Solís",
+    "daysAgo": 80,
+    "time": "14:06",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "d921f053-5b03-518b-b21d-dc99182b7583",
+    "licensePlate": "STP 1024",
+    "tollStationId": "PEAJE-GARZON",
+    "tollStationName": "Peaje Garzón",
+    "daysAgo": 81,
+    "time": "15:13",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "152abed2-0d61-508b-a146-09339892076c",
+    "licensePlate": "STP 1025",
+    "tollStationId": "PEAJE-SANTA-LUCIA",
+    "tollStationName": "Peaje Santa Lucía",
+    "daysAgo": 82,
+    "time": "06:20",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "c15c385a-3bee-585d-a25e-b002c8c51f0a",
+    "licensePlate": "STP 1026",
+    "tollStationId": "PEAJE-MERCEDES",
+    "tollStationName": "Peaje Mercedes",
+    "daysAgo": 83,
+    "time": "07:27",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "3aad77d7-3dbc-59d6-a43d-bc9d3608dc8d",
+    "licensePlate": "STP 1027",
+    "tollStationId": "PEAJE-PANDO",
+    "tollStationName": "Peaje Pando",
+    "daysAgo": 84,
+    "time": "08:34",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "158d7508-2511-5da3-afbd-6dab81d3d6d5",
+    "licensePlate": "STP 1028",
+    "tollStationId": "PEAJE-CENTENARIO",
+    "tollStationName": "Peaje Centenario",
+    "daysAgo": 85,
+    "time": "09:41",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "e8ebed71-5bd5-58d0-9069-4ebe8a2326fb",
+    "licensePlate": "STP 1029",
+    "tollStationId": "PEAJE-CUFRE",
+    "tollStationName": "Peaje Cufre",
+    "daysAgo": 86,
+    "time": "10:48",
+    "grossWeightKg": 12000
+  },
+  {
+    "id": "4989ac00-936c-5215-bcf7-f00c2e338850",
+    "licensePlate": "STP 1030",
+    "tollStationId": "PEAJE-QUEBRACHO",
+    "tollStationName": "Peaje Quebracho",
+    "daysAgo": 87,
+    "time": "11:55",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "3692eeb1-bf33-5d03-888d-aedc3f93ce3e",
+    "licensePlate": "STP 1031",
+    "tollStationId": "PEAJE-SOLIS",
+    "tollStationName": "Peaje Solís",
+    "daysAgo": 88,
+    "time": "12:02",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "c4dd45c4-7711-5c6f-84f1-270b99a27134",
+    "licensePlate": "STP 1032",
+    "tollStationId": "PEAJE-GARZON",
+    "tollStationName": "Peaje Garzón",
+    "daysAgo": 89,
+    "time": "13:09",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "7fe7786c-4868-5c98-89a3-110771ca8ee8",
+    "licensePlate": "STP 1033",
+    "tollStationId": "PEAJE-SANTA-LUCIA",
+    "tollStationName": "Peaje Santa Lucía",
+    "daysAgo": 90,
+    "time": "14:16",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "729bbdc2-8f66-5caf-ad41-27763b050a86",
+    "licensePlate": "STP 1034",
+    "tollStationId": "PEAJE-MERCEDES",
+    "tollStationName": "Peaje Mercedes",
+    "daysAgo": 91,
+    "time": "15:23",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "f6cee9b9-4e4f-5bcc-9866-9911ee4f22c2",
+    "licensePlate": "STP 1035",
+    "tollStationId": "PEAJE-PANDO",
+    "tollStationName": "Peaje Pando",
+    "daysAgo": 92,
+    "time": "06:30",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "7ca44659-31e8-53c1-884c-5183aae114cd",
+    "licensePlate": "STP 1036",
+    "tollStationId": "PEAJE-CENTENARIO",
+    "tollStationName": "Peaje Centenario",
+    "daysAgo": 93,
+    "time": "07:37",
+    "grossWeightKg": 12000
+  },
+  {
+    "id": "8f459509-c825-5583-a712-ed0808748f60",
+    "licensePlate": "STP 1037",
+    "tollStationId": "PEAJE-CUFRE",
+    "tollStationName": "Peaje Cufre",
+    "daysAgo": 94,
+    "time": "08:44",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "ad4aa242-d336-5dfa-9cbb-71ff439542e0",
+    "licensePlate": "STP 1038",
+    "tollStationId": "PEAJE-QUEBRACHO",
+    "tollStationName": "Peaje Quebracho",
+    "daysAgo": 95,
+    "time": "09:51",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "09754cdb-311b-547a-af17-f60f6bda5cbe",
+    "licensePlate": "STP 1039",
+    "tollStationId": "PEAJE-SOLIS",
+    "tollStationName": "Peaje Solís",
+    "daysAgo": 96,
+    "time": "10:58",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "207c0a38-0630-5d8f-9bd8-50df29e16827",
+    "licensePlate": "STP 1040",
+    "tollStationId": "PEAJE-GARZON",
+    "tollStationName": "Peaje Garzón",
+    "daysAgo": 97,
+    "time": "11:05",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "118ca1c8-446b-5669-9419-cb208ff07664",
+    "licensePlate": "STP 1041",
+    "tollStationId": "PEAJE-SANTA-LUCIA",
+    "tollStationName": "Peaje Santa Lucía",
+    "daysAgo": 98,
+    "time": "12:12",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "ae38afba-13ad-5506-8ef6-17a04017d279",
+    "licensePlate": "STP 1042",
+    "tollStationId": "PEAJE-MERCEDES",
+    "tollStationName": "Peaje Mercedes",
+    "daysAgo": 99,
+    "time": "13:19",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "6c1f285a-b5e8-5b6b-b5dd-14991449293c",
+    "licensePlate": "STP 1043",
+    "tollStationId": "PEAJE-PANDO",
+    "tollStationName": "Peaje Pando",
+    "daysAgo": 100,
+    "time": "14:26",
+    "grossWeightKg": 12000
+  },
+  {
+    "id": "91728238-04fc-5d44-a925-a4b3bbeb8b58",
+    "licensePlate": "STP 1044",
+    "tollStationId": "PEAJE-CENTENARIO",
+    "tollStationName": "Peaje Centenario",
+    "daysAgo": 101,
+    "time": "15:33",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "14a3411f-f821-56f8-878b-93559a7704ff",
+    "licensePlate": "STP 1045",
+    "tollStationId": "PEAJE-CUFRE",
+    "tollStationName": "Peaje Cufre",
+    "daysAgo": 102,
+    "time": "06:40",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "1be70bfb-722d-5672-bf20-0b199c766756",
+    "licensePlate": "STP 1046",
+    "tollStationId": "PEAJE-QUEBRACHO",
+    "tollStationName": "Peaje Quebracho",
+    "daysAgo": 103,
+    "time": "07:47",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "f4034b2b-c404-517c-8fd9-b3c313510914",
+    "licensePlate": "STP 1047",
+    "tollStationId": "PEAJE-SOLIS",
+    "tollStationName": "Peaje Solís",
+    "daysAgo": 104,
+    "time": "08:54",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "f7957711-a7da-57a7-be29-85b8a007c630",
+    "licensePlate": "STP 1048",
+    "tollStationId": "PEAJE-GARZON",
+    "tollStationName": "Peaje Garzón",
+    "daysAgo": 105,
+    "time": "09:01",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "66e40e5f-ad58-569b-a47f-ef5547c0db39",
+    "licensePlate": "STP 1049",
+    "tollStationId": "PEAJE-SANTA-LUCIA",
+    "tollStationName": "Peaje Santa Lucía",
+    "daysAgo": 106,
+    "time": "10:08",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "792f7fb1-78bd-55a2-a2d6-b29de9b38917",
+    "licensePlate": "STP 1050",
+    "tollStationId": "PEAJE-MERCEDES",
+    "tollStationName": "Peaje Mercedes",
+    "daysAgo": 107,
+    "time": "11:15",
+    "grossWeightKg": 12000
+  },
+  {
+    "id": "7f468bd9-21cd-55b8-99ad-5cf15afd12e4",
+    "licensePlate": "STP 1051",
+    "tollStationId": "PEAJE-PANDO",
+    "tollStationName": "Peaje Pando",
+    "daysAgo": 108,
+    "time": "12:22",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "788f482d-dadf-5066-8c93-bd83e08bcc8e",
+    "licensePlate": "STP 1052",
+    "tollStationId": "PEAJE-CENTENARIO",
+    "tollStationName": "Peaje Centenario",
+    "daysAgo": 109,
+    "time": "13:29",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "e6bef273-37a4-51fc-9cd1-f9ac8a2a0f3a",
+    "licensePlate": "STP 1053",
+    "tollStationId": "PEAJE-CUFRE",
+    "tollStationName": "Peaje Cufre",
+    "daysAgo": 110,
+    "time": "14:36",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "527a101c-3d1e-5f7d-8f8e-a82c7bade7f0",
+    "licensePlate": "STP 1054",
+    "tollStationId": "PEAJE-QUEBRACHO",
+    "tollStationName": "Peaje Quebracho",
+    "daysAgo": 111,
+    "time": "15:43",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "d2da442e-0f50-52f7-81dd-d2f940bff39b",
+    "licensePlate": "STP 1055",
+    "tollStationId": "PEAJE-SOLIS",
+    "tollStationName": "Peaje Solís",
+    "daysAgo": 112,
+    "time": "06:50",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "fc628cd5-e630-52a9-98e9-f52855069cde",
+    "licensePlate": "STP 1056",
+    "tollStationId": "PEAJE-GARZON",
+    "tollStationName": "Peaje Garzón",
+    "daysAgo": 113,
+    "time": "07:57",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "6ca20450-15de-5b8f-9a0f-fbe92031b727",
+    "licensePlate": "STP 1001",
+    "tollStationId": "PEAJE-SANTA-LUCIA",
+    "tollStationName": "Peaje Santa Lucía",
+    "daysAgo": 114,
+    "time": "08:04",
+    "grossWeightKg": 12000
+  },
+  {
+    "id": "fd68a951-2bac-578c-a5a0-b9c5b85d5209",
+    "licensePlate": "STP 1002",
+    "tollStationId": "PEAJE-MERCEDES",
+    "tollStationName": "Peaje Mercedes",
+    "daysAgo": 115,
+    "time": "09:11",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "74dc25ac-22ff-51f4-b60b-7e77007161e0",
+    "licensePlate": "STP 1003",
+    "tollStationId": "PEAJE-PANDO",
+    "tollStationName": "Peaje Pando",
+    "daysAgo": 116,
+    "time": "10:18",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "449f1762-0923-5a2d-84a2-e4779f11e6b2",
+    "licensePlate": "STP 1004",
+    "tollStationId": "PEAJE-CENTENARIO",
+    "tollStationName": "Peaje Centenario",
+    "daysAgo": 117,
+    "time": "11:25",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "4823b71d-d6ee-5c2d-94d1-408711f0bf00",
+    "licensePlate": "STP 1005",
+    "tollStationId": "PEAJE-CUFRE",
+    "tollStationName": "Peaje Cufre",
+    "daysAgo": 118,
+    "time": "12:32",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "71917515-121a-505b-a44f-c9c8d67e9f21",
+    "licensePlate": "STP 1006",
+    "tollStationId": "PEAJE-QUEBRACHO",
+    "tollStationName": "Peaje Quebracho",
+    "daysAgo": 119,
+    "time": "13:39",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "d4fdc489-8fae-55ac-84ef-de987c4962db",
+    "licensePlate": "STP 1007",
+    "tollStationId": "PEAJE-SOLIS",
+    "tollStationName": "Peaje Solís",
+    "daysAgo": 120,
+    "time": "14:46",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "47faf335-6609-5b1f-8a80-85f1d72dbff8",
+    "licensePlate": "STP 1008",
+    "tollStationId": "PEAJE-GARZON",
+    "tollStationName": "Peaje Garzón",
+    "daysAgo": 121,
+    "time": "15:53",
+    "grossWeightKg": 12000
+  },
+  {
+    "id": "fe7a9c22-8178-5e5f-a734-8633b345977f",
+    "licensePlate": "STP 1009",
+    "tollStationId": "PEAJE-SANTA-LUCIA",
+    "tollStationName": "Peaje Santa Lucía",
+    "daysAgo": 122,
+    "time": "06:00",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "9baa613f-a218-5db2-8c8b-97ce2cd42928",
+    "licensePlate": "STP 1010",
+    "tollStationId": "PEAJE-MERCEDES",
+    "tollStationName": "Peaje Mercedes",
+    "daysAgo": 123,
+    "time": "07:07",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "46d7af17-ac04-55c9-9293-27ebdc34405d",
+    "licensePlate": "STP 1011",
+    "tollStationId": "PEAJE-PANDO",
+    "tollStationName": "Peaje Pando",
+    "daysAgo": 124,
+    "time": "08:14",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "2d68bff5-2a51-5c91-bbd0-898c6cae9f73",
+    "licensePlate": "STP 1012",
+    "tollStationId": "PEAJE-CENTENARIO",
+    "tollStationName": "Peaje Centenario",
+    "daysAgo": 125,
+    "time": "09:21",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "325b4dff-faf5-5b38-8e11-7431cbfc51bb",
+    "licensePlate": "STP 1013",
+    "tollStationId": "PEAJE-CUFRE",
+    "tollStationName": "Peaje Cufre",
+    "daysAgo": 126,
+    "time": "10:28",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "986c913c-8255-526d-900c-d0f7c742ab12",
+    "licensePlate": "STP 1014",
+    "tollStationId": "PEAJE-QUEBRACHO",
+    "tollStationName": "Peaje Quebracho",
+    "daysAgo": 127,
+    "time": "11:35",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "4a4cc52b-011a-56f1-806c-758796fb9742",
+    "licensePlate": "STP 1015",
+    "tollStationId": "PEAJE-SOLIS",
+    "tollStationName": "Peaje Solís",
+    "daysAgo": 128,
+    "time": "12:42",
+    "grossWeightKg": 12000
+  },
+  {
+    "id": "a5bcf089-542f-5d65-89a3-872f1c730529",
+    "licensePlate": "STP 1016",
+    "tollStationId": "PEAJE-GARZON",
+    "tollStationName": "Peaje Garzón",
+    "daysAgo": 129,
+    "time": "13:49",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "42eb1ab9-2216-5d84-8655-1d99091da829",
+    "licensePlate": "STP 1017",
+    "tollStationId": "PEAJE-SANTA-LUCIA",
+    "tollStationName": "Peaje Santa Lucía",
+    "daysAgo": 130,
+    "time": "14:56",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "f3fadff2-93bc-52ce-9bf9-b4eab6a70983",
+    "licensePlate": "STP 1018",
+    "tollStationId": "PEAJE-MERCEDES",
+    "tollStationName": "Peaje Mercedes",
+    "daysAgo": 131,
+    "time": "15:03",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "283cf677-2773-5321-9832-3308a6d07075",
+    "licensePlate": "STP 1019",
+    "tollStationId": "PEAJE-PANDO",
+    "tollStationName": "Peaje Pando",
+    "daysAgo": 132,
+    "time": "06:10",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "81684786-51c2-56b4-ba3a-610e18b10137",
+    "licensePlate": "STP 1020",
+    "tollStationId": "PEAJE-CENTENARIO",
+    "tollStationName": "Peaje Centenario",
+    "daysAgo": 133,
+    "time": "07:17",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "9864ec19-25d6-5ca0-b04e-c2b3050f9831",
+    "licensePlate": "STP 1021",
+    "tollStationId": "PEAJE-CUFRE",
+    "tollStationName": "Peaje Cufre",
+    "daysAgo": 134,
+    "time": "08:24",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "28433c03-f3f7-57cf-bfc8-76347e5edfb4",
+    "licensePlate": "STP 1022",
+    "tollStationId": "PEAJE-QUEBRACHO",
+    "tollStationName": "Peaje Quebracho",
+    "daysAgo": 135,
+    "time": "09:31",
+    "grossWeightKg": 12000
+  },
+  {
+    "id": "2453b2e8-c9bc-5921-80af-2640cd0bb5d9",
+    "licensePlate": "STP 1023",
+    "tollStationId": "PEAJE-SOLIS",
+    "tollStationName": "Peaje Solís",
+    "daysAgo": 136,
+    "time": "10:38",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "3bbee6d6-c31f-5d2d-a344-d7e94a1fb4ea",
+    "licensePlate": "STP 1024",
+    "tollStationId": "PEAJE-GARZON",
+    "tollStationName": "Peaje Garzón",
+    "daysAgo": 137,
+    "time": "11:45",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "b1cdb92e-1c79-5584-b801-ea90ccfc3d13",
+    "licensePlate": "STP 1025",
+    "tollStationId": "PEAJE-SANTA-LUCIA",
+    "tollStationName": "Peaje Santa Lucía",
+    "daysAgo": 138,
+    "time": "12:52",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "7fcf5c61-d054-5e7f-904d-c711f56101f3",
+    "licensePlate": "STP 1026",
+    "tollStationId": "PEAJE-MERCEDES",
+    "tollStationName": "Peaje Mercedes",
+    "daysAgo": 139,
+    "time": "13:59",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "9ae4e7ad-2e41-5fb8-bd82-37a4dd5c7c51",
+    "licensePlate": "STP 1027",
+    "tollStationId": "PEAJE-PANDO",
+    "tollStationName": "Peaje Pando",
+    "daysAgo": 140,
+    "time": "14:06",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "14b2e11b-1322-5135-ba78-0dc78e18d812",
+    "licensePlate": "STP 1028",
+    "tollStationId": "PEAJE-CENTENARIO",
+    "tollStationName": "Peaje Centenario",
+    "daysAgo": 141,
+    "time": "15:13",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "b4046283-e54b-57b4-8daf-1196cebd4716",
+    "licensePlate": "STP 1029",
+    "tollStationId": "PEAJE-CUFRE",
+    "tollStationName": "Peaje Cufre",
+    "daysAgo": 142,
+    "time": "06:20",
+    "grossWeightKg": 12000
+  },
+  {
+    "id": "dfa63449-37ef-52be-a480-e290fe03e93b",
+    "licensePlate": "STP 1030",
+    "tollStationId": "PEAJE-QUEBRACHO",
+    "tollStationName": "Peaje Quebracho",
+    "daysAgo": 143,
+    "time": "07:27",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "26d6b65d-550f-51da-8e5f-362d45257872",
+    "licensePlate": "STP 1031",
+    "tollStationId": "PEAJE-SOLIS",
+    "tollStationName": "Peaje Solís",
+    "daysAgo": 144,
+    "time": "08:34",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "b9386a08-a77f-5eb3-8dc2-867564b2909f",
+    "licensePlate": "STP 1032",
+    "tollStationId": "PEAJE-GARZON",
+    "tollStationName": "Peaje Garzón",
+    "daysAgo": 145,
+    "time": "09:41",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "c4c61e93-3ae6-51b0-bb46-a2ef6cf16181",
+    "licensePlate": "STP 1033",
+    "tollStationId": "PEAJE-SANTA-LUCIA",
+    "tollStationName": "Peaje Santa Lucía",
+    "daysAgo": 146,
+    "time": "10:48",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "5db92e39-1e70-53d9-b60b-ab7e72abb96e",
+    "licensePlate": "STP 1034",
+    "tollStationId": "PEAJE-MERCEDES",
+    "tollStationName": "Peaje Mercedes",
+    "daysAgo": 147,
+    "time": "11:55",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "6a959ccb-86cc-57ca-9803-b81ff5698c86",
+    "licensePlate": "STP 1035",
+    "tollStationId": "PEAJE-PANDO",
+    "tollStationName": "Peaje Pando",
+    "daysAgo": 148,
+    "time": "12:02",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "ba2a2686-ba96-59b7-aed9-501e85b3946e",
+    "licensePlate": "STP 1036",
+    "tollStationId": "PEAJE-CENTENARIO",
+    "tollStationName": "Peaje Centenario",
+    "daysAgo": 149,
+    "time": "13:09",
+    "grossWeightKg": 12000
+  },
+  {
+    "id": "daab92f7-1567-5e59-b3b3-2f16b597c5e1",
+    "licensePlate": "STP 1037",
+    "tollStationId": "PEAJE-CUFRE",
+    "tollStationName": "Peaje Cufre",
+    "daysAgo": 150,
+    "time": "14:16",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "ca03414b-14ae-5faf-8032-1d8e3959c4d4",
+    "licensePlate": "STP 1038",
+    "tollStationId": "PEAJE-QUEBRACHO",
+    "tollStationName": "Peaje Quebracho",
+    "daysAgo": 151,
+    "time": "15:23",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "bf2822a5-741e-589a-b1fe-1bfb4b599569",
+    "licensePlate": "STP 1039",
+    "tollStationId": "PEAJE-SOLIS",
+    "tollStationName": "Peaje Solís",
+    "daysAgo": 152,
+    "time": "06:30",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "418a1385-fea6-5184-bf67-a35768c9eb27",
+    "licensePlate": "STP 1040",
+    "tollStationId": "PEAJE-GARZON",
+    "tollStationName": "Peaje Garzón",
+    "daysAgo": 153,
+    "time": "07:37",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "ce3ab47e-894f-5723-a1bd-7ec1d91e11ba",
+    "licensePlate": "STP 1041",
+    "tollStationId": "PEAJE-SANTA-LUCIA",
+    "tollStationName": "Peaje Santa Lucía",
+    "daysAgo": 154,
+    "time": "08:44",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "41fb98fb-91cf-5af2-9fb3-d6d1a16df3bf",
+    "licensePlate": "STP 1042",
+    "tollStationId": "PEAJE-MERCEDES",
+    "tollStationName": "Peaje Mercedes",
+    "daysAgo": 155,
+    "time": "09:51",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "ff950559-4fd6-5cc1-bca3-b8ec6e8f009b",
+    "licensePlate": "STP 1043",
+    "tollStationId": "PEAJE-PANDO",
+    "tollStationName": "Peaje Pando",
+    "daysAgo": 156,
+    "time": "10:58",
+    "grossWeightKg": 12000
+  },
+  {
+    "id": "2c504bdf-d932-52a7-8d23-d2d72c7c811d",
+    "licensePlate": "STP 1044",
+    "tollStationId": "PEAJE-CENTENARIO",
+    "tollStationName": "Peaje Centenario",
+    "daysAgo": 157,
+    "time": "11:05",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "4eacb9ce-4074-5ff0-b908-605234f8b366",
+    "licensePlate": "STP 1045",
+    "tollStationId": "PEAJE-CUFRE",
+    "tollStationName": "Peaje Cufre",
+    "daysAgo": 158,
+    "time": "12:12",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "647430f2-8283-550f-a3ee-e28292783e0c",
+    "licensePlate": "STP 1046",
+    "tollStationId": "PEAJE-QUEBRACHO",
+    "tollStationName": "Peaje Quebracho",
+    "daysAgo": 159,
+    "time": "13:19",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "61818dd7-4fb1-5812-bd19-71c698046be4",
+    "licensePlate": "STP 1047",
+    "tollStationId": "PEAJE-SOLIS",
+    "tollStationName": "Peaje Solís",
+    "daysAgo": 160,
+    "time": "14:26",
+    "grossWeightKg": 30000
+  },
+  {
+    "id": "495c1ff3-ef91-537a-9406-2e8cf9c2f126",
+    "licensePlate": "STP 1048",
+    "tollStationId": "PEAJE-GARZON",
+    "tollStationName": "Peaje Garzón",
+    "daysAgo": 161,
+    "time": "15:33",
+    "grossWeightKg": 30000
   }
 ]

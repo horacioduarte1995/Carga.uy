@@ -20,6 +20,8 @@ import java.util.Locale;
  * los toma de weighings.json, que coincide con los vehículos de prueba del central: STP 4521
  * pesa lo normal en Santa Lucía y pasa con exceso de carga por Mercedes (el caso de la demo,
  * porque tiene la Guía de Postman), y STP 9999, que no tiene Guía, también viene con exceso.
+ * El resto del archivo es el juego de RF-15; esos cuatro registros no se tocan porque los tests
+ * cuentan los de STP 4521 y STP 9999.
  *
  * Las fechas se calculan al arrancar: si el nodo queda prendido varios días, hay que
  * reiniciarlo para volver a tener pesajes de hoy. @Startup lo carga al arrancar, así un

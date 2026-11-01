@@ -9,8 +9,6 @@ import java.time.LocalDate;
 import java.util.logging.Logger;
 import uy.carga.domain.Driver;
 import uy.carga.domain.Company;
-import uy.carga.domain.Industry;
-import uy.carga.domain.CargoType;
 import uy.carga.domain.Vehicle;
 
 /**
@@ -39,29 +37,7 @@ public class InitialDataBean {
         company.setRegistrationNumber("12345");
         em.persist(company);
 
-        Industry agriculture = new Industry();
-        agriculture.setName("Agropecuario");
-        em.persist(agriculture);
-
-        Industry industrial = new Industry();
-        industrial.setName("Industrial");
-        em.persist(industrial);
-
-        Industry commercial = new Industry();
-        commercial.setName("Comercial");
-        em.persist(commercial);
-
-        CargoType rice = new CargoType();
-        rice.setName("Arroz a granel");
-        em.persist(rice);
-
-        CargoType wood = new CargoType();
-        wood.setName("Madera");
-        em.persist(wood);
-
-        CargoType container = new CargoType();
-        container.setName("Contenedor");
-        em.persist(container);
+        // Rubros y tipos de carga los carga CatalogStartup. Esta empresa no los referencia.
 
         Vehicle v1 = new Vehicle();
         v1.setCompany(company);

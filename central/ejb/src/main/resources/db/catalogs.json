@@ -1,0 +1,21 @@
+{
+  "industries": [
+    "Agropecuario",
+    "Forestal",
+    "Industrial",
+    "Comercial",
+    "Minería y construcción",
+    "Combustibles y químicos"
+  ],
+  "cargoTypes": [
+    "Granos",
+    "Arroz a granel",
+    "Madera",
+    "Celulosa",
+    "Ganado en pie",
+    "Contenedor",
+    "Combustible",
+    "Materiales de construcción",
+    "Carga general"
+  ]
+}
