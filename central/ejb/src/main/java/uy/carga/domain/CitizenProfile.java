@@ -57,9 +57,18 @@ public class CitizenProfile implements Serializable {
     @Column(name = "pdi_notice", length = 300)
     private String pdiNotice;
 
-    /** Quedó el login hecho y falta la DNIC. El reintento lo completa. Null en filas viejas es lo mismo que false. */
+    /**
+     * Quedó el login hecho y falta la DNIC. El reintento lo completa.
+     * Boolean y no boolean: filas viejas tienen NULL y Hibernate no puede
+     * meter null en un primitivo. Null es lo mismo que false.
+     */
     @Column(name = "pdi_pending")
-    private boolean pdiPending;
+    @Getter(AccessLevel.NONE)
+    private Boolean pdiPending;
+
+    public boolean isPdiPending() {
+        return Boolean.TRUE.equals(pdiPending);
+    }
 
     @Enumerated(EnumType.STRING)
     @Column(length = 20)

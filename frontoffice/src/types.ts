@@ -25,7 +25,15 @@ export interface ApiError {
 
 export type DevProfile = 'ciudadano-a' | 'ciudadano-b' | 'funcionario' | 'chofer';
 
-export type Role = 'CITIZEN' | 'DRIVER' | 'OFFICIAL';
+export type Role = 'CITIZEN' | 'DRIVER' | 'OFFICIAL' | 'AUTHORITY' | 'ADMIN';
+
+export interface BackofficeUser {
+  id: number;
+  username: string;
+  fullName: string | null;
+  role: Role;
+  active: boolean;
+}
 
 export interface Session {
   usuarioId: string | null;

@@ -10,12 +10,13 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
+import uy.carga.domain.UserRole;
 import uy.carga.mock.SessionUser;
 
 /**
- * Deja pasar el login y el callback de gub.uy. El resto pide sesion.
- * El redirect registrado es exactamente http://localhost:8080, sin path,
- * asi que el code vuelve en la raiz y de ahi se reenvia al callback.
+ * Deja pasar el login de gub.uy y su callback.
+ * El resto pide sesion. El redirect registrado es exactamente http://localhost:8080,
+ * sin path, asi que el code vuelve en la raiz y de ahi se reenvia al callback.
  */
 @WebFilter(urlPatterns = "/*")
 public class AuthFilter implements Filter {
@@ -44,12 +45,31 @@ public class AuthFilter implements Filter {
             resp.sendRedirect(http.getContextPath() + "/login");
             return;
         }
+        // AUTHORITY y ADMIN no usan las pantallas JSP del frontoffice. La autorización
+        // real sigue en la capa de servicios (AC017); acá solo se evita que se abran.
+        if (user != null && esBackoffice(user) && esPantallaDeFrontoffice(path)) {
+            resp.sendRedirect(http.getContextPath() + "/");
+            return;
+        }
         if ((path.startsWith("/waybills") || path.startsWith("/cases"))
                 && user != null && user.getCompanyId() == null) {
             resp.sendRedirect(http.getContextPath() + "/profile/company");
             return;
         }
         chain.doFilter(request, response);
+    }
+
+    private static boolean esBackoffice(SessionUser user) {
+        String role = user.getRole();
+        return UserRole.AUTHORITY.name().equals(role) || UserRole.ADMIN.name().equals(role);
+    }
+
+    private static boolean esPantallaDeFrontoffice(String path) {
+        return path.startsWith("/waybills")
+                || path.startsWith("/cases")
+                || path.startsWith("/profile/company")
+                || path.startsWith("/official")
+                || path.startsWith("/driver");
     }
 
     private static boolean isPublic(String path) {
