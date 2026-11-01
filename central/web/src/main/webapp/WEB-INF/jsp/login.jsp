@@ -23,7 +23,6 @@
     <form method="get" action="${pageContext.request.contextPath}/login/gubuy">
         <button type="submit">Iniciar sesion con gub.uy</button>
     </form>
-    <p><a href="${pageContext.request.contextPath}/backoffice/login">Acceso backoffice (autoridades y administradores)</a></p>
 </main>
 </body>
 </html>

@@ -46,6 +46,43 @@ class SessionResourceTest {
         assertNull(body.empresaId);
         assertEquals("Ana", body.nombre);
         assertEquals("12345678", body.cedula);
+        assertNull(body.aviso);
+        assertEquals(1, auth.finds);
+    }
+
+    @Test
+    void backofficeSessionDoesNotReadCitizenProfile() {
+        auth.notice = "La PDI no respondió.";
+        attributes.put(
+                SessionUser.SESSION_KEY,
+                new SessionUser(1L, "ana", "Ana Admin", null, null, "ADMIN", null, null));
+
+        SessionBody admin = (SessionBody) resource.session(request(session())).getEntity();
+
+        attributes.put(
+                SessionUser.SESSION_KEY,
+                new SessionUser(2L, "leo", "Leo", null, null, "AUTHORITY", null, null));
+        SessionBody authority = (SessionBody) resource.session(request(session())).getEntity();
+
+        assertEquals("ADMIN", admin.rol);
+        assertNull(admin.aviso);
+        assertNull(admin.empresaId);
+        assertEquals("AUTHORITY", authority.rol);
+        assertNull(authority.aviso);
+        assertEquals(0, auth.finds);
+    }
+
+    @Test
+    void citizenSessionStillReadsThePdiNotice() {
+        auth.notice = "La PDI no respondió.";
+        attributes.put(
+                SessionUser.SESSION_KEY,
+                new SessionUser(9L, "dev-ana", "Ana", null, "12345678", "CITIZEN", 3L, "Acme"));
+
+        SessionBody body = (SessionBody) resource.session(request(session())).getEntity();
+
+        assertEquals("La PDI no respondió.", body.aviso);
+        assertEquals(1, auth.finds);
     }
 
     @Test
@@ -136,6 +173,8 @@ class SessionResourceTest {
         private Long linkedCompany;
         private UserRole linkedRole;
         private BusinessException failure;
+        private int finds;
+        private String notice;
 
         @Override
         public CitizenProfile linkCompany(Long profileId, Long companyId, UserRole role) throws BusinessException {
@@ -162,7 +201,13 @@ class SessionResourceTest {
 
         @Override
         public CitizenProfile findByUid(String uid) {
-            return null;
+            finds++;
+            if (notice == null) {
+                return null;
+            }
+            CitizenProfile profile = new CitizenProfile();
+            profile.setPdiNotice(notice);
+            return profile;
         }
 
         @Override

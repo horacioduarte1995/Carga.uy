@@ -1,4 +1,13 @@
-import type { CaseStatus, ViolationType, WaybillStatus } from './types';
+import type { CaseStatus, Role, ViolationType, WaybillStatus } from './types';
+
+const ROLE: Partial<Record<Role, string>> = {
+  AUTHORITY: 'Autoridad',
+  ADMIN: 'Administrador',
+};
+
+export function roleLabel(role: string): string {
+  return ROLE[role as Role] ?? role;
+}
 
 const CASE_TYPE: Record<ViolationType, string> = {
   EXCESO_CARGA: 'Exceso de carga',

@@ -1,7 +1,19 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { devLogin, getSession, logout, messageOf } from './api';
-import { isCitizenHash, readCitizenView, readOfficialView, type CitizenView, type OfficialView } from './navigation';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { backofficeLogin, devLogin, getSession, logout, messageOf } from './api';
+import {
+  isCitizenHash,
+  readAdminView,
+  readAuthorityView,
+  readCitizenView,
+  readOfficialView,
+  type AdminView,
+  type AuthorityView,
+  type CitizenView,
+  type OfficialView,
+} from './navigation';
 import { AssignWaybillScreen } from './screens/AssignWaybillScreen';
+import { AuthorityHomeScreen } from './screens/AuthorityHomeScreen';
+import { BackofficeUsersScreen } from './screens/BackofficeUsersScreen';
 import { CitizenCaseScreen } from './screens/CitizenCaseScreen';
 import { CitizenCasesScreen } from './screens/CitizenCasesScreen';
 import { DriverScreen } from './screens/DriverScreen';
@@ -24,6 +36,12 @@ function subtitle(session: Session): string {
   if (session.rol === 'DRIVER') {
     return `Componente móvil (poc)${who}`;
   }
+  if (session.rol === 'ADMIN') {
+    return `Backoffice de administración${who}`;
+  }
+  if (session.rol === 'AUTHORITY') {
+    return `Backoffice de autoridad${who}`;
+  }
   if (session.needsCompany) {
     return `Primera autenticación${who}`;
   }
@@ -36,6 +54,12 @@ function pageTitle(session: Session | null, official: OfficialView, citizen: Cit
   }
   if (session.rol === 'DRIVER') {
     return 'carga.uy - Chofer';
+  }
+  if (session.rol === 'ADMIN') {
+    return 'carga.uy - Usuarios';
+  }
+  if (session.rol === 'AUTHORITY') {
+    return 'carga.uy - Reportes';
   }
   if (session.needsCompany) {
     return 'carga.uy - Vincular empresa';
@@ -75,10 +99,14 @@ export function App() {
   const [closed, setClosed] = useState(false);
   const [official, setOfficial] = useState<OfficialView>(readOfficialView);
   const [citizen, setCitizen] = useState<CitizenView>(readCitizenView);
+  const [admin, setAdmin] = useState<AdminView>(readAdminView);
+  const [authority, setAuthority] = useState<AuthorityView>(readAuthorityView);
 
   function syncHash() {
     setOfficial(readOfficialView());
     setCitizen(readCitizenView());
+    setAdmin(readAdminView());
+    setAuthority(readAuthorityView());
   }
 
   useEffect(() => {
@@ -141,6 +169,14 @@ export function App() {
       window.location.hash = '#/ruta';
       return;
     }
+    if (rol === 'ADMIN') {
+      window.location.hash = '#/usuarios';
+      return;
+    }
+    if (rol === 'AUTHORITY') {
+      window.location.hash = '#/reportes';
+      return;
+    }
     if (rol === 'CITIZEN') {
       if (!isCitizenHash(window.location.hash)) {
         window.location.hash = '#/vehiculos';
@@ -149,6 +185,30 @@ export function App() {
     }
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
     syncHash();
+  }
+
+  async function signInBackoffice(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const username = String(data.get('username') ?? '').trim();
+    const password = String(data.get('password') ?? '');
+    const passwordInput = form.elements.namedItem('password');
+    if (passwordInput instanceof HTMLInputElement) {
+      passwordInput.value = '';
+    }
+    setError(null);
+    setClosed(false);
+    try {
+      const next = await backofficeLogin(username, password);
+      applySession(next);
+      if (next.rol && !next.needsCompany) {
+        goHome(next.rol);
+      }
+    } catch (err) {
+      applySession(null);
+      setError(messageOf(err, 'No se pudo iniciar sesión.'));
+    }
   }
 
   async function signIn(perfil: DevProfile) {
@@ -219,6 +279,16 @@ export function App() {
               </a>
             </>
           )}
+          {session.rol === 'ADMIN' && (
+            <a href="#/usuarios" aria-current={admin.name === 'usuarios' ? 'page' : undefined}>
+              Usuarios
+            </a>
+          )}
+          {session.rol === 'AUTHORITY' && (
+            <a href="#/reportes" aria-current={authority.name === 'reportes' ? 'page' : undefined}>
+              Reportes
+            </a>
+          )}
           {session.rol === 'CITIZEN' && !session.needsCompany && (
             <>
               <a href="#/vehiculos" aria-current={citizenSection === 'vehiculos' ? 'page' : undefined}>
@@ -267,6 +337,18 @@ export function App() {
             <button type="button" onClick={() => void signIn('chofer')}>
               Chofer
             </button>
+            <h3>Acceso interno (autoridades y administradores)</h3>
+            <form onSubmit={(event) => void signInBackoffice(event)}>
+              <label>
+                Usuario
+                <input name="username" autoComplete="username" required />
+              </label>
+              <label>
+                Contraseña
+                <input name="password" type="password" autoComplete="current-password" required />
+              </label>
+              <button type="submit">Ingresar</button>
+            </form>
             {error && <p className="error">{error}</p>}
           </section>
         )}
@@ -303,6 +385,10 @@ export function App() {
         {session?.rol === 'OFFICIAL' && official.name === 'bandeja' && <OfficialInboxScreen onSignedOut={signedOut} />}
         {session?.rol === 'OFFICIAL' && official.name === 'caso' && (
           <OfficialCaseScreen caseId={official.id} onSignedOut={signedOut} />
+        )}
+        {session?.rol === 'ADMIN' && admin.name === 'usuarios' && <BackofficeUsersScreen onSignedOut={signedOut} />}
+        {session?.rol === 'AUTHORITY' && authority.name === 'reportes' && (
+          <AuthorityHomeScreen onSignedOut={signedOut} />
         )}
       </main>
     </>

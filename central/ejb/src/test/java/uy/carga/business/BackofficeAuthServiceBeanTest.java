@@ -70,15 +70,15 @@ class BackofficeAuthServiceBeanTest {
         assertEquals("ADMIN", sesion.getRole());
         assertNull(sesion.getCompanyId());
         assertNull(sesion.getCompanyName());
-        assertEquals("/backoffice", sesion.getHome());
+        assertEquals("/", sesion.getHome());
         assertEquals("OK", unico(memoria).getResult());
         assertEquals("login", unico(memoria).getDetail());
     }
 
     @Test
     void elInicioDelBackofficeNoCaeEnLaEmpresa() {
-        assertEquals("/backoffice", sesion("AUTHORITY").getHome());
-        assertEquals("/backoffice", sesion("ADMIN").getHome());
+        assertEquals("/", sesion("AUTHORITY").getHome());
+        assertEquals("/", sesion("ADMIN").getHome());
         assertEquals("/profile/company", sesion("OFFICIAL").getHome());
         assertEquals("/official",
                 new SessionUser(1L, "u", "n", null, null, "OFFICIAL", 5L, "Acme").getHome());

@@ -66,7 +66,7 @@ public class SessionUser implements Serializable {
         // Antes del chequeo de companyId: AUTHORITY y ADMIN no tienen empresa, y si no
         // este método los mandaría a /profile/company. Los roles de siempre siguen igual.
         if (UserRole.AUTHORITY.name().equals(role) || UserRole.ADMIN.name().equals(role)) {
-            return "/backoffice";
+            return "/";
         }
         if (companyId == null || role == null) {
             return "/profile/company";

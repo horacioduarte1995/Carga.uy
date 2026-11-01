@@ -11,6 +11,7 @@ import type {
   Locality,
   NamedRef,
   Role,
+  BackofficeUser,
   RouteCollection,
   Session,
   Vehicle,
@@ -66,6 +67,56 @@ export function updateVehicle(id: number, input: VehicleInput) {
 
 export function deleteVehicle(id: number) {
   return request<void>(`/api/vehicles/${id}`, { method: 'DELETE' });
+}
+
+export async function backofficeLogin(username: string, password: string): Promise<Session> {
+  await request('/api/backoffice/login', {
+    method: 'POST',
+    body: JSON.stringify({ username, password }),
+  });
+  const session = await getSession();
+  if (!session) {
+    throw new RequestError(401, 'No se pudo iniciar sesión.');
+  }
+  return session;
+}
+
+export function listBackofficeUsers() {
+  return request<BackofficeUser[]>('/api/backoffice/users');
+}
+
+export function createBackofficeUser(input: {
+  username: string;
+  fullName: string;
+  password: string;
+  role: 'AUTHORITY' | 'ADMIN';
+}) {
+  return request<BackofficeUser>('/api/backoffice/users', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export function updateBackofficeUserName(id: number, fullName: string) {
+  return request<BackofficeUser>(`/api/backoffice/users/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify({ fullName }),
+  });
+}
+
+export function changeBackofficeUserRole(id: number, role: 'AUTHORITY' | 'ADMIN') {
+  return request<BackofficeUser>(`/api/backoffice/users/${id}/role`, {
+    method: 'PUT',
+    body: JSON.stringify({ role }),
+  });
+}
+
+export function setBackofficeUserActive(id: number, active: boolean) {
+  return request<BackofficeUser>(`/api/backoffice/users/${id}/active`, {
+    method: 'PUT',
+    body: JSON.stringify({ active }),
+  });
+}
+
+export function resetBackofficeUserPassword(id: number, password: string) {
+  return request<void>(`/api/backoffice/users/${id}/password`, { method: 'PUT', body: JSON.stringify({ password }) });
 }
 
 export async function devLogin(perfil: DevProfile): Promise<Session> {
@@ -221,13 +272,14 @@ function asSession(body: SessionBody): Session {
     empresaId: body.empresaId ?? null,
     nombre: body.nombre ?? null,
     cedula: body.cedula ?? null,
-    needsCompany: body.empresaId == null && rol !== 'OFFICIAL',
+    needsCompany:
+      body.empresaId == null && rol !== 'OFFICIAL' && rol !== 'AUTHORITY' && rol !== 'ADMIN',
     aviso: body.aviso ?? null,
   };
 }
 
 function asRole(value: string): Role {
-  if (value === 'CITIZEN' || value === 'DRIVER' || value === 'OFFICIAL') {
+  if (value === 'CITIZEN' || value === 'DRIVER' || value === 'OFFICIAL' || value === 'AUTHORITY' || value === 'ADMIN') {
     return value;
   }
   throw new RequestError(400, 'El servidor devolvió un rol desconocido.');

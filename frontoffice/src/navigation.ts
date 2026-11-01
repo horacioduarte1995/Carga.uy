@@ -13,6 +13,28 @@ export type CitizenView =
   | { name: 'casos' }
   | { name: 'caso'; id: number };
 
+export type AdminView = { name: 'usuarios' };
+
+export type AuthorityView = { name: 'reportes' };
+
+export function readAdminView(): AdminView {
+  const [path] = hashParts();
+  const parts = path.split('/').filter(Boolean);
+  if (parts[0] === 'usuarios') {
+    return { name: 'usuarios' };
+  }
+  return { name: 'usuarios' };
+}
+
+export function readAuthorityView(): AuthorityView {
+  const [path] = hashParts();
+  const parts = path.split('/').filter(Boolean);
+  if (parts[0] === 'reportes') {
+    return { name: 'reportes' };
+  }
+  return { name: 'reportes' };
+}
+
 export function readOfficialView(): OfficialView {
   const [path, query = ''] = hashParts();
   const parts = path.split('/').filter(Boolean);

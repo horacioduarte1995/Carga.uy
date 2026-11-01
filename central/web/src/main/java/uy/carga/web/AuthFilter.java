@@ -14,7 +14,7 @@ import uy.carga.domain.UserRole;
 import uy.carga.mock.SessionUser;
 
 /**
- * Deja pasar el login de gub.uy, su callback y el login interno del backoffice.
+ * Deja pasar el login de gub.uy y su callback.
  * El resto pide sesion. El redirect registrado es exactamente http://localhost:8080,
  * sin path, asi que el code vuelve en la raiz y de ahi se reenvia al callback.
  */
@@ -42,15 +42,13 @@ public class AuthFilter implements Filter {
         }
 
         if (!isPublic(path) && user == null) {
-            // Sin esto, /backoffice caería en el login de gub.uy.
-            String login = path.startsWith("/backoffice") ? "/backoffice/login" : "/login";
-            resp.sendRedirect(http.getContextPath() + login);
+            resp.sendRedirect(http.getContextPath() + "/login");
             return;
         }
-        // AUTHORITY y ADMIN no usan el frontoffice. La autorización real sigue en la capa
-        // de servicios (AC017); acá solo se evita que la pantalla se abra.
-        if (user != null && esBackoffice(user) && !permiteBackoffice(path)) {
-            resp.sendRedirect(http.getContextPath() + "/backoffice");
+        // AUTHORITY y ADMIN no usan las pantallas JSP del frontoffice. La autorización
+        // real sigue en la capa de servicios (AC017); acá solo se evita que se abran.
+        if (user != null && esBackoffice(user) && esPantallaDeFrontoffice(path)) {
+            resp.sendRedirect(http.getContextPath() + "/");
             return;
         }
         if ((path.startsWith("/waybills") || path.startsWith("/cases"))
@@ -66,9 +64,12 @@ public class AuthFilter implements Filter {
         return UserRole.AUTHORITY.name().equals(role) || UserRole.ADMIN.name().equals(role);
     }
 
-    /** Su sitio es /backoffice. /css/ lo piden las JSP; el resto del frontoffice no. */
-    private static boolean permiteBackoffice(String path) {
-        return path.startsWith("/backoffice") || path.startsWith("/css/");
+    private static boolean esPantallaDeFrontoffice(String path) {
+        return path.startsWith("/waybills")
+                || path.startsWith("/cases")
+                || path.startsWith("/profile/company")
+                || path.startsWith("/official")
+                || path.startsWith("/driver");
     }
 
     private static boolean isPublic(String path) {
@@ -78,8 +79,6 @@ public class AuthFilter implements Filter {
                 || "/login/callback".equals(path)
                 || "/logout".equals(path)
                 || "/dev/login".equals(path)
-                || "/backoffice/login".equals(path)
-                || "/backoffice/logout".equals(path)
                 || path.startsWith("/css/")
                 || path.startsWith("/api");
     }

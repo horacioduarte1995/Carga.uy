@@ -83,9 +83,19 @@ public class SessionResource {
         body.empresaId = user.getCompanyId();
         body.nombre = user.getName();
         body.cedula = user.getNationalId();
+        // El uid de AUTHORITY y ADMIN es un username, no un uid de gub.uy.
+        if (esBackoffice(user)) {
+            body.aviso = null;
+            return body;
+        }
         CitizenProfile profile = auth.findByUid(user.getUid());
         body.aviso = profile == null ? null : profile.getPdiNotice();
         return body;
+    }
+
+    private static boolean esBackoffice(SessionUser user) {
+        String role = user.getRole();
+        return UserRole.AUTHORITY.name().equals(role) || UserRole.ADMIN.name().equals(role);
     }
 
     private static SessionUser user(HttpServletRequest request) {

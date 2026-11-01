@@ -117,6 +117,11 @@ public class AuthServiceBean implements AuthServiceLocal {
         if (role == null) {
             throw new BusinessException("Tenés que indicar un rol.");
         }
+        // CITIZEN, DRIVER y OFFICIAL son los únicos que se vinculan a una empresa.
+        // AUTHORITY y ADMIN se rechazan acá: cubre el JSP y POST /api/profile/company.
+        if (role != UserRole.CITIZEN && role != UserRole.DRIVER && role != UserRole.OFFICIAL) {
+            throw new BusinessException("Rol no permitido.");
+        }
         profile.setCompany(company);
         profile.setRole(role);
         return profile;
