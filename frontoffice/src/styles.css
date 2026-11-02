@@ -172,6 +172,38 @@ button {
   margin: 0;
 }
 
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.card {
+  border: 1px solid #ccc;
+  background: #e8eef5;
+  padding: 10px 12px;
+}
+
+.card span {
+  display: block;
+  font-size: 0.85rem;
+}
+
+.card strong {
+  display: block;
+  font-size: 1.6rem;
+}
+
+.card small {
+  display: block;
+  margin-top: 4px;
+}
+
+.note {
+  font-size: 0.85rem;
+}
+
 .route-map {
   height: 420px;
   border: 1px solid #ccc;

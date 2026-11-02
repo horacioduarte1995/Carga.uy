@@ -145,6 +145,44 @@ export interface CompanyOption {
   name: string;
 }
 
+export type Granularity = 'DAY' | 'WEEK' | 'MONTH';
+
+/** Lo que manda la barra de filtros. Vacío es "todos". */
+export interface ReportFilters {
+  cargoTypeId: string;
+  department: string;
+  from: string;
+  to: string;
+  granularity: Granularity;
+}
+
+export interface ReportTypeCount {
+  type: ViolationType;
+  count: number;
+}
+
+/** rate va de 0 a 1: confirmados sobre detectados. */
+export interface InfractionBlock {
+  byType: ReportTypeCount[];
+  detected: number;
+  confirmed: number;
+  rate: number;
+}
+
+export interface ReportSummary {
+  enabled: { companies: number; vehicles: number };
+  /** period es el día, el lunes de la semana o el primer día del mes. */
+  trips: { period: string; trips: number }[];
+  /** volume está en kilos, como el de la guía. */
+  volumeByIndustry: { industryId: number; industry: string; volume: number }[];
+  infractions: {
+    withWaybill: InfractionBlock;
+    withoutWaybill: InfractionBlock;
+    /** No viene si hay filtro de carga o de ubicación. */
+    total?: InfractionBlock;
+  };
+}
+
 export interface RouteFeature {
   type: 'Feature';
   id?: string | number;

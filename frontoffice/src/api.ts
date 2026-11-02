@@ -10,6 +10,8 @@ import type {
   AddressMatch,
   Locality,
   NamedRef,
+  ReportFilters,
+  ReportSummary,
   Role,
   BackofficeUser,
   RouteCollection,
@@ -224,6 +226,54 @@ export function resolveCase(id: number, decision: ResolutionDecision, fundamento
     method: 'POST',
     body: JSON.stringify({ decision, fundamento, version }),
   });
+}
+
+// Los mismos parámetros para el tablero y para la exportación
+function reportParams(filters: ReportFilters): URLSearchParams {
+  const params = new URLSearchParams({ granularity: filters.granularity });
+  if (filters.cargoTypeId) {
+    params.set('cargoTypeId', filters.cargoTypeId);
+  }
+  if (filters.department) {
+    params.set('department', filters.department);
+  }
+  if (filters.from) {
+    params.set('from', filters.from);
+  }
+  if (filters.to) {
+    params.set('to', filters.to);
+  }
+  return params;
+}
+
+export function getReportSummary(filters: ReportFilters) {
+  return request<ReportSummary>(`/api/reports/summary?${reportParams(filters)}`);
+}
+
+export type ReportFormat = 'csv' | 'pdf';
+
+/** El archivo del reporte con los filtros dados, y el nombre que le puso el servidor. */
+export async function downloadReport(
+  filters: ReportFilters,
+  format: ReportFormat,
+): Promise<{ blob: Blob; fileName: string }> {
+  const params = reportParams(filters);
+  params.set('format', format);
+  const response = await fetch(`/api/reports/export?${params}`, { headers: { Accept: '*/*' } });
+  if (!response.ok) {
+    // Los errores vienen como JSON, igual que en el resto de la API
+    const text = await response.text();
+    let body: ApiError | undefined;
+    try {
+      body = text ? (JSON.parse(text) as ApiError) : undefined;
+    } catch {
+      body = undefined;
+    }
+    throw new RequestError(response.status, body?.mensaje || body?.error || 'No se pudo descargar el reporte.');
+  }
+  const disposition = response.headers.get('Content-Disposition') ?? '';
+  const fileName = /filename="([^"]+)"/.exec(disposition)?.[1] ?? `indicadores.${format}`;
+  return { blob: await response.blob(), fileName };
 }
 
 export async function getRoute(id: string): Promise<RouteCollection> {

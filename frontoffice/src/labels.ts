@@ -1,4 +1,4 @@
-import type { CaseStatus, Role, ViolationType, WaybillStatus } from './types';
+import type { CaseStatus, Granularity, Role, ViolationType, WaybillStatus } from './types';
 
 const ROLE: Partial<Record<Role, string>> = {
   AUTHORITY: 'Autoridad',
@@ -41,6 +41,49 @@ const WAYBILL_STATUS: Record<WaybillStatus, string> = {
 
 export function waybillStatusLabel(status: string): string {
   return WAYBILL_STATUS[status as WaybillStatus] ?? status;
+}
+
+const GRANULARITY: Record<Granularity, string> = {
+  DAY: 'Día',
+  WEEK: 'Semana',
+  MONTH: 'Mes',
+};
+
+export function granularityLabel(granularity: Granularity): string {
+  return GRANULARITY[granularity];
+}
+
+const MONTHS = [
+  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+];
+
+/** period llega como yyyy-MM-dd: el día, el lunes de la semana o el primer día del mes. */
+export function periodLabel(period: string, granularity: Granularity): string {
+  const [year, month, day] = period.split('-');
+  const monthName = MONTHS[Number(month) - 1];
+  if (!year || !day || !monthName) {
+    return period;
+  }
+  if (granularity === 'MONTH') {
+    return `${monthName} ${year}`;
+  }
+  const date = `${day}/${month}/${year}`;
+  return granularity === 'WEEK' ? `Semana del ${date}` : date;
+}
+
+/**
+ * El central guarda kilos: el reporte los muestra en toneladas, con coma decimal, hasta tres
+ * decimales y sin separador de miles, igual que los archivos exportados. No usa tonnesText, que
+ * es de las pantallas de guías y escribe con punto.
+ */
+export function reportTonnesText(kg: number): string {
+  return (kg / 1000).toLocaleString('es-UY', { maximumFractionDigits: 3, useGrouping: false });
+}
+
+/** La tasa llega de 0 a 1. */
+export function percentText(rate: number): string {
+  return `${(rate * 100).toLocaleString('es-UY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`;
 }
 
 export function hourInUruguay(iso: string): string {
