@@ -11,12 +11,14 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import uy.carga.business.dto.Granularity;
 import uy.carga.business.dto.ReportFilter;
 import uy.carga.business.dto.ReportSummary;
 import uy.carga.domain.InspectionCaseStatus;
+import uy.carga.domain.Vehicle;
 import uy.carga.domain.ViolationType;
 import uy.carga.domain.WaybillStatus;
 
@@ -24,8 +26,9 @@ import uy.carga.domain.WaybillStatus;
  * Agregaciones del reporte (RF-11). Solo lee.
  *
  * - Viajes y volumen cuentan las guías en REPORTED_WAYBILL_STATUS, filtradas por tripDate.
- * - Las infracciones se filtran por detectedAt, en días de Uruguay. Con guía se filtran también por
- *   la carga y el departamento de origen de la guía; sin guía, solo por período.
+ * - Las infracciones se filtran por detectedAt, en días de Uruguay, y por la empresa del caso.
+ *   Con guía se filtran también por la carga y el departamento de origen de la guía.
+ *   Sin guía no hay carga ni departamento: con esos filtros ese bloque queda en cero.
  */
 @Stateless
 public class ReportDaoBean implements ReportDaoLocal {
@@ -42,13 +45,25 @@ public class ReportDaoBean implements ReportDaoLocal {
 
     @Override
     public ReportSummary.EnabledTotals enabledTotals(LocalDate today) {
-        Object[] row = em.createQuery("""
-                        select count(distinct v.company.id), count(v) from Vehicle v
+        List<Vehicle> enabled = em.createQuery("""
+                        select v from Vehicle v join fetch v.company
                         where v.pncValidUntil >= :today and v.itvValidUntil >= :today
-                        """, Object[].class)
+                        order by v.company.name, v.licensePlate
+                        """, Vehicle.class)
                 .setParameter("today", today)
-                .getSingleResult();
-        return new ReportSummary.EnabledTotals((Long) row[0], (Long) row[1]);
+                .getResultList();
+        List<ReportSummary.EnabledVehicle> vehicles = new ArrayList<>();
+        Map<Long, ReportSummary.EnabledCompany> companies = new LinkedHashMap<>();
+        for (Vehicle vehicle : enabled) {
+            vehicles.add(new ReportSummary.EnabledVehicle(vehicle.getId(), vehicle.getLicensePlate(),
+                    vehicle.getCompany().getName(), vehicle.getPncValidUntil(), vehicle.getItvValidUntil()));
+            companies.merge(vehicle.getCompany().getId(),
+                    new ReportSummary.EnabledCompany(vehicle.getCompany().getId(), vehicle.getCompany().getName(), 1),
+                    (current, added) -> new ReportSummary.EnabledCompany(current.id(), current.name(),
+                            current.vehicles() + added.vehicles()));
+        }
+        return new ReportSummary.EnabledTotals(companies.size(), vehicles.size(),
+                List.copyOf(companies.values()), List.copyOf(vehicles));
     }
 
     @Override
@@ -103,6 +118,9 @@ public class ReportDaoBean implements ReportDaoLocal {
         if (filter.department() != null) {
             where.append(" and w.originLocality.department = :department");
         }
+        if (filter.companyId() != null) {
+            where.append(" and w.company.id = :companyId");
+        }
         if (filter.from() != null) {
             where.append(" and w.tripDate >= :from");
         }
@@ -120,6 +138,9 @@ public class ReportDaoBean implements ReportDaoLocal {
         if (filter.department() != null) {
             query.setParameter("department", filter.department());
         }
+        if (filter.companyId() != null) {
+            query.setParameter("companyId", filter.companyId());
+        }
         if (filter.from() != null) {
             query.setParameter("from", filter.from());
         }
@@ -129,9 +150,15 @@ public class ReportDaoBean implements ReportDaoLocal {
     }
 
     private ReportSummary.InfractionBlock infractionBlock(boolean withWaybill, ReportFilter filter) {
+        // Viaje sin guía no tiene carga ni departamento. Mostrar el total haría parecer que entra en el filtro.
+        if (!withWaybill && filter.hasCargoOrLocationFilter()) {
+            return block(new EnumMap<>(ViolationType.class), 0);
+        }
         StringBuilder jpql = new StringBuilder("select c.type, c.status, count(c) from InspectionCase c"
                 + " where c.detectedAt is not null and c.waybill is " + (withWaybill ? "not null" : "null"));
-        // Sin guía no hay carga ni ubicación a la que filtrar: solo se filtra por período
+        if (filter.companyId() != null) {
+            jpql.append(" and c.company.id = :companyId");
+        }
         if (withWaybill && filter.cargoTypeId() != null) {
             jpql.append(" and c.waybill.cargoType.id = :cargoTypeId");
         }
@@ -151,6 +178,9 @@ public class ReportDaoBean implements ReportDaoLocal {
         }
         if (withWaybill && filter.department() != null) {
             query.setParameter("department", filter.department());
+        }
+        if (filter.companyId() != null) {
+            query.setParameter("companyId", filter.companyId());
         }
         if (filter.from() != null) {
             query.setParameter("from", filter.from().atStartOfDay(URUGUAY).toInstant());

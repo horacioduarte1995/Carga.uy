@@ -18,6 +18,7 @@ import uy.carga.business.export.CsvExporter;
 import uy.carga.business.export.PdfExporter;
 import uy.carga.business.export.ReportExporter;
 import uy.carga.domain.CargoType;
+import uy.carga.domain.Company;
 import uy.carga.domain.UserRole;
 import uy.carga.persistence.CatalogDaoLocal;
 import uy.carga.persistence.ReportDaoLocal;
@@ -68,7 +69,8 @@ public class ReportServiceBean implements ReportServiceLocal {
         // Mismo resumen, y la misma validación del rango, que ve el tablero. La habilitación se
         // evalúa el día de la emisión
         ReportSummary summary = summary(actor, applied, grouping, issuedAt.toLocalDate());
-        ReportDocument document = new ReportDocument(summary, applied, cargoTypeName(applied), grouping, issuedAt);
+        ReportDocument document = new ReportDocument(summary, applied, cargoTypeName(applied), companyName(applied),
+                grouping, issuedAt);
         try {
             return new ReportFile(exporter.export(document), exporter.contentType(),
                     "indicadores-" + issuedAt.toLocalDate() + "." + exporter.fileExtension());
@@ -93,6 +95,15 @@ public class ReportServiceBean implements ReportServiceLocal {
         }
         CargoType cargoType = catalog.findCargoType(filter.cargoTypeId());
         return cargoType == null ? null : cargoType.getName();
+    }
+
+    // Null si no hay filtro de empresa o el id no existe: el documento dice "Empresa N°<id>"
+    private String companyName(ReportFilter filter) {
+        if (filter.companyId() == null) {
+            return null;
+        }
+        Company company = catalog.findCompany(filter.companyId());
+        return company == null ? null : company.getName();
     }
 
     private static void exigirAutoridad(Actor actor) throws AccessDeniedException {

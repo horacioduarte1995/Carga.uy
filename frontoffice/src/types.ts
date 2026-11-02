@@ -150,10 +150,25 @@ export type Granularity = 'DAY' | 'WEEK' | 'MONTH';
 /** Lo que manda la barra de filtros. Vacío es "todos". */
 export interface ReportFilters {
   cargoTypeId: string;
+  companyId: string;
   department: string;
   from: string;
   to: string;
   granularity: Granularity;
+}
+
+export interface EnabledCompany {
+  id: number;
+  name: string;
+  vehicles: number;
+}
+
+export interface EnabledVehicle {
+  id: number;
+  licensePlate: string;
+  company: string;
+  pncValidUntil: string;
+  itvValidUntil: string;
 }
 
 export interface ReportTypeCount {
@@ -170,7 +185,12 @@ export interface InfractionBlock {
 }
 
 export interface ReportSummary {
-  enabled: { companies: number; vehicles: number };
+  enabled: {
+    companies: number;
+    vehicles: number;
+    companyRows?: EnabledCompany[];
+    vehicleRows?: EnabledVehicle[];
+  };
   /** period es el día, el lunes de la semana o el primer día del mes. */
   trips: { period: string; trips: number }[];
   /** volume está en kilos, como el de la guía. */

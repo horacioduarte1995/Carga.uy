@@ -37,18 +37,18 @@ class ReportRestResourceTest {
 
     @Test
     void withoutSessionIs401AndTheServiceIsNotCalled() {
-        assertEquals(401, resource.summary(null, null, null, null, null, request(null)).getStatus());
+        assertEquals(401, resource.summary(null, null, null, null, null, null, request(null)).getStatus());
         assertTrue(reports.calls.isEmpty());
     }
 
     @Test
     void theActorComesFromTheSessionAndTheParametersFromTheQuery() {
-        Response response = resource.summary("3", "Montevideo", "2026-10-01", "2026-10-31", "week",
+        Response response = resource.summary("3", "Montevideo", "2026-10-01", "2026-10-31", "week", "8",
                 request(session(user("AUTHORITY"))));
 
         assertEquals(200, response.getStatus());
         assertEquals(new Actor("autoridad", UserRole.AUTHORITY, null), reports.actor);
-        assertEquals(new ReportFilter(3L, "Montevideo", LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31)),
+        assertEquals(new ReportFilter(3L, "Montevideo", LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31), 8L),
                 reports.filter);
         assertEquals(Granularity.WEEK, reports.granularity);
         // "hoy" lo pone el recurso, en hora de Uruguay: no una fecha que mande el cliente
@@ -57,7 +57,7 @@ class ReportRestResourceTest {
 
     @Test
     void emptyParametersMeanNoFilterAndDailyGrouping() {
-        resource.summary("", " ", "", "", "", request(session(user("AUTHORITY"))));
+        resource.summary("", " ", "", "", "", null, request(session(user("AUTHORITY"))));
 
         assertEquals(ReportFilter.none(), reports.filter);
         assertEquals(Granularity.DAY, reports.granularity);
@@ -67,7 +67,7 @@ class ReportRestResourceTest {
     void aRoleThatIsNotAuthorityIs403() {
         reports.denied = true;
 
-        assertEquals(403, resource.summary(null, null, null, null, null, request(session(user("ADMIN")))).getStatus());
+        assertEquals(403, resource.summary(null, null, null, null, null, null, request(session(user("ADMIN")))).getStatus());
     }
 
     @Test
@@ -75,17 +75,18 @@ class ReportRestResourceTest {
         reports.invalid = true;
 
         assertEquals(400,
-                resource.summary(null, null, null, null, null, request(session(user("AUTHORITY")))).getStatus());
+                resource.summary(null, null, null, null, null, null, request(session(user("AUTHORITY")))).getStatus());
     }
 
     @Test
     void aBadlyWrittenParameterIs400AndTheServiceIsNotCalled() {
         HttpServletRequest request = request(session(user("AUTHORITY")));
 
-        assertEquals(400, resource.summary("abc", null, null, null, null, request).getStatus());
-        assertEquals(400, resource.summary(null, null, "01/10/2026", null, null, request).getStatus());
-        assertEquals(400, resource.summary(null, null, null, "2026-13-40", null, request).getStatus());
-        assertEquals(400, resource.summary(null, null, null, null, "YEAR", request).getStatus());
+        assertEquals(400, resource.summary("abc", null, null, null, null, null, request).getStatus());
+        assertEquals(400, resource.summary(null, null, "01/10/2026", null, null, null, request).getStatus());
+        assertEquals(400, resource.summary(null, null, null, "2026-13-40", null, null, request).getStatus());
+        assertEquals(400, resource.summary(null, null, null, null, "YEAR", null, request).getStatus());
+        assertEquals(400, resource.summary(null, null, null, null, null, "abc", request).getStatus());
         assertTrue(reports.calls.isEmpty());
     }
 
@@ -93,6 +94,8 @@ class ReportRestResourceTest {
     void theParsersAcceptWhatTheScreenSends() throws BusinessException {
         assertNull(ReportRestResource.cargoType(null));
         assertEquals(5L, ReportRestResource.cargoType(" 5 "));
+        assertEquals(8L, ReportRestResource.company(" 8 "));
+        assertNull(ReportRestResource.company(" "));
         assertEquals(LocalDate.of(2026, 2, 28), ReportRestResource.date("from", "2026-02-28"));
         assertEquals(Granularity.MONTH, ReportRestResource.granularity("Month"));
         assertThrows(BusinessException.class, () -> ReportRestResource.date("to", "2026-02-30"));
@@ -100,7 +103,7 @@ class ReportRestResourceTest {
 
     @Test
     void exportWithoutSessionIs401AndTheServiceIsNotCalled() {
-        assertEquals(401, resource.export("csv", null, null, null, null, null, request(null)).getStatus());
+        assertEquals(401, resource.export("csv", null, null, null, null, null, null, request(null)).getStatus());
         assertTrue(reports.calls.isEmpty());
     }
 
@@ -108,7 +111,7 @@ class ReportRestResourceTest {
     void aCsvIsDownloadedAsAnAttachmentWithTheEmissionDateInTheName() {
         LocalDateTime before = LocalDateTime.now(ZoneId.of("America/Montevideo"));
 
-        Response response = resource.export("csv", "3", "Montevideo", "2026-10-01", "2026-10-31", "month",
+        Response response = resource.export("csv", "3", "Montevideo", "2026-10-01", "2026-10-31", "month", null,
                 request(session(user("AUTHORITY"))));
 
         LocalDateTime after = LocalDateTime.now(ZoneId.of("America/Montevideo"));
@@ -131,7 +134,7 @@ class ReportRestResourceTest {
 
     @Test
     void aPdfIsDownloadedWithItsOwnContentType() {
-        Response response = resource.export("pdf", null, null, null, null, null, request(session(user("AUTHORITY"))));
+        Response response = resource.export("pdf", null, null, null, null, null, null, request(session(user("AUTHORITY"))));
 
         assertEquals(200, response.getStatus());
         assertEquals("application/pdf", response.getHeaderString("Content-Type"));
@@ -143,7 +146,7 @@ class ReportRestResourceTest {
     @Test
     void aMissingOrUnknownFormatIs400WithTheInvalidDataCode() {
         for (String format : new String[] {null, "", "xls"}) {
-            Response response = resource.export(format, null, null, null, null, null,
+            Response response = resource.export(format, null, null, null, null, null, null,
                     request(session(user("AUTHORITY"))));
 
             assertEquals(400, response.getStatus(), String.valueOf(format));
@@ -155,13 +158,13 @@ class ReportRestResourceTest {
     void exportAnswers403And400LikeSummary() {
         HttpServletRequest request = request(session(user("ADMIN")));
         reports.denied = true;
-        Response denied = resource.export("csv", null, null, null, null, null, request);
+        Response denied = resource.export("csv", null, null, null, null, null, null, request);
         assertEquals(403, denied.getStatus());
         assertEquals("NO_AUTORIZADO", ((InspectionError) denied.getEntity()).getCodigo());
 
         reports.denied = false;
         reports.invalid = true;
-        Response invalid = resource.export("csv", null, null, null, null, null, request);
+        Response invalid = resource.export("csv", null, null, null, null, null, null, request);
         assertEquals(400, invalid.getStatus());
         assertEquals("DATO_INVALIDO", ((InspectionError) invalid.getEntity()).getCodigo());
     }
@@ -170,9 +173,9 @@ class ReportRestResourceTest {
     void exportWithABadlyWrittenParameterIs400AndTheServiceIsNotCalled() {
         HttpServletRequest request = request(session(user("AUTHORITY")));
 
-        assertEquals(400, resource.export("csv", "abc", null, null, null, null, request).getStatus());
-        assertEquals(400, resource.export("csv", null, null, "01/10/2026", null, null, request).getStatus());
-        assertEquals(400, resource.export("csv", null, null, null, null, "YEAR", request).getStatus());
+        assertEquals(400, resource.export("csv", "abc", null, null, null, null, null, request).getStatus());
+        assertEquals(400, resource.export("csv", null, null, "01/10/2026", null, null, null, request).getStatus());
+        assertEquals(400, resource.export("csv", null, null, null, null, "YEAR", null, request).getStatus());
         assertTrue(reports.calls.isEmpty());
     }
 

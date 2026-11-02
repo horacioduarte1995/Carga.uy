@@ -48,9 +48,10 @@ public class ReportRestResource {
             @QueryParam("from") String from,
             @QueryParam("to") String to,
             @QueryParam("granularity") String granularity,
+            @QueryParam("companyId") String companyId,
             @Context HttpServletRequest request) {
         return call(request, actor -> {
-            ReportFilter filter = filter(cargoTypeId, department, from, to);
+            ReportFilter filter = filter(cargoTypeId, department, from, to, companyId);
             return Response.ok(reports.summary(actor, filter, granularity(granularity),
                     LocalDate.now(URUGUAY))).build();
         });
@@ -70,9 +71,10 @@ public class ReportRestResource {
             @QueryParam("from") String from,
             @QueryParam("to") String to,
             @QueryParam("granularity") String granularity,
+            @QueryParam("companyId") String companyId,
             @Context HttpServletRequest request) {
         return call(request, actor -> {
-            ReportFilter filter = filter(cargoTypeId, department, from, to);
+            ReportFilter filter = filter(cargoTypeId, department, from, to, companyId);
             ReportFile file = reports.export(actor, filter, granularity(granularity), format,
                     LocalDateTime.now(URUGUAY));
             return Response.ok(file.content())
@@ -82,9 +84,10 @@ public class ReportRestResource {
         });
     }
 
-    private static ReportFilter filter(String cargoTypeId, String department, String from, String to)
-            throws BusinessException {
-        return new ReportFilter(cargoType(cargoTypeId), department, date("from", from), date("to", to));
+    private static ReportFilter filter(String cargoTypeId, String department, String from, String to,
+                                       String companyId) throws BusinessException {
+        return new ReportFilter(cargoType(cargoTypeId), department, date("from", from), date("to", to),
+                company(companyId));
     }
 
     private Response call(HttpServletRequest request, Call call) {
@@ -116,6 +119,17 @@ public class ReportRestResource {
             return Long.valueOf(value.trim());
         } catch (NumberFormatException e) {
             throw new BusinessException("El tipo de carga no es válido.");
+        }
+    }
+
+    static Long company(String value) throws BusinessException {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        try {
+            return Long.valueOf(value.trim());
+        } catch (NumberFormatException e) {
+            throw new BusinessException("La empresa no es válida.");
         }
     }
 

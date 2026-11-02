@@ -234,6 +234,9 @@ function reportParams(filters: ReportFilters): URLSearchParams {
   if (filters.cargoTypeId) {
     params.set('cargoTypeId', filters.cargoTypeId);
   }
+  if (filters.companyId) {
+    params.set('companyId', filters.companyId);
+  }
   if (filters.department) {
     params.set('department', filters.department);
   }

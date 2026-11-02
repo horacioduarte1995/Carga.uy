@@ -17,8 +17,8 @@ import uy.carga.business.dto.ReportFilter;
 /** El PDF se lee de vuelta con OpenPDF: un PDF mal armado no se puede abrir. */
 class PdfExporterTest {
 
-    private static final String NOTE = "Sin guía asociada: Casos sin guía o con guía no determinable: "
-            + "no se pueden filtrar por carga ni ubicación; solo por período.";
+    private static final String NOTE = "Sin guía asociada: Viaje sin guía no tiene guía, así que no tiene "
+            + "tipo de carga ni departamento. Con esos filtros esa fila queda en 0; el período y la empresa sí la acotan.";
 
     private final PdfExporter exporter = new PdfExporter();
 
@@ -42,6 +42,7 @@ class PdfExporterTest {
         assertTrue(text.contains("Fecha de emisión: 02/11/2026 15:30"), text);
         assertTrue(text.contains("Filtros aplicados"), text);
         assertTrue(text.contains("Tipo de carga: Todos"), text);
+        assertTrue(text.contains("Empresa: Todos"), text);
         assertTrue(text.contains("Departamento: Todos"), text);
         assertTrue(text.contains("Desde: Sin límite"), text);
         assertTrue(text.contains("Hasta: Sin límite"), text);

@@ -4,13 +4,19 @@ import java.time.LocalDateTime;
 
 /**
  * Lo que se exporta (RF-11): el mismo ReportSummary que ve el tablero, más lo que el documento
- * necesita y el resumen no trae. cargoTypeName es el nombre del tipo de carga filtrado, si lo hay;
+ * necesita y el resumen no trae. cargoTypeName y companyName son los nombres filtrados, si los hay;
  * issuedAt es la fecha de emisión en hora de Uruguay.
  */
 public record ReportDocument(
         ReportSummary summary,
         ReportFilter filter,
         String cargoTypeName,
+        String companyName,
         Granularity granularity,
         LocalDateTime issuedAt) {
+
+    public ReportDocument(ReportSummary summary, ReportFilter filter, String cargoTypeName,
+                          Granularity granularity, LocalDateTime issuedAt) {
+        this(summary, filter, cargoTypeName, null, granularity, issuedAt);
+    }
 }

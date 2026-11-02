@@ -185,6 +185,19 @@ button {
   padding: 10px 12px;
 }
 
+button.card {
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  width: 100%;
+}
+
+button.card.is-open {
+  border-color: #1f4e79;
+  outline: 1px solid #1f4e79;
+}
+
 .card span {
   display: block;
   font-size: 0.85rem;

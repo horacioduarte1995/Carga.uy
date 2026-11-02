@@ -67,6 +67,8 @@ class ReportDaoIT {
     private static EntityManagerFactory factory;
     private static Long granos;
     private static Long madera;
+    private static Long companyA;
+    private static Long companyB;
 
     @BeforeAll
     static void start() {
@@ -106,6 +108,11 @@ class ReportDaoIT {
 
         assertEquals(3, totals.vehicles());
         assertEquals(2, totals.companies());
+        assertEquals(List.of("Transportes A S.A.", "Transportes C S.A."),
+                totals.companyRows().stream().map(ReportSummary.EnabledCompany::name).toList());
+        assertEquals(List.of(2L, 1L), totals.companyRows().stream().map(ReportSummary.EnabledCompany::vehicles).toList());
+        assertEquals(List.of("AAA 0001", "AAA 0002", "CCC 0001"),
+                totals.vehicleRows().stream().map(ReportSummary.EnabledVehicle::licensePlate).toList());
     }
 
     @Test
@@ -158,6 +165,22 @@ class ReportDaoIT {
     }
 
     @Test
+    void tripsAndInfractionsCanBeLimitedToOneCompany() {
+        assertEquals(List.of(), inTransaction(dao -> dao.tripsByPeriod(
+                new ReportFilter(null, null, null, null, companyB), Granularity.DAY)));
+        assertEquals(List.of(), inTransaction(dao -> dao.volumeByIndustry(
+                new ReportFilter(null, null, null, null, companyB))));
+        Infractions ofA = inTransaction(dao -> dao.infractions(new ReportFilter(null, null, null, null, companyA)));
+        assertBlock(ofA.withWaybill(), 5, 3, "0.6000", 2, 0, 0, 3);
+        assertBlock(ofA.withoutWaybill(), 0, 0, "0.0000", 0, 0, 0, 0);
+        assertBlock(ofA.total(), 5, 3, "0.6000", 2, 0, 0, 3);
+        Infractions ofB = inTransaction(dao -> dao.infractions(new ReportFilter(null, null, null, null, companyB)));
+        assertBlock(ofB.withWaybill(), 0, 0, "0.0000", 0, 0, 0, 0);
+        assertBlock(ofB.withoutWaybill(), 4, 2, "0.5000", 0, 2, 2, 0);
+        assertBlock(ofB.total(), 4, 2, "0.5000", 0, 2, 2, 0);
+    }
+
+    @Test
     void aPeriodWithoutTripsIsEmpty() {
         assertEquals(List.of(), inTransaction(dao -> dao.tripsByPeriod(
                 new ReportFilter(null, null, LocalDate.parse("2027-01-01"), null), Granularity.MONTH)));
@@ -204,8 +227,7 @@ class ReportDaoIT {
         Infractions infractions = inTransaction(dao -> dao.infractions(new ReportFilter(madera, null, null, null)));
 
         assertBlock(infractions.withWaybill(), 1, 1, "1.0000", 0, 0, 0, 1);
-        // Sin guía ignora la carga
-        assertBlock(infractions.withoutWaybill(), 4, 2, "0.5000", 0, 2, 2, 0);
+        assertBlock(infractions.withoutWaybill(), 0, 0, "0.0000", 0, 0, 0, 0);
         assertNull(infractions.total());
     }
 
@@ -215,7 +237,7 @@ class ReportDaoIT {
 
         // c1, c3 y c4; c11 es de una guía sin localidad
         assertBlock(infractions.withWaybill(), 3, 2, "0.6667", 2, 0, 0, 1);
-        assertBlock(infractions.withoutWaybill(), 4, 2, "0.5000", 0, 2, 2, 0);
+        assertBlock(infractions.withoutWaybill(), 0, 0, "0.0000", 0, 0, 0, 0);
         assertNull(infractions.total());
     }
 
@@ -231,14 +253,14 @@ class ReportDaoIT {
     }
 
     @Test
-    void allTheFiltersTogetherLeaveWithoutWaybillOnlyWithThePeriod() {
+    void cargoAndDepartmentLeaveTheCasesWithoutAWaybillOut() {
         Infractions infractions = inTransaction(dao -> dao.infractions(new ReportFilter(granos, "Montevideo",
                 LocalDate.parse("2026-10-05"), LocalDate.parse("2026-10-05"))));
 
         // c1 es la única con guía de Granos en Montevideo ese día
         assertBlock(infractions.withWaybill(), 1, 1, "1.0000", 1, 0, 0, 0);
-        // Mismo resultado que con solo el período: c7
-        assertBlock(infractions.withoutWaybill(), 1, 1, "1.0000", 0, 1, 0, 0);
+        // La carga y el departamento dejan afuera los casos sin guía, aunque el período los incluiría
+        assertBlock(infractions.withoutWaybill(), 0, 0, "0.0000", 0, 0, 0, 0);
         assertNull(infractions.total());
     }
 
@@ -294,9 +316,11 @@ class ReportDaoIT {
     }
 
     private static void load(EntityManager em) {
-        Company companyA = company(em, "Transportes A S.A.", "210000000001");
-        Company companyB = company(em, "Transportes B S.A.", "210000000002");
-        Company companyC = company(em, "Transportes C S.A.", "210000000003");
+        Company transportesA = company(em, "Transportes A S.A.", "210000000001");
+        Company transportesB = company(em, "Transportes B S.A.", "210000000002");
+        Company transportesC = company(em, "Transportes C S.A.", "210000000003");
+        companyA = transportesA.getId();
+        companyB = transportesB.getId();
         Industry agro = industry(em, "Agropecuario");
         Industry forestal = industry(em, "Forestal");
         CargoType granosType = cargoType(em, "Granos");
@@ -307,21 +331,21 @@ class ReportDaoIT {
         Locality paysandu = locality(em, "Paysandú", "Paysandú");
 
         // Vehículos de A: vence hoy (habilitado), vigente (habilitado) y con el PNC vencido
-        Vehicle a1 = vehicle(em, companyA, "AAA 0001", TODAY, TODAY.plusMonths(6));
-        vehicle(em, companyA, "AAA 0002", TODAY.plusYears(1), TODAY.plusYears(1));
-        vehicle(em, companyA, "AAA 0003", TODAY.minusDays(1), TODAY.plusMonths(6));
+        Vehicle a1 = vehicle(em, transportesA, "AAA 0001", TODAY, TODAY.plusMonths(6));
+        vehicle(em, transportesA, "AAA 0002", TODAY.plusYears(1), TODAY.plusYears(1));
+        vehicle(em, transportesA, "AAA 0003", TODAY.minusDays(1), TODAY.plusMonths(6));
         // B: sin ITV registrada y con la ITV vencida
-        Vehicle b1 = vehicle(em, companyB, "BBB 0001", TODAY.plusMonths(6), null);
-        vehicle(em, companyB, "BBB 0002", TODAY.plusMonths(6), TODAY.minusDays(1));
-        vehicle(em, companyC, "CCC 0001", TODAY.plusYears(1), TODAY.plusYears(1));
+        Vehicle b1 = vehicle(em, transportesB, "BBB 0001", TODAY.plusMonths(6), null);
+        vehicle(em, transportesB, "BBB 0002", TODAY.plusMonths(6), TODAY.minusDays(1));
+        vehicle(em, transportesC, "CCC 0001", TODAY.plusYears(1), TODAY.plusYears(1));
 
-        Waybill w1 = waybill(em, companyA, agro, granosType, "10.00", "2026-10-05", montevideo, WaybillStatus.FINISHED);
-        Waybill w2 = waybill(em, companyA, forestal, maderaType, "20.00", "2026-10-05", montevideo, WaybillStatus.FINISHED);
-        Waybill w3 = waybill(em, companyA, agro, granosType, "30.00", "2026-10-07", paysandu, WaybillStatus.FINISHED);
-        Waybill w4 = waybill(em, companyA, agro, granosType, "40.00", "2026-10-14", montevideo, WaybillStatus.FINISHED);
-        waybill(em, companyA, forestal, maderaType, "50.00", "2026-11-02", paysandu, WaybillStatus.FINISHED);
-        waybill(em, companyA, agro, granosType, "1000.00", "2026-10-06", montevideo, WaybillStatus.ASSIGNED);
-        Waybill w7 = waybill(em, companyA, agro, granosType, "5.00", "2026-10-06", null, WaybillStatus.FINISHED);
+        Waybill w1 = waybill(em, transportesA, agro, granosType, "10.00", "2026-10-05", montevideo, WaybillStatus.FINISHED);
+        Waybill w2 = waybill(em, transportesA, forestal, maderaType, "20.00", "2026-10-05", montevideo, WaybillStatus.FINISHED);
+        Waybill w3 = waybill(em, transportesA, agro, granosType, "30.00", "2026-10-07", paysandu, WaybillStatus.FINISHED);
+        Waybill w4 = waybill(em, transportesA, agro, granosType, "40.00", "2026-10-14", montevideo, WaybillStatus.FINISHED);
+        waybill(em, transportesA, forestal, maderaType, "50.00", "2026-11-02", paysandu, WaybillStatus.FINISHED);
+        waybill(em, transportesA, agro, granosType, "1000.00", "2026-10-06", montevideo, WaybillStatus.ASSIGNED);
+        Waybill w7 = waybill(em, transportesA, agro, granosType, "5.00", "2026-10-06", null, WaybillStatus.FINISHED);
 
         inspectionCase(em, 1, a1, w1, ViolationType.EXCESO_CARGA, InspectionCaseStatus.CONFIRMADA, "2026-10-05T15:00:00Z");
         inspectionCase(em, 2, a1, w3, ViolationType.DESVIO_DE_RUTA, InspectionCaseStatus.DESESTIMADA, "2026-10-07T15:00:00Z");

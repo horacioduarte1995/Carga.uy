@@ -53,7 +53,8 @@ class ReportSummaryJsonTest {
                 new Infractions(block(1, 1, "1.0000"), block(2, 1, "0.5000"), block(3, 2, "0.6667"))));
 
         assertEquals(Set.of("enabled", "trips", "volumeByIndustry", "infractions"), json.keySet());
-        assertEquals(Set.of("companies", "vehicles"), json.getJsonObject("enabled").keySet());
+        assertEquals(Set.of("companies", "vehicles", "companyRows", "vehicleRows"),
+                json.getJsonObject("enabled").keySet());
         assertEquals(Set.of("period", "trips"), json.getJsonArray("trips").getJsonObject(0).keySet());
         assertEquals(Set.of("industryId", "industry", "volume"),
                 json.getJsonArray("volumeByIndustry").getJsonObject(0).keySet());

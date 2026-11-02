@@ -14,8 +14,8 @@ import uy.carga.business.dto.ReportFilter;
 
 class CsvExporterTest {
 
-    private static final String NOTE = "Sin guía asociada: Casos sin guía o con guía no determinable: "
-            + "no se pueden filtrar por carga ni ubicación; solo por período.";
+    private static final String NOTE = "Sin guía asociada: Viaje sin guía no tiene guía, así que no tiene "
+            + "tipo de carga ni departamento. Con esos filtros esa fila queda en 0; el período y la empresa sí la acotan.";
 
     private final CsvExporter exporter = new CsvExporter();
 
@@ -45,8 +45,8 @@ class CsvExporterTest {
         List<String> lines = lines(ReportFixtures.unfiltered());
 
         assertEquals(List.of("Reporte de indicadores de fiscalización", "Fecha de emisión;02/11/2026 15:30", "",
-                "Filtros aplicados", "Tipo de carga;Todos", "Departamento;Todos", "Desde;Sin límite",
-                "Hasta;Sin límite", "Agrupación de viajes;Día", ""), lines.subList(0, 10));
+                "Filtros aplicados", "Tipo de carga;Todos", "Empresa;Todos", "Departamento;Todos", "Desde;Sin límite",
+                "Hasta;Sin límite", "Agrupación de viajes;Día", ""), lines.subList(0, 11));
     }
 
     @Test
@@ -57,6 +57,7 @@ class CsvExporterTest {
         List<String> lines = lines(ReportFixtures.document(filter, "Granos", Granularity.MONTH, false, "Agropecuario"));
 
         assertTrue(lines.contains("Tipo de carga;Granos"));
+        assertTrue(lines.contains("Empresa;Todos"));
         assertTrue(lines.contains("Departamento;Montevideo"));
         assertTrue(lines.contains("Desde;01/10/2026"));
         assertTrue(lines.contains("Hasta;31/10/2026"));

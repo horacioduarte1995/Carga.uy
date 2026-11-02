@@ -12,8 +12,25 @@ public record ReportSummary(
         List<IndustryVolume> volumeByIndustry,
         Infractions infractions) {
 
-    /** Empresas y vehículos habilitados a la fecha. No dependen de los filtros. */
-    public record EnabledTotals(long companies, long vehicles) {
+    /**
+     * Empresas y vehículos habilitados a la fecha. No dependen de los filtros.
+     * companyRows y vehicleRows son el detalle de esos totales.
+     */
+    public record EnabledTotals(long companies, long vehicles, List<EnabledCompany> companyRows,
+                                List<EnabledVehicle> vehicleRows) {
+
+        public EnabledTotals(long companies, long vehicles) {
+            this(companies, vehicles, List.of(), List.of());
+        }
+    }
+
+    /** Una empresa con al menos un vehículo habilitado, y cuántos tiene. */
+    public record EnabledCompany(Long id, String name, long vehicles) {
+    }
+
+    /** Un vehículo con el PNC y la ITV vigentes. */
+    public record EnabledVehicle(Long id, String licensePlate, String company, LocalDate pncValidUntil,
+                                 LocalDate itvValidUntil) {
     }
 
     /** period es el día, el lunes de la semana o el primer día del mes, según la granularidad. */
@@ -31,8 +48,9 @@ public record ReportSummary(
     }
 
     /**
-     * withWaybill se filtra por período, carga y ubicación. withoutWaybill, solo por período.
-     * total es la suma de ambos y es null cuando hay filtro de carga o de ubicación.
+     * withWaybill se filtra por período, carga, ubicación y empresa. withoutWaybill, por período
+     * y empresa; con filtro de carga o de ubicación queda en cero, porque no hay guía de donde
+     * tomar esos datos. total es la suma de ambos y es null en ese caso.
      */
     public record Infractions(InfractionBlock withWaybill, InfractionBlock withoutWaybill, InfractionBlock total) {
     }

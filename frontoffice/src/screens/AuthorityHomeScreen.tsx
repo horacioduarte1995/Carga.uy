@@ -4,19 +4,45 @@ import {
   getReportSummary,
   listCargoTypes,
   listLocalities,
+  loadCompanies,
   messageOf,
   RequestError,
   type ReportFormat,
 } from '../api';
 import { caseTypeLabel, granularityLabel, percentText, periodLabel, reportTonnesText } from '../labels';
-import type { Granularity, InfractionBlock, NamedRef, ReportFilters, ReportSummary, ViolationType } from '../types';
+import type {
+  CompanyOption,
+  Granularity,
+  InfractionBlock,
+  NamedRef,
+  ReportFilters,
+  ReportSummary,
+  ViolationType,
+} from '../types';
 
 const NO_WAYBILL_NOTE =
-  'Casos sin guía o con guía no determinable: no se pueden filtrar por carga ni ubicación; solo por período.';
+  'Viaje sin guía no tiene guía, así que no tiene tipo de carga ni departamento. Con esos filtros esa fila queda en 0; el período y la empresa sí la acotan.';
 
 const GRANULARITIES: Granularity[] = ['DAY', 'WEEK', 'MONTH'];
 
-const NO_FILTERS: ReportFilters = { cargoTypeId: '', department: '', from: '', to: '', granularity: 'DAY' };
+const NO_FILTERS: ReportFilters = {
+  cargoTypeId: '',
+  companyId: '',
+  department: '',
+  from: '',
+  to: '',
+  granularity: 'DAY',
+};
+
+type Detail = 'companies' | 'vehicles' | 'trips' | 'volume';
+
+function dateText(iso: string): string {
+  const [year, month, day] = iso.split('-');
+  if (!year || !month || !day) {
+    return iso;
+  }
+  return `${day}/${month}/${year}`;
+}
 
 function countOf(block: InfractionBlock, type: ViolationType): number {
   return block.byType.find((item) => item.type === type)?.count ?? 0;
@@ -39,6 +65,7 @@ export function AuthorityHomeScreen({ onSignedOut }: { onSignedOut: (message?: s
   const [applied, setApplied] = useState<ReportFilters>(NO_FILTERS);
   const [summary, setSummary] = useState<ReportSummary | null>(null);
   const [cargoTypes, setCargoTypes] = useState<NamedRef[]>([]);
+  const [companies, setCompanies] = useState<CompanyOption[]>([]);
   const [departments, setDepartments] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -46,10 +73,11 @@ export function AuthorityHomeScreen({ onSignedOut }: { onSignedOut: (message?: s
 
   useEffect(() => {
     let active = true;
-    Promise.all([listCargoTypes(), listLocalities()])
-      .then(([types, localities]) => {
+    Promise.all([listCargoTypes(), listLocalities(), loadCompanies()])
+      .then(([types, localities, companyOptions]) => {
         if (active) {
           setCargoTypes(types);
+          setCompanies([...companyOptions].sort((a, b) => a.name.localeCompare(b.name, 'es')));
           setDepartments([...new Set(localities.map((locality) => locality.department))].sort());
         }
       })
@@ -143,6 +171,17 @@ export function AuthorityHomeScreen({ onSignedOut }: { onSignedOut: (message?: s
           </select>
         </label>
         <label>
+          Empresa
+          <select value={draft.companyId} onChange={(e) => setDraft({ ...draft, companyId: e.target.value })}>
+            <option value="">Todas</option>
+            {companies.map((company) => (
+              <option key={company.id} value={company.id}>
+                {company.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
           Departamento
           <select value={draft.department} onChange={(e) => setDraft({ ...draft, department: e.target.value })}>
             <option value="">Todos</option>
@@ -196,31 +235,40 @@ export function AuthorityHomeScreen({ onSignedOut }: { onSignedOut: (message?: s
 }
 
 function Report({ summary, granularity }: { summary: ReportSummary; granularity: Granularity }) {
+  const [detail, setDetail] = useState<Detail | null>(null);
   const trips = summary.trips.reduce((sum, item) => sum + item.trips, 0);
   const volume = summary.volumeByIndustry.reduce((sum, item) => sum + item.volume, 0);
   const { withWaybill, withoutWaybill, total } = summary.infractions;
+  const companies = summary.enabled.companyRows ?? [];
+  const vehicles = summary.enabled.vehicleRows ?? [];
+
+  function toggle(next: Detail) {
+    setDetail((current) => (current === next ? null : next));
+  }
 
   return (
     <>
       <div className="cards">
-        <div className="card">
+        <button type="button" className={detail === 'companies' ? 'card is-open' : 'card'} onClick={() => toggle('companies')}>
           <span>Empresas habilitadas</span>
           <strong>{summary.enabled.companies}</strong>
-          <small>A hoy. No depende de los filtros.</small>
-        </div>
-        <div className="card">
+          <small>A hoy. No depende de los filtros. Clic para ver cuáles.</small>
+        </button>
+        <button type="button" className={detail === 'vehicles' ? 'card is-open' : 'card'} onClick={() => toggle('vehicles')}>
           <span>Vehículos habilitados</span>
           <strong>{summary.enabled.vehicles}</strong>
-          <small>A hoy. No depende de los filtros.</small>
-        </div>
-        <div className="card">
+          <small>A hoy. No depende de los filtros. Clic para ver cuáles.</small>
+        </button>
+        <button type="button" className={detail === 'trips' ? 'card is-open' : 'card'} onClick={() => toggle('trips')}>
           <span>Viajes finalizados</span>
           <strong>{trips}</strong>
-        </div>
-        <div className="card">
+          <small>Con los filtros aplicados. Clic para ver el período.</small>
+        </button>
+        <button type="button" className={detail === 'volume' ? 'card is-open' : 'card'} onClick={() => toggle('volume')}>
           <span>Volumen transportado (viajes finalizados)</span>
           <strong>{reportTonnesText(volume)} t</strong>
-        </div>
+          <small>Con los filtros aplicados. Clic para ver el rubro.</small>
+        </button>
         <div className="card">
           <span>Infracciones detectadas</span>
           {total ? (
@@ -243,51 +291,117 @@ function Report({ summary, granularity }: { summary: ReportSummary; granularity:
         </div>
       </div>
 
-      <h3>Viajes finalizados por período</h3>
-      <table>
-        <thead>
-          <tr>
-            <th>Período</th>
-            <th>Viajes</th>
-          </tr>
-        </thead>
-        <tbody>
-          {summary.trips.length === 0 && (
-            <tr>
-              <td colSpan={2}>Sin datos para los filtros elegidos.</td>
-            </tr>
-          )}
-          {summary.trips.map((item) => (
-            <tr key={item.period}>
-              <td>{periodLabel(item.period, granularity)}</td>
-              <td>{item.trips}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {detail === 'companies' && (
+        <>
+          <h3>Empresas habilitadas</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Empresa</th>
+                <th>Vehículos habilitados</th>
+              </tr>
+            </thead>
+            <tbody>
+              {companies.length === 0 && (
+                <tr>
+                  <td colSpan={2}>No hay empresas habilitadas a hoy.</td>
+                </tr>
+              )}
+              {companies.map((company) => (
+                <tr key={company.id}>
+                  <td>{company.name}</td>
+                  <td>{company.vehicles}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
 
-      <h3>Volumen transportado (viajes finalizados) por rubro</h3>
-      <table>
-        <thead>
-          <tr>
-            <th>Rubro</th>
-            <th>Volumen (t)</th>
-          </tr>
-        </thead>
-        <tbody>
-          {summary.volumeByIndustry.length === 0 && (
-            <tr>
-              <td colSpan={2}>Sin datos para los filtros elegidos.</td>
-            </tr>
-          )}
-          {summary.volumeByIndustry.map((item) => (
-            <tr key={item.industryId}>
-              <td>{item.industry}</td>
-              <td>{reportTonnesText(item.volume)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {detail === 'vehicles' && (
+        <>
+          <h3>Vehículos habilitados</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Matrícula</th>
+                <th>Empresa</th>
+                <th>PNC vigente hasta</th>
+                <th>ITV vigente hasta</th>
+              </tr>
+            </thead>
+            <tbody>
+              {vehicles.length === 0 && (
+                <tr>
+                  <td colSpan={4}>No hay vehículos habilitados a hoy.</td>
+                </tr>
+              )}
+              {vehicles.map((vehicle) => (
+                <tr key={vehicle.id}>
+                  <td>{vehicle.licensePlate}</td>
+                  <td>{vehicle.company}</td>
+                  <td>{dateText(vehicle.pncValidUntil)}</td>
+                  <td>{dateText(vehicle.itvValidUntil)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+
+      {detail === 'trips' && (
+        <>
+          <h3>Viajes finalizados por período</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Período</th>
+                <th>Viajes</th>
+              </tr>
+            </thead>
+            <tbody>
+              {summary.trips.length === 0 && (
+                <tr>
+                  <td colSpan={2}>Sin datos para los filtros elegidos.</td>
+                </tr>
+              )}
+              {summary.trips.map((item) => (
+                <tr key={item.period}>
+                  <td>{periodLabel(item.period, granularity)}</td>
+                  <td>{item.trips}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+
+      {detail === 'volume' && (
+        <>
+          <h3>Volumen transportado (viajes finalizados) por rubro</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Rubro</th>
+                <th>Volumen (t)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {summary.volumeByIndustry.length === 0 && (
+                <tr>
+                  <td colSpan={2}>Sin datos para los filtros elegidos.</td>
+                </tr>
+              )}
+              {summary.volumeByIndustry.map((item) => (
+                <tr key={item.industryId}>
+                  <td>{item.industry}</td>
+                  <td>{reportTonnesText(item.volume)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
 
       <h3>Infracciones por tipo</h3>
       <table>

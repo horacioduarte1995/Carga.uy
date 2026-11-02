@@ -27,7 +27,7 @@ final class ReportLabels {
     static final String FILTERS = "Filtros aplicados";
     static final String NO_DATA = "Sin datos para los filtros elegidos.";
     static final String NO_WAYBILL_NOTE =
-            "Casos sin guía o con guía no determinable: no se pueden filtrar por carga ni ubicación; solo por período.";
+            "Viaje sin guía no tiene guía, así que no tiene tipo de carga ni departamento. Con esos filtros esa fila queda en 0; el período y la empresa sí la acotan.";
     static final String NO_WAYBILL_NOTE_TITLE = "Sin guía asociada";
 
     private static final String ALL = "Todos";
@@ -57,6 +57,7 @@ final class ReportLabels {
         ReportFilter filter = document.filter();
         return List.of(
                 List.of("Tipo de carga", cargoType(document)),
+                List.of("Empresa", company(document)),
                 List.of("Departamento", filter.department() == null ? ALL : filter.department()),
                 List.of("Desde", filter.from() == null ? UNLIMITED : date(filter.from())),
                 List.of("Hasta", filter.to() == null ? UNLIMITED : date(filter.to())),
@@ -70,6 +71,14 @@ final class ReportLabels {
             return ALL;
         }
         return document.cargoTypeName() == null ? "Tipo de carga N°" + id : document.cargoTypeName();
+    }
+
+    private static String company(ReportDocument document) {
+        Long id = document.filter().companyId();
+        if (id == null) {
+            return ALL;
+        }
+        return document.companyName() == null ? "Empresa N°" + id : document.companyName();
     }
 
     static List<Table> tables(ReportDocument document) {
