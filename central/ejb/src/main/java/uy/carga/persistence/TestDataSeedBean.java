@@ -425,6 +425,7 @@ public class TestDataSeedBean {
             Instant detectedAt = day.atTime(EXCESS_TIMES[slot]).atZone(URUGUAY).toInstant();
             String weighingId = weighingId(n);
             InspectionCase inspectionCase = baseCase(vehicle, ViolationType.EXCESO_CARGA, statusAt(index), detectedAt);
+            inspectionCase.setWaybill(onlyWaybillOn(vehicle, day));
             inspectionCase.setDetectionKey(excessDetectionKey(weighingId));
             inspectionCase.setEvidence("Vehículo " + vehicle.getLicensePlate() + " pesó 22000 kg el "
                     + day + " a las " + EXCESS_TIMES[slot] + " (pesaje " + weighingId
@@ -446,6 +447,10 @@ public class TestDataSeedBean {
             LocalDate day = today.minusDays(50 + index);
             Instant detectedAt = day.atTime(10, 15).atZone(URUGUAY).toInstant();
             InspectionCase inspectionCase = baseCase(vehicle, type, statusAt(index), detectedAt);
+            // Viaje sin guía no tiene Guía por definición
+            if (type != ViolationType.VIAJE_SIN_GUIA) {
+                inspectionCase.setWaybill(onlyWaybillOn(vehicle, day));
+            }
             inspectionCase.setDetectionKey(
                     DetectionKey.perVehicleAndDay(rule, vehicle.getLicensePlate(), day).value());
             inspectionCase.setEvidence(evidence(type, vehicle, day));
@@ -465,6 +470,7 @@ public class TestDataSeedBean {
             Instant detectedAt = day.atTime(11, 40).atZone(URUGUAY).toInstant();
             InspectionCase inspectionCase = baseCase(waybill.getVehicle(), ViolationType.DESVIO_DE_RUTA,
                     statusAt(index), detectedAt);
+            inspectionCase.setWaybill(waybill);
             inspectionCase.setDetectionKey(DetectionKey.perTrip(RouteDeviationRule.RULE, waybill.getId()).value());
             inspectionCase.setEvidence("Vehículo " + waybill.getVehicle().getLicensePlate()
                     + " se apartó de la ruta prevista de la guía " + waybill.getId()
@@ -475,6 +481,19 @@ public class TestDataSeedBean {
             }
             index++;
         }
+    }
+
+    // Como CaseOpenerBean para exceso y habilitación (JPAWaybillFinder.findWaybillAt): la Guía del
+    // vehículo ese día si es una sola; sin Guía o con dos, null
+    private Waybill onlyWaybillOn(Vehicle vehicle, LocalDate day) {
+        List<Waybill> found = em.createQuery(
+                        "select w from Waybill w where w.vehicle = :vehicle and w.tripDate = :day order by w.id",
+                        Waybill.class)
+                .setParameter("vehicle", vehicle)
+                .setParameter("day", day)
+                .setMaxResults(2)
+                .getResultList();
+        return found.size() == 1 ? found.get(0) : null;
     }
 
     private void positions(List<Waybill> todayTrips) {

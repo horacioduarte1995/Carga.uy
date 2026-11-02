@@ -133,8 +133,28 @@ WHERE e.rut = '214567890012'
 
 ---
 
-INSERT INTO inspection_case (violation_type, status, version, company_id, vehicle_id, notification_date)
-SELECT 'DESVIO_DE_RUTA', 'EN_DESCARGO', 0, e.id, v.id, (CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 1
+-- Guía del caso de desvío de ruta. Solo se crea si el catálogo de rubros y tipos de carga ya
+-- está cargado; si no, el caso queda sin guía y la próxima corrida la vincula.
+INSERT INTO waybill (company_id, industry_id, cargo_type_id, volume, trip_date, origin, destination,
+                     origin_locality_id, destination_locality_id, status, front_office_version, in_conflict,
+                     vehicle_id, created_by, created_at)
+SELECT e.id, i.id, t.id, 15000, (CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 1,
+       'Seed fiscalizacion', 'Seed fiscalizacion',
+       (SELECT min(l.id) FROM locality l), (SELECT max(l.id) FROM locality l),
+       'ASSIGNED', 0, false, v.id, 'seed-fiscalizacion', CURRENT_TIMESTAMP
+FROM company e
+JOIN vehicle v ON v.company_id = e.id AND v.license_plate = 'FIS-SEED-A'
+CROSS JOIN (SELECT min(id) AS id FROM industry) i
+CROSS JOIN (SELECT min(id) AS id FROM cargo_type) t
+WHERE e.rut = '214567890012'
+  AND i.id IS NOT NULL AND t.id IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM waybill w WHERE w.created_by = 'seed-fiscalizacion');
+
+---
+
+INSERT INTO inspection_case (violation_type, status, version, company_id, vehicle_id, notification_date, waybill_id)
+SELECT 'DESVIO_DE_RUTA', 'EN_DESCARGO', 0, e.id, v.id, (CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 1,
+       (SELECT min(w.id) FROM waybill w WHERE w.created_by = 'seed-fiscalizacion')
 FROM company e
 JOIN vehicle v ON v.company_id = e.id AND v.license_plate = 'FIS-SEED-A'
 WHERE e.rut = '214567890012'
@@ -142,6 +162,17 @@ WHERE e.rut = '214567890012'
       SELECT 1 FROM inspection_case c
       WHERE c.company_id = e.id AND c.status = 'EN_DESCARGO' AND c.violation_type = 'DESVIO_DE_RUTA'
   );
+
+---
+
+-- Si el caso se creó antes de que existiera la guía del seed, se vincula ahora
+UPDATE inspection_case c
+SET waybill_id = (SELECT min(w.id) FROM waybill w WHERE w.created_by = 'seed-fiscalizacion')
+FROM company e, vehicle v
+WHERE e.id = c.company_id AND v.id = c.vehicle_id
+  AND e.rut = '214567890012' AND v.license_plate = 'FIS-SEED-A'
+  AND c.status = 'EN_DESCARGO' AND c.violation_type = 'DESVIO_DE_RUTA'
+  AND c.waybill_id IS NULL;
 
 ---
 

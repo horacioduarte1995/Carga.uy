@@ -34,6 +34,7 @@ public class RouteDeviationRule implements ViolationRule {
                 + DetectionFormats.distance(route.distanceMeters()) + " de la ruta prevista de la Guía de "
                 + route.origin() + " a " + route.destination() + ". La tolerancia es "
                 + DetectionFormats.distance(tolerance) + ".";
-        return Optional.of(new Detection(RULE, DetectionKey.perTrip(RULE, route.waybillId()), summary));
+        return Optional.of(new Detection(RULE, DetectionKey.perTrip(RULE, route.waybillId()), summary,
+                route.waybillId()));
     }
 }

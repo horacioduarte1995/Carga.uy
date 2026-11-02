@@ -15,6 +15,7 @@ import uy.carga.domain.WaybillStatus;
 import uy.carga.domain.Waybill;
 import uy.carga.domain.Industry;
 import uy.carga.domain.CargoType;
+import uy.carga.domain.Locality;
 import uy.carga.domain.Vehicle;
 
 import java.lang.reflect.Field;
@@ -55,6 +56,7 @@ class JPAWaybillFinderIT {
                 .managedClass(Company.class)
                 .managedClass(Industry.class)
                 .managedClass(CargoType.class)
+                .managedClass(Locality.class)
                 .property(PersistenceConfiguration.JDBC_URL, POSTGIS.getJdbcUrl())
                 .property(PersistenceConfiguration.JDBC_USER, POSTGIS.getUsername())
                 .property(PersistenceConfiguration.JDBC_PASSWORD, POSTGIS.getPassword())
