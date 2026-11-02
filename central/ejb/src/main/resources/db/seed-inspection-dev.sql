@@ -97,8 +97,11 @@ WHERE e.rut = '214567890012'
 
 ---
 
-INSERT INTO inspection_case (violation_type, status, version, company_id, vehicle_id, notification_date)
-SELECT 'EXCESO_CARGA', 'DETECTADA', 0, e.id, v.id, NULL
+-- detected_at es el mismo día que notification_date, a una hora fija de Uruguay.
+-- El caso detectado y todavía no notificado usa el día anterior a las 08:30.
+INSERT INTO inspection_case (violation_type, status, version, company_id, vehicle_id, notification_date, detected_at)
+SELECT 'EXCESO_CARGA', 'DETECTADA', 0, e.id, v.id, NULL,
+       (((CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 1) + time '08:30') AT TIME ZONE 'America/Montevideo'
 FROM company e
 JOIN vehicle v ON v.company_id = e.id AND v.license_plate = 'FIS-SEED-A'
 WHERE e.rut = '214567890012'
@@ -109,8 +112,10 @@ WHERE e.rut = '214567890012'
 
 ---
 
-INSERT INTO inspection_case (violation_type, status, version, company_id, vehicle_id, notification_date)
-SELECT 'VEHICULO_SIN_HABILITACION', 'NOTIFICADA', 0, e.id, v.id, (CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date
+INSERT INTO inspection_case (violation_type, status, version, company_id, vehicle_id, notification_date, detected_at)
+SELECT 'VEHICULO_SIN_HABILITACION', 'NOTIFICADA', 0, e.id, v.id,
+       (CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date,
+       (((CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date) + time '10:15') AT TIME ZONE 'America/Montevideo'
 FROM company e
 JOIN vehicle v ON v.company_id = e.id AND v.license_plate = 'FIS-SEED-A'
 WHERE e.rut = '214567890012'
@@ -121,8 +126,10 @@ WHERE e.rut = '214567890012'
 
 ---
 
-INSERT INTO inspection_case (violation_type, status, version, company_id, vehicle_id, notification_date)
-SELECT 'VIAJE_SIN_GUIA', 'NOTIFICADA', 0, e.id, v.id, (CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 30
+INSERT INTO inspection_case (violation_type, status, version, company_id, vehicle_id, notification_date, detected_at)
+SELECT 'VIAJE_SIN_GUIA', 'NOTIFICADA', 0, e.id, v.id,
+       (CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 30,
+       (((CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 30) + time '10:15') AT TIME ZONE 'America/Montevideo'
 FROM company e
 JOIN vehicle v ON v.company_id = e.id AND v.license_plate = 'FIS-SEED-A'
 WHERE e.rut = '214567890012'
@@ -152,9 +159,10 @@ WHERE e.rut = '214567890012'
 
 ---
 
-INSERT INTO inspection_case (violation_type, status, version, company_id, vehicle_id, notification_date, waybill_id)
+INSERT INTO inspection_case (violation_type, status, version, company_id, vehicle_id, notification_date, waybill_id, detected_at)
 SELECT 'DESVIO_DE_RUTA', 'EN_DESCARGO', 0, e.id, v.id, (CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 1,
-       (SELECT min(w.id) FROM waybill w WHERE w.created_by = 'seed-fiscalizacion')
+       (SELECT min(w.id) FROM waybill w WHERE w.created_by = 'seed-fiscalizacion'),
+       (((CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 1) + time '11:40') AT TIME ZONE 'America/Montevideo'
 FROM company e
 JOIN vehicle v ON v.company_id = e.id AND v.license_plate = 'FIS-SEED-A'
 WHERE e.rut = '214567890012'
@@ -176,8 +184,10 @@ WHERE e.id = c.company_id AND v.id = c.vehicle_id
 
 ---
 
-INSERT INTO inspection_case (violation_type, status, version, company_id, vehicle_id, notification_date)
-SELECT 'EXCESO_CARGA', 'CONFIRMADA', 0, e.id, v.id, (CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 20
+INSERT INTO inspection_case (violation_type, status, version, company_id, vehicle_id, notification_date, detected_at)
+SELECT 'EXCESO_CARGA', 'CONFIRMADA', 0, e.id, v.id,
+       (CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 20,
+       (((CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 20) + time '08:30') AT TIME ZONE 'America/Montevideo'
 FROM company e
 JOIN vehicle v ON v.company_id = e.id AND v.license_plate = 'FIS-SEED-B'
 WHERE e.rut = '219876540013'
@@ -188,8 +198,10 @@ WHERE e.rut = '219876540013'
 
 ---
 
-INSERT INTO inspection_case (violation_type, status, version, company_id, vehicle_id, notification_date)
-SELECT 'VEHICULO_SIN_HABILITACION', 'DESESTIMADA', 0, e.id, v.id, (CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 20
+INSERT INTO inspection_case (violation_type, status, version, company_id, vehicle_id, notification_date, detected_at)
+SELECT 'VEHICULO_SIN_HABILITACION', 'DESESTIMADA', 0, e.id, v.id,
+       (CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 20,
+       (((CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 20) + time '10:15') AT TIME ZONE 'America/Montevideo'
 FROM company e
 JOIN vehicle v ON v.company_id = e.id AND v.license_plate = 'FIS-SEED-B'
 WHERE e.rut = '219876540013'
