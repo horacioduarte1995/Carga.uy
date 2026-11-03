@@ -76,6 +76,14 @@
     {
       "key": "desvioCasoId",
       "value": ""
+    },
+    {
+      "key": "adminUser",
+      "value": "admin"
+    },
+    {
+      "key": "adminPassword",
+      "value": ""
     }
   ],
   "item": [
@@ -1735,6 +1743,250 @@
             ],
             "url": "{{central}}/api/inspection/cases/{{desvioCasoId}}",
             "description": "El caso de desvío de ruta, visto por el funcionario."
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Parámetros de fiscalización (RF-14)",
+      "description": "El administrador cambia sin redesplegar el plazo de descargo y las tolerancias de exceso de carga y de desvío de ruta. Hay que poner en la variable adminPassword la BACKOFFICE_ADMIN_PASSWORD del .env.",
+      "item": [
+        {
+          "name": "Login administrador (backoffice)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const cookie = pm.response.headers.get(\"Set-Cookie\") || \"\";",
+                  "const sid = /JSESSIONID=([^;]+)/.exec(cookie);",
+                  "if (sid) pm.collectionVariables.set(\"jsessionid\", sid[1]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"{{adminUser}}\", \"password\": \"{{adminPassword}}\"}"
+            },
+            "url": "{{central}}/api/backoffice/login",
+            "description": "Usuario y contraseña de BACKOFFICE_ADMIN_USER y BACKOFFICE_ADMIN_PASSWORD del .env. La contraseña va en la variable adminPassword (no se guarda en el repo)."
+          }
+        },
+        {
+          "name": "Parámetros vigentes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const p = pm.response.json();",
+                  "pm.test(\"Trae los tres parámetros\", () => {",
+                  "    pm.expect(p.defenseDeadlineDays).to.be.a(\"number\");",
+                  "    pm.expect(p.excessWeightTolerancePercent).to.be.a(\"number\");",
+                  "    pm.expect(p.routeDeviationToleranceMeters).to.be.a(\"number\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/backoffice/inspection-parameters",
+            "description": "Plazo de descargo y tolerancias de la fiscalización automática."
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Desvío fuera de rango",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Dice el rango\", () => pm.expect(pm.response.json().mensaje)",
+                  "    .to.eql(\"La tolerancia de desvío de ruta tiene que estar entre 50 y 50000 metros.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/backoffice/inspection-parameters",
+            "description": "Menos de 50 m confunde el error del GPS con un desvío.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"defenseDeadlineDays\": 10, \"excessWeightTolerancePercent\": 5, \"routeDeviationToleranceMeters\": 10}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Cambiar los parámetros",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const p = pm.response.json();",
+                  "pm.test(\"Quedaron los valores nuevos\", () => {",
+                  "    pm.expect(p.defenseDeadlineDays).to.eql(12);",
+                  "    pm.expect(p.excessWeightTolerancePercent).to.eql(8);",
+                  "    pm.expect(p.routeDeviationToleranceMeters).to.eql(750);",
+                  "});",
+                  "pm.test(\"Registra quién y cuándo\", () => {",
+                  "    pm.expect(p.updatedBy).to.eql(pm.variables.get(\"adminUser\"));",
+                  "    pm.expect(p.updatedAt).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/backoffice/inspection-parameters",
+            "description": "El motor del CUC-02 los usa desde la próxima posición o pesaje, sin reiniciar.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"defenseDeadlineDays\": 12, \"excessWeightTolerancePercent\": 8, \"routeDeviationToleranceMeters\": 750}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Volver a los valores por defecto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Por defecto\", () => pm.expect(pm.response.json().excessWeightTolerancePercent).to.eql(5));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/backoffice/inspection-parameters",
+            "description": "10 días, 5 % y 500 m: así las carpetas 6 y 7 se corren con los de siempre.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"defenseDeadlineDays\": 10, \"excessWeightTolerancePercent\": 5, \"routeDeviationToleranceMeters\": 500}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Login funcionario",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const cookie = pm.response.headers.get(\"Set-Cookie\") || \"\";",
+                  "const sid = /JSESSIONID=([^;]+)/.exec(cookie);",
+                  "if (sid) pm.collectionVariables.set(\"jsessionid\", sid[1]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{central}}/dev/login?perfil=funcionario",
+            "description": "Reemplaza la sesión por la del funcionario."
+          }
+        },
+        {
+          "name": "El funcionario no los ve",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/backoffice/inspection-parameters",
+            "description": "Solo un administrador; la autorización está en el servicio (AD-05)."
           },
           "protocolProfileBehavior": {
             "disableCookies": true
