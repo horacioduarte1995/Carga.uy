@@ -14,6 +14,12 @@ public interface ReportDaoLocal {
     /** Vehículos con PNC e ITV vigentes en today, y empresas con al menos uno. */
     ReportSummary.EnabledTotals enabledTotals(LocalDate today);
 
+    /**
+     * Igual que {@link #enabledTotals(LocalDate)}. Si companyId no es null, vehicleRows queda solo
+     * con esa empresa. Los totales y companyRows siguen siendo los de todas.
+     */
+    ReportSummary.EnabledTotals enabledTotals(LocalDate today, Long companyId);
+
     List<ReportSummary.TripsInPeriod> tripsByPeriod(ReportFilter filter, Granularity granularity);
 
     List<ReportSummary.IndustryVolume> volumeByIndustry(ReportFilter filter);

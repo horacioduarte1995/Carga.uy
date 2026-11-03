@@ -1,6 +1,7 @@
 package uy.carga.business;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -77,13 +78,13 @@ class ReportServiceBeanTest {
     }
 
     @Test
-    void sinFiltroNiGranularidadSeUsaSinFiltrosYPorDia() throws Exception {
+    void sinFiltroNiGranularidadSeUsaSinFiltrosYPorMes() throws Exception {
         DaoFalso dao = new DaoFalso();
 
         servicio(dao).summary(autoridad(), null, null, TODAY);
 
         ReportFilter none = ReportFilter.none();
-        assertEquals(List.of("enabled " + TODAY, "trips " + none + " DAY", "volume " + none,
+        assertEquals(List.of("enabled " + TODAY, "trips " + none + " MONTH", "volume " + none,
                 "infractions " + none), dao.calls);
     }
 
@@ -208,6 +209,48 @@ class ReportServiceBeanTest {
     }
 
     @Test
+    void unaEmpresaInexistenteEnElListadoDeVehiculosEs400() {
+        ReportFilter filter = new ReportFilter(null, null, null, null, null, 44L);
+
+        BusinessException error = assertThrows(BusinessException.class,
+                () -> servicio(new DaoFalso()).summary(autoridad(), filter, Granularity.MONTH, TODAY));
+
+        assertEquals(ReportServiceBean.EMPRESA_INEXISTENTE, error.getMessage());
+    }
+
+    @Test
+    void elListadoDeVehiculosSeAcotaSinCambiarLosTotales() throws Exception {
+        ReportSummary summary = servicio(new DaoFalso(), new CatalogoFalso(7L, "Transportes A S.A."))
+                .summary(autoridad(), new ReportFilter(null, null, null, null, null, 7L), Granularity.MONTH, TODAY);
+
+        assertEquals(2, summary.enabled().companies());
+        assertEquals(2, summary.enabled().vehicles());
+        assertEquals(List.of("AAA 0001"),
+                summary.enabled().vehicleRows().stream().map(ReportSummary.EnabledVehicle::licensePlate).toList());
+    }
+
+    @Test
+    void losListadosSeExportanConLasFilasQueVeLaPantalla() throws Exception {
+        ReportFile companies = servicio(new DaoFalso()).export(autoridad(), ReportFilter.none(), Granularity.MONTH,
+                "csv", "companies", ISSUED_AT);
+        String companiesCsv = new String(companies.content(), StandardCharsets.UTF_8);
+
+        assertEquals("empresas-habilitadas-2026-11-02.csv", companies.fileName());
+        assertTrue(companiesCsv.contains("Transportes A S.A."));
+        assertFalse(companiesCsv.contains("Viajes finalizados"));
+
+        ReportFile vehicles = servicio(new DaoFalso(), new CatalogoFalso(7L, "Transportes A S.A."))
+                .export(autoridad(), new ReportFilter(null, null, null, null, null, 7L), Granularity.MONTH, "csv",
+                        "vehicles", ISSUED_AT);
+        String vehiclesCsv = new String(vehicles.content(), StandardCharsets.UTF_8);
+
+        assertEquals("vehiculos-habilitados-2026-11-02.csv", vehicles.fileName());
+        assertTrue(vehiclesCsv.contains("AAA 0001"));
+        assertTrue(vehiclesCsv.contains("Empresa;Transportes A S.A."));
+        assertFalse(vehiclesCsv.contains("BBB 0001"));
+    }
+
+    @Test
     void unTipoDeCargaQueNoExisteSeNombraPorSuId() throws Exception {
         CatalogoFalso catalog = new CatalogoFalso(3L, "Granos");
 
@@ -278,7 +321,12 @@ class ReportServiceBeanTest {
 
         @Override
         public Company findCompany(Long id) {
-            throw new UnsupportedOperationException();
+            if (id == null || !id.equals(knownId)) {
+                return null;
+            }
+            Company company = new Company();
+            company.setName(knownName);
+            return company;
         }
 
         @Override
@@ -360,7 +408,11 @@ class ReportServiceBeanTest {
     private static final class DaoFalso implements ReportDaoLocal {
 
         final List<String> calls = new ArrayList<>();
-        final ReportSummary.EnabledTotals enabled = new ReportSummary.EnabledTotals(2, 3);
+        final ReportSummary.EnabledTotals enabled = new ReportSummary.EnabledTotals(2, 2,
+                List.of(new ReportSummary.EnabledCompany(7L, "Transportes A S.A.", 1),
+                        new ReportSummary.EnabledCompany(8L, "Transportes B S.A.", 1)),
+                List.of(new ReportSummary.EnabledVehicle(1L, 7L, "AAA 0001", "Transportes A S.A.", TODAY, TODAY),
+                        new ReportSummary.EnabledVehicle(2L, 8L, "BBB 0001", "Transportes B S.A.", TODAY, TODAY)));
         final List<ReportSummary.TripsInPeriod> trips = List.of(new ReportSummary.TripsInPeriod(TODAY, 4));
         final List<ReportSummary.IndustryVolume> volume =
                 List.of(new ReportSummary.IndustryVolume(1L, "Agropecuario", new BigDecimal("85.00")));
@@ -370,8 +422,19 @@ class ReportServiceBeanTest {
 
         @Override
         public ReportSummary.EnabledTotals enabledTotals(LocalDate today) {
+            return enabledTotals(today, null);
+        }
+
+        @Override
+        public ReportSummary.EnabledTotals enabledTotals(LocalDate today, Long companyId) {
             calls.add("enabled " + today);
-            return enabled;
+            if (companyId == null) {
+                return enabled;
+            }
+            List<ReportSummary.EnabledVehicle> rows = enabled.vehicleRows().stream()
+                    .filter(vehicle -> companyId.equals(vehicle.companyId()))
+                    .toList();
+            return new ReportSummary.EnabledTotals(enabled.companies(), enabled.vehicles(), enabled.companyRows(), rows);
         }
 
         @Override

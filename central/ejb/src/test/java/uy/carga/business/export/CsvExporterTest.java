@@ -14,8 +14,9 @@ import uy.carga.business.dto.ReportFilter;
 
 class CsvExporterTest {
 
-    private static final String NOTE = "Sin guía asociada: Viaje sin guía no tiene guía, así que no tiene "
-            + "tipo de carga ni departamento. Con esos filtros esa fila queda en 0; el período y la empresa sí la acotan.";
+    private static final String NOTE = "Sin guía asociada: Con guía: se filtran por tipo de carga, departamento y "
+            + "período. Sin guía asociada: solo por período; con filtro de carga o departamento, viaje sin guía queda "
+            + "en 0 porque no tiene guía.";
 
     private final CsvExporter exporter = new CsvExporter();
 
@@ -45,8 +46,8 @@ class CsvExporterTest {
         List<String> lines = lines(ReportFixtures.unfiltered());
 
         assertEquals(List.of("Reporte de indicadores de fiscalización", "Fecha de emisión;02/11/2026 15:30", "",
-                "Filtros aplicados", "Tipo de carga;Todos", "Empresa;Todos", "Departamento;Todos", "Desde;Sin límite",
-                "Hasta;Sin límite", "Agrupación de viajes;Día", ""), lines.subList(0, 11));
+                "Filtros aplicados", "Tipo de carga;Todos", "Departamento;Todos", "Desde;Sin límite",
+                "Hasta;Sin límite", "Agrupación de viajes;Día", ""), lines.subList(0, 10));
     }
 
     @Test
@@ -57,7 +58,6 @@ class CsvExporterTest {
         List<String> lines = lines(ReportFixtures.document(filter, "Granos", Granularity.MONTH, false, "Agropecuario"));
 
         assertTrue(lines.contains("Tipo de carga;Granos"));
-        assertTrue(lines.contains("Empresa;Todos"));
         assertTrue(lines.contains("Departamento;Montevideo"));
         assertTrue(lines.contains("Desde;01/10/2026"));
         assertTrue(lines.contains("Hasta;31/10/2026"));
@@ -84,7 +84,7 @@ class CsvExporterTest {
                 "14/10/2026;1", ""), section(lines, "Viajes finalizados"));
         // Kilos del central, toneladas en el reporte y con coma decimal
         assertEquals(List.of("Volumen transportado (viajes finalizados) por rubro",
-                "Rubro;Volumen transportado (t)", "Agropecuario;85,5", "Forestal;70", ""),
+                "Rubro;Volumen transportado (t)", "Agropecuario;85,5", "Forestal;70,0", ""),
                 section(lines, "Volumen transportado"));
     }
 
@@ -119,8 +119,8 @@ class CsvExporterTest {
         List<String> lines = lines(ReportFixtures.withoutData());
 
         assertEquals(List.of("Viajes finalizados por período", "Período;Viajes finalizados",
-                "Sin datos para los filtros elegidos.;", ""), section(lines, "Viajes finalizados"));
-        assertEquals("Sin datos para los filtros elegidos.;", section(lines, "Volumen transportado").get(2));
+                "No hay datos para los filtros seleccionados.;", ""), section(lines, "Viajes finalizados"));
+        assertEquals("No hay datos para los filtros seleccionados.;", section(lines, "Volumen transportado").get(2));
     }
 
     @Test

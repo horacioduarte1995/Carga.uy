@@ -11,6 +11,7 @@ import uy.carga.business.dto.Granularity;
 import uy.carga.business.dto.ReportDocument;
 import uy.carga.business.dto.ReportFile;
 import uy.carga.business.dto.ReportFilter;
+import uy.carga.business.dto.ReportSection;
 import uy.carga.business.dto.ReportSummary;
 import uy.carga.business.exception.AccessDeniedException;
 import uy.carga.business.exception.BusinessException;
@@ -37,6 +38,8 @@ public class ReportServiceBean implements ReportServiceLocal {
 
     static final String FORMATO_INVALIDO = "El formato tiene que ser csv o pdf.";
 
+    static final String EMPRESA_INEXISTENTE = "La empresa no existe.";
+
     @EJB
     private ReportDaoLocal reportDao;
 
@@ -51,9 +54,10 @@ public class ReportServiceBean implements ReportServiceLocal {
         if (applied.from() != null && applied.to() != null && applied.from().isAfter(applied.to())) {
             throw new BusinessException(RANGO_INVERTIDO);
         }
-        Granularity grouping = granularity == null ? Granularity.DAY : granularity;
+        exigirEmpresa(applied.vehicleCompanyId());
+        Granularity grouping = granularity == null ? Granularity.MONTH : granularity;
         return new ReportSummary(
-                reportDao.enabledTotals(today),
+                reportDao.enabledTotals(today, applied.vehicleCompanyId()),
                 reportDao.tripsByPeriod(applied, grouping),
                 reportDao.volumeByIndustry(applied),
                 reportDao.infractions(applied));
@@ -62,21 +66,47 @@ public class ReportServiceBean implements ReportServiceLocal {
     @Override
     public ReportFile export(Actor actor, ReportFilter filter, Granularity granularity, String format,
                              LocalDateTime issuedAt) throws AccessDeniedException, BusinessException {
+        return export(actor, filter, granularity, format, null, issuedAt);
+    }
+
+    @Override
+    public ReportFile export(Actor actor, ReportFilter filter, Granularity granularity, String format,
+                             String section, LocalDateTime issuedAt) throws AccessDeniedException, BusinessException {
         exigirAutoridad(actor);
         ReportExporter exporter = exporter(format);
+        ReportSection list = section(section);
         ReportFilter applied = filter == null ? ReportFilter.none() : filter;
-        Granularity grouping = granularity == null ? Granularity.DAY : granularity;
+        Granularity grouping = granularity == null ? Granularity.MONTH : granularity;
         // Mismo resumen, y la misma validación del rango, que ve el tablero. La habilitación se
         // evalúa el día de la emisión
         ReportSummary summary = summary(actor, applied, grouping, issuedAt.toLocalDate());
         ReportDocument document = new ReportDocument(summary, applied, cargoTypeName(applied), companyName(applied),
-                grouping, issuedAt);
+                grouping, issuedAt, list);
         try {
             return new ReportFile(exporter.export(document), exporter.contentType(),
-                    "indicadores-" + issuedAt.toLocalDate() + "." + exporter.fileExtension());
+                    filePrefix(list) + issuedAt.toLocalDate() + "." + exporter.fileExtension());
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    private static ReportSection section(String section) {
+        if (section == null || section.isBlank()) {
+            return ReportSection.FULL;
+        }
+        return switch (section.trim().toLowerCase(Locale.ROOT)) {
+            case "companies" -> ReportSection.COMPANIES;
+            case "vehicles" -> ReportSection.VEHICLES;
+            default -> ReportSection.FULL;
+        };
+    }
+
+    private static String filePrefix(ReportSection section) {
+        return switch (section) {
+            case COMPANIES -> "empresas-habilitadas-";
+            case VEHICLES -> "vehiculos-habilitados-";
+            case FULL -> "indicadores-";
+        };
     }
 
     private static ReportExporter exporter(String format) throws BusinessException {
@@ -99,11 +129,18 @@ public class ReportServiceBean implements ReportServiceLocal {
 
     // Null si no hay filtro de empresa o el id no existe: el documento dice "Empresa N°<id>"
     private String companyName(ReportFilter filter) {
-        if (filter.companyId() == null) {
+        Long id = filter.vehicleCompanyId() != null ? filter.vehicleCompanyId() : filter.companyId();
+        if (id == null) {
             return null;
         }
-        Company company = catalog.findCompany(filter.companyId());
+        Company company = catalog.findCompany(id);
         return company == null ? null : company.getName();
+    }
+
+    private void exigirEmpresa(Long companyId) throws BusinessException {
+        if (companyId != null && catalog.findCompany(companyId) == null) {
+            throw new BusinessException(EMPRESA_INEXISTENTE);
+        }
     }
 
     private static void exigirAutoridad(Actor actor) throws AccessDeniedException {

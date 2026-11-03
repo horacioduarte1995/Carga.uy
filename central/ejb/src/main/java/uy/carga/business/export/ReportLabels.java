@@ -2,14 +2,18 @@ package uy.carga.business.export;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Function;
 import uy.carga.business.dto.Granularity;
 import uy.carga.business.dto.ReportDocument;
 import uy.carga.business.dto.ReportFilter;
+import uy.carga.business.dto.ReportSection;
 import uy.carga.business.dto.ReportSummary;
 import uy.carga.business.dto.ReportSummary.InfractionBlock;
 import uy.carga.business.dto.ReportSummary.Infractions;
@@ -25,9 +29,9 @@ final class ReportLabels {
     static final String TITLE = "Reporte de indicadores de fiscalización";
     static final String ISSUED = "Fecha de emisión";
     static final String FILTERS = "Filtros aplicados";
-    static final String NO_DATA = "Sin datos para los filtros elegidos.";
+    static final String NO_DATA = "No hay datos para los filtros seleccionados.";
     static final String NO_WAYBILL_NOTE =
-            "Viaje sin guía no tiene guía, así que no tiene tipo de carga ni departamento. Con esos filtros esa fila queda en 0; el período y la empresa sí la acotan.";
+            "Con guía: se filtran por tipo de carga, departamento y período. Sin guía asociada: solo por período; con filtro de carga o departamento, viaje sin guía queda en 0 porque no tiene guía.";
     static final String NO_WAYBILL_NOTE_TITLE = "Sin guía asociada";
 
     private static final String ALL = "Todos";
@@ -54,14 +58,23 @@ final class ReportLabels {
 
     /** Pares rótulo y valor de los filtros, con "Todos" o "Sin límite" cuando no hay. */
     static List<List<String>> filterRows(ReportDocument document) {
+        if (document.section() == ReportSection.COMPANIES) {
+            return List.of(List.of("Vigentes al", date(document.issuedAt().toLocalDate())));
+        }
+        if (document.section() == ReportSection.VEHICLES) {
+            return List.of(List.of("Empresa", company(document)));
+        }
         ReportFilter filter = document.filter();
-        return List.of(
-                List.of("Tipo de carga", cargoType(document)),
-                List.of("Empresa", company(document)),
-                List.of("Departamento", filter.department() == null ? ALL : filter.department()),
-                List.of("Desde", filter.from() == null ? UNLIMITED : date(filter.from())),
-                List.of("Hasta", filter.to() == null ? UNLIMITED : date(filter.to())),
-                List.of("Agrupación de viajes", granularity(document.granularity())));
+        List<List<String>> rows = new ArrayList<>();
+        rows.add(List.of("Tipo de carga", cargoType(document)));
+        if (filter.companyId() != null) {
+            rows.add(List.of("Empresa", company(document)));
+        }
+        rows.add(List.of("Departamento", filter.department() == null ? ALL : filter.department()));
+        rows.add(List.of("Desde", filter.from() == null ? UNLIMITED : date(filter.from())));
+        rows.add(List.of("Hasta", filter.to() == null ? UNLIMITED : date(filter.to())));
+        rows.add(List.of("Agrupación de viajes", granularity(document.granularity())));
+        return rows;
     }
 
     // Si el nombre no se pudo resolver (el id no existe), el documento igual dice qué se filtró
@@ -74,15 +87,26 @@ final class ReportLabels {
     }
 
     private static String company(ReportDocument document) {
-        Long id = document.filter().companyId();
+        if (document.companyName() != null) {
+            return document.companyName();
+        }
+        Long id = document.filter().vehicleCompanyId() != null
+                ? document.filter().vehicleCompanyId()
+                : document.filter().companyId();
         if (id == null) {
             return ALL;
         }
-        return document.companyName() == null ? "Empresa N°" + id : document.companyName();
+        return "Empresa N°" + id;
     }
 
     static List<Table> tables(ReportDocument document) {
         ReportSummary summary = document.summary();
+        if (document.section() == ReportSection.COMPANIES) {
+            return List.of(enabledCompanies(summary));
+        }
+        if (document.section() == ReportSection.VEHICLES) {
+            return List.of(enabledVehicles(summary));
+        }
         List<Table> tables = new ArrayList<>();
         tables.add(new Table("Habilitados a la fecha (no dependen de los filtros)",
                 List.of("Indicador", "Total"),
@@ -93,6 +117,24 @@ final class ReportLabels {
         tables.add(volume(summary));
         tables.add(infractions(summary.infractions()));
         return tables;
+    }
+
+    private static Table enabledCompanies(ReportSummary summary) {
+        List<List<String>> rows = new ArrayList<>();
+        for (ReportSummary.EnabledCompany company : summary.enabled().companyRows()) {
+            rows.add(List.of(company.name()));
+        }
+        return new Table("Empresas habilitadas", List.of("Empresa"), orNoData(rows, 1), null);
+    }
+
+    private static Table enabledVehicles(ReportSummary summary) {
+        List<List<String>> rows = new ArrayList<>();
+        for (ReportSummary.EnabledVehicle vehicle : summary.enabled().vehicleRows()) {
+            rows.add(List.of(vehicle.licensePlate(), vehicle.company(), date(vehicle.pncValidUntil()),
+                    date(vehicle.itvValidUntil())));
+        }
+        return new Table("Vehículos habilitados",
+                List.of("Matrícula", "Empresa", "PNC vigente hasta", "ITV vigente hasta"), orNoData(rows, 4), null);
     }
 
     private static Table trips(ReportSummary summary, Granularity granularity) {
@@ -197,10 +239,11 @@ final class ReportLabels {
         return date.format(DATE);
     }
 
-    /** El central guarda kilos: se muestra en toneladas, con hasta tres decimales y sin ceros de más. */
+    /** El central guarda kilos: se muestra en toneladas, con un decimal y separador de miles. */
     static String tonnes(BigDecimal kilograms) {
-        BigDecimal tonnes = kilograms.divide(BigDecimal.valueOf(1000), 3, RoundingMode.HALF_UP).stripTrailingZeros();
-        return tonnes.toPlainString().replace('.', ',');
+        BigDecimal tonnes = kilograms.divide(BigDecimal.valueOf(1000), 1, RoundingMode.HALF_UP);
+        DecimalFormatSymbols symbols = DecimalFormatSymbols.getInstance(Locale.forLanguageTag("es-UY"));
+        return new DecimalFormat("#,##0.0", symbols).format(tonnes);
     }
 
     /** La tasa va de 0 a 1: se muestra como porcentaje con dos decimales. */

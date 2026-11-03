@@ -116,6 +116,18 @@ class ReportDaoIT {
     }
 
     @Test
+    void enabledVehiclesCanBeLimitedToOneCompanyWithoutChangingTheTotals() {
+        ReportSummary.EnabledTotals totals = inTransaction(dao -> dao.enabledTotals(TODAY, companyA));
+
+        assertEquals(3, totals.vehicles());
+        assertEquals(2, totals.companies());
+        assertEquals(List.of("Transportes A S.A.", "Transportes C S.A."),
+                totals.companyRows().stream().map(ReportSummary.EnabledCompany::name).toList());
+        assertEquals(List.of("AAA 0001", "AAA 0002"),
+                totals.vehicleRows().stream().map(ReportSummary.EnabledVehicle::licensePlate).toList());
+    }
+
+    @Test
     void theDayAfterTheExpiryTheVehicleIsNoLongerEnabled() {
         ReportSummary.EnabledTotals totals = inTransaction(dao -> dao.enabledTotals(TODAY.plusDays(1)));
 

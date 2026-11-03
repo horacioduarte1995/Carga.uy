@@ -234,9 +234,6 @@ function reportParams(filters: ReportFilters): URLSearchParams {
   if (filters.cargoTypeId) {
     params.set('cargoTypeId', filters.cargoTypeId);
   }
-  if (filters.companyId) {
-    params.set('companyId', filters.companyId);
-  }
   if (filters.department) {
     params.set('department', filters.department);
   }
@@ -245,6 +242,9 @@ function reportParams(filters: ReportFilters): URLSearchParams {
   }
   if (filters.to) {
     params.set('to', filters.to);
+  }
+  if (filters.vehicleCompanyId) {
+    params.set('vehicleCompanyId', filters.vehicleCompanyId);
   }
   return params;
 }
@@ -259,9 +259,13 @@ export type ReportFormat = 'csv' | 'pdf';
 export async function downloadReport(
   filters: ReportFilters,
   format: ReportFormat,
+  section?: 'companies' | 'vehicles',
 ): Promise<{ blob: Blob; fileName: string }> {
-  const params = reportParams(filters);
+  const params = reportParams(section === 'vehicles' ? filters : { ...filters, vehicleCompanyId: '' });
   params.set('format', format);
+  if (section) {
+    params.set('section', section);
+  }
   const response = await fetch(`/api/reports/export?${params}`, { headers: { Accept: '*/*' } });
   if (!response.ok) {
     // Los errores vienen como JSON, igual que en el resto de la API

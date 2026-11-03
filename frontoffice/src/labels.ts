@@ -73,12 +73,11 @@ export function periodLabel(period: string, granularity: Granularity): string {
 }
 
 /**
- * El central guarda kilos: el reporte los muestra en toneladas, con coma decimal, hasta tres
- * decimales y sin separador de miles, igual que los archivos exportados. No usa tonnesText, que
- * es de las pantallas de guías y escribe con punto.
+ * El central guarda kilos: el reporte los muestra en toneladas, con un decimal y separador de
+ * miles, igual que los archivos exportados. No usa tonnesText, que es de las pantallas de guías.
  */
 export function reportTonnesText(kg: number): string {
-  return (kg / 1000).toLocaleString('es-UY', { maximumFractionDigits: 3, useGrouping: false });
+  return (kg / 1000).toLocaleString('es-UY', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 
 /** La tasa llega de 0 a 1. */

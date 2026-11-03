@@ -28,9 +28,9 @@ public record ReportSummary(
     public record EnabledCompany(Long id, String name, long vehicles) {
     }
 
-    /** Un vehículo con el PNC y la ITV vigentes. */
-    public record EnabledVehicle(Long id, String licensePlate, String company, LocalDate pncValidUntil,
-                                 LocalDate itvValidUntil) {
+    /** Un vehículo con el PNC y la ITV vigentes. companyId permite filtrar el listado. */
+    public record EnabledVehicle(Long id, Long companyId, String licensePlate, String company,
+                                 LocalDate pncValidUntil, LocalDate itvValidUntil) {
     }
 
     /** period es el día, el lunes de la semana o el primer día del mes, según la granularidad. */

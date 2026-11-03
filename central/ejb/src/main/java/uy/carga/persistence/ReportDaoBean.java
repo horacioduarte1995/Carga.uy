@@ -45,6 +45,11 @@ public class ReportDaoBean implements ReportDaoLocal {
 
     @Override
     public ReportSummary.EnabledTotals enabledTotals(LocalDate today) {
+        return enabledTotals(today, null);
+    }
+
+    @Override
+    public ReportSummary.EnabledTotals enabledTotals(LocalDate today, Long companyId) {
         List<Vehicle> enabled = em.createQuery("""
                         select v from Vehicle v join fetch v.company
                         where v.pncValidUntil >= :today and v.itvValidUntil >= :today
@@ -55,15 +60,19 @@ public class ReportDaoBean implements ReportDaoLocal {
         List<ReportSummary.EnabledVehicle> vehicles = new ArrayList<>();
         Map<Long, ReportSummary.EnabledCompany> companies = new LinkedHashMap<>();
         for (Vehicle vehicle : enabled) {
-            vehicles.add(new ReportSummary.EnabledVehicle(vehicle.getId(), vehicle.getLicensePlate(),
-                    vehicle.getCompany().getName(), vehicle.getPncValidUntil(), vehicle.getItvValidUntil()));
+            vehicles.add(new ReportSummary.EnabledVehicle(vehicle.getId(), vehicle.getCompany().getId(),
+                    vehicle.getLicensePlate(), vehicle.getCompany().getName(), vehicle.getPncValidUntil(),
+                    vehicle.getItvValidUntil()));
             companies.merge(vehicle.getCompany().getId(),
                     new ReportSummary.EnabledCompany(vehicle.getCompany().getId(), vehicle.getCompany().getName(), 1),
                     (current, added) -> new ReportSummary.EnabledCompany(current.id(), current.name(),
                             current.vehicles() + added.vehicles()));
         }
+        List<ReportSummary.EnabledVehicle> rows = companyId == null
+                ? vehicles
+                : vehicles.stream().filter(vehicle -> companyId.equals(vehicle.companyId())).toList();
         return new ReportSummary.EnabledTotals(companies.size(), vehicles.size(),
-                List.copyOf(companies.values()), List.copyOf(vehicles));
+                List.copyOf(companies.values()), List.copyOf(rows));
     }
 
     @Override

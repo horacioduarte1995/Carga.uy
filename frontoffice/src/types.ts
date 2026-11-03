@@ -147,14 +147,14 @@ export interface CompanyOption {
 
 export type Granularity = 'DAY' | 'WEEK' | 'MONTH';
 
-/** Lo que manda la barra de filtros. Vacío es "todos". */
+/** Filtros del tablero. Vacío es "todos". vehicleCompanyId solo recorta el listado de vehículos. */
 export interface ReportFilters {
   cargoTypeId: string;
-  companyId: string;
   department: string;
   from: string;
   to: string;
   granularity: Granularity;
+  vehicleCompanyId: string;
 }
 
 export interface EnabledCompany {
@@ -165,6 +165,7 @@ export interface EnabledCompany {
 
 export interface EnabledVehicle {
   id: number;
+  companyId: number;
   licensePlate: string;
   company: string;
   pncValidUntil: string;

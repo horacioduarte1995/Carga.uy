@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
   downloadReport,
   getReportSummary,
@@ -10,8 +10,11 @@ import {
   type ReportFormat,
 } from '../api';
 import { caseTypeLabel, granularityLabel, percentText, periodLabel, reportTonnesText } from '../labels';
+import { REPORT } from '../reportCopy';
 import type {
   CompanyOption,
+  EnabledCompany,
+  EnabledVehicle,
   Granularity,
   InfractionBlock,
   NamedRef,
@@ -20,21 +23,19 @@ import type {
   ViolationType,
 } from '../types';
 
-const NO_WAYBILL_NOTE =
-  'Viaje sin guía no tiene guía, así que no tiene tipo de carga ni departamento. Con esos filtros esa fila queda en 0; el período y la empresa sí la acotan.';
-
 const GRANULARITIES: Granularity[] = ['DAY', 'WEEK', 'MONTH'];
 
-const NO_FILTERS: ReportFilters = {
+const INITIAL: ReportFilters = {
   cargoTypeId: '',
-  companyId: '',
   department: '',
   from: '',
   to: '',
-  granularity: 'DAY',
+  granularity: 'MONTH',
+  vehicleCompanyId: '',
 };
 
-type Detail = 'companies' | 'vehicles' | 'trips' | 'volume';
+type DetailTab = 'companies' | 'vehicles';
+type SortDir = 'asc' | 'desc';
 
 function dateText(iso: string): string {
   const [year, month, day] = iso.split('-');
@@ -42,6 +43,69 @@ function dateText(iso: string): string {
     return iso;
   }
   return `${day}/${month}/${year}`;
+}
+
+function integerText(value: number): string {
+  return value.toLocaleString('es-UY');
+}
+
+function uruguayToday(): { year: number; month: number; day: number } {
+  const iso = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Montevideo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+  const [year, month, day] = iso.split('-').map(Number);
+  return { year, month, day };
+}
+
+function isoDate(year: number, month: number, day: number): string {
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+function lastDay(year: number, month: number): number {
+  return new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
+
+function shiftMonth(year: number, month: number, delta: number): { year: number; month: number } {
+  const date = new Date(Date.UTC(year, month - 1 + delta, 1));
+  return { year: date.getUTCFullYear(), month: date.getUTCMonth() + 1 };
+}
+
+function periodShortcut(kind: 'this' | 'previous' | 'last3' | 'year' | 'all'): Pick<ReportFilters, 'from' | 'to'> {
+  if (kind === 'all') {
+    return { from: '', to: '' };
+  }
+  const today = uruguayToday();
+  if (kind === 'year') {
+    return { from: isoDate(today.year, 1, 1), to: isoDate(today.year, 12, 31) };
+  }
+  if (kind === 'previous') {
+    const previous = shiftMonth(today.year, today.month, -1);
+    return {
+      from: isoDate(previous.year, previous.month, 1),
+      to: isoDate(previous.year, previous.month, lastDay(previous.year, previous.month)),
+    };
+  }
+  const start = kind === 'last3' ? shiftMonth(today.year, today.month, -2) : today;
+  return {
+    from: isoDate(start.year, start.month, 1),
+    to: isoDate(today.year, today.month, lastDay(today.year, today.month)),
+  };
+}
+
+function showingText(filters: ReportFilters): string {
+  if (!filters.from && !filters.to) {
+    return `${REPORT.showing} ${REPORT.allHistory}`;
+  }
+  const from = filters.from ? dateText(filters.from) : REPORT.allHistory;
+  const to = filters.to ? dateText(filters.to) : REPORT.allHistory;
+  return `${REPORT.showing} ${from} a ${to}`;
+}
+
+function sameFilters(left: ReportFilters, right: ReportFilters): boolean {
+  return (Object.keys(INITIAL) as (keyof ReportFilters)[]).every((key) => left[key] === right[key]);
 }
 
 function countOf(block: InfractionBlock, type: ViolationType): number {
@@ -59,17 +123,39 @@ function saveFile(blob: Blob, fileName: string) {
   URL.revokeObjectURL(url);
 }
 
+function DownloadIcon() {
+  return (
+    <svg className="report-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 4v10m0 0 4-4m-4 4-4-4M5 19h14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function CalendarIcon() {
+  return (
+    <svg className="report-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="4" y="5" width="16" height="15" rx="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M8 3v4M16 3v4M4 10h16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function AuthorityHomeScreen({ onSignedOut }: { onSignedOut: (message?: string) => void }) {
-  const [draft, setDraft] = useState<ReportFilters>(NO_FILTERS);
-  // Los filtros con los que se pidió el reporte que se ve: la agrupación define cómo se rotula el período
-  const [applied, setApplied] = useState<ReportFilters>(NO_FILTERS);
+  const [draft, setDraft] = useState<ReportFilters>(INITIAL);
+  const [applied, setApplied] = useState<ReportFilters>(INITIAL);
   const [summary, setSummary] = useState<ReportSummary | null>(null);
   const [cargoTypes, setCargoTypes] = useState<NamedRef[]>([]);
   const [companies, setCompanies] = useState<CompanyOption[]>([]);
   const [departments, setDepartments] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [exporting, setExporting] = useState<ReportFormat | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [exporting, setExporting] = useState<string | null>(null);
+  const [tab, setTab] = useState<DetailTab>('companies');
+  const detailRef = useRef<HTMLElement>(null);
+  const today = dateText(
+    new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Montevideo' }).format(new Date()),
+  );
 
   useEffect(() => {
     let active = true;
@@ -78,12 +164,12 @@ export function AuthorityHomeScreen({ onSignedOut }: { onSignedOut: (message?: s
         if (active) {
           setCargoTypes(types);
           setCompanies([...companyOptions].sort((a, b) => a.name.localeCompare(b.name, 'es')));
-          setDepartments([...new Set(localities.map((locality) => locality.department))].sort());
+          setDepartments([...new Set(localities.map((locality) => locality.department))].sort((a, b) => a.localeCompare(b, 'es')));
         }
       })
       .catch((err: unknown) => {
         if (active) {
-          setError(messageOf(err, 'No se pudieron cargar las opciones de los filtros.'));
+          setError(messageOf(err, REPORT.optionsError));
         }
       });
     return () => {
@@ -92,13 +178,25 @@ export function AuthorityHomeScreen({ onSignedOut }: { onSignedOut: (message?: s
   }, []);
 
   useEffect(() => {
+    if (draft.from && draft.to && draft.from > draft.to) {
+      setError(REPORT.rangeError);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setError((current) => (current === REPORT.rangeError ? null : current));
+      setApplied(draft);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [draft]);
+
+  useEffect(() => {
     let active = true;
     setLoading(true);
     getReportSummary(applied)
       .then((report) => {
         if (active) {
           setSummary(report);
-          setError(null);
+          setError((current) => (current === REPORT.rangeError ? current : null));
         }
       })
       .catch((err: unknown) => {
@@ -106,10 +204,10 @@ export function AuthorityHomeScreen({ onSignedOut }: { onSignedOut: (message?: s
           return;
         }
         if (err instanceof RequestError && err.status === 401) {
-          onSignedOut('La sesión venció. Entrá de nuevo.');
+          onSignedOut(REPORT.session);
           return;
         }
-        setError(messageOf(err, 'No se pudo cargar el reporte.'));
+        setError(messageOf(err, REPORT.loadError));
       })
       .finally(() => {
         if (active) {
@@ -119,50 +217,61 @@ export function AuthorityHomeScreen({ onSignedOut }: { onSignedOut: (message?: s
     return () => {
       active = false;
     };
-  }, [applied, onSignedOut]);
-
-  function apply(event: FormEvent) {
-    event.preventDefault();
-    if (draft.from && draft.to && draft.from > draft.to) {
-      setError('La fecha desde no puede ser posterior a la fecha hasta.');
-      return;
-    }
-    setError(null);
-    setApplied(draft);
-  }
+  }, [applied, attempt, onSignedOut]);
 
   function clear() {
-    setError(null);
-    setDraft(NO_FILTERS);
-    setApplied(NO_FILTERS);
+    setDraft((current) => ({ ...INITIAL, vehicleCompanyId: current.vehicleCompanyId }));
   }
 
-  // Exporta lo que se ve: los filtros aplicados, no los que están escritos en la barra sin aplicar
-  async function exportReport(format: ReportFormat) {
-    setError(null);
-    setExporting(format);
+  function openDetail(next: DetailTab) {
+    setTab(next);
+    window.requestAnimationFrame(() => detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }
+
+  async function exportReport(format: ReportFormat, section?: 'companies' | 'vehicles') {
+    const key = section ? `${section}-${format}` : format;
+    setExporting(key);
     try {
-      const { blob, fileName } = await downloadReport(applied, format);
+      const { blob, fileName } = await downloadReport(applied, format, section);
       saveFile(blob, fileName);
     } catch (err) {
       if (err instanceof RequestError && err.status === 401) {
-        onSignedOut('La sesión venció. Entrá de nuevo.');
+        onSignedOut(REPORT.session);
         return;
       }
-      setError(messageOf(err, 'No se pudo descargar el reporte.'));
+      setError(messageOf(err, REPORT.exportError));
     } finally {
       setExporting(null);
     }
   }
 
+  const cargoName = cargoTypes.find((type) => String(type.id) === applied.cargoTypeId)?.name;
+  const pending = !sameFilters(draft, applied);
+
   return (
-    <>
-      <h2>Reportes</h2>
-      <form className="route-form" onSubmit={apply}>
+    <div className="report">
+      <header className="report-header">
+        <h2>{REPORT.title}</h2>
+        <div className="report-exports">
+          <p>{REPORT.complete}</p>
+          <div>
+            <button type="button" disabled={loading || exporting !== null} onClick={() => void exportReport('csv')}>
+              <DownloadIcon />
+              {exporting === 'csv' ? REPORT.generating : REPORT.exportCsv}
+            </button>
+            <button type="button" disabled={loading || exporting !== null} onClick={() => void exportReport('pdf')}>
+              <DownloadIcon />
+              {exporting === 'pdf' ? REPORT.generating : REPORT.exportPdf}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <form className="report-filters" onSubmit={(event) => event.preventDefault()}>
         <label>
-          Tipo de carga
-          <select value={draft.cargoTypeId} onChange={(e) => setDraft({ ...draft, cargoTypeId: e.target.value })}>
-            <option value="">Todos</option>
+          {REPORT.cargo}
+          <select value={draft.cargoTypeId} onChange={(event) => setDraft({ ...draft, cargoTypeId: event.target.value })}>
+            <option value="">{REPORT.all}</option>
             {cargoTypes.map((type) => (
               <option key={type.id} value={type.id}>
                 {type.name}
@@ -171,20 +280,9 @@ export function AuthorityHomeScreen({ onSignedOut }: { onSignedOut: (message?: s
           </select>
         </label>
         <label>
-          Empresa
-          <select value={draft.companyId} onChange={(e) => setDraft({ ...draft, companyId: e.target.value })}>
-            <option value="">Todas</option>
-            {companies.map((company) => (
-              <option key={company.id} value={company.id}>
-                {company.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Departamento
-          <select value={draft.department} onChange={(e) => setDraft({ ...draft, department: e.target.value })}>
-            <option value="">Todos</option>
+          {REPORT.department}
+          <select value={draft.department} onChange={(event) => setDraft({ ...draft, department: event.target.value })}>
+            <option value="">{REPORT.all}</option>
             {departments.map((department) => (
               <option key={department} value={department}>
                 {department}
@@ -193,258 +291,584 @@ export function AuthorityHomeScreen({ onSignedOut }: { onSignedOut: (message?: s
           </select>
         </label>
         <label>
-          Desde
-          <input type="date" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} />
+          {REPORT.from}
+          <input type="date" value={draft.from} onChange={(event) => setDraft({ ...draft, from: event.target.value })} />
         </label>
         <label>
-          Hasta
-          <input type="date" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} />
+          {REPORT.to}
+          <input type="date" value={draft.to} onChange={(event) => setDraft({ ...draft, to: event.target.value })} />
         </label>
-        <label>
-          Agrupar viajes por
-          <select
-            value={draft.granularity}
-            onChange={(e) => setDraft({ ...draft, granularity: e.target.value as Granularity })}
-          >
-            {GRANULARITIES.map((granularity) => (
-              <option key={granularity} value={granularity}>
-                {granularityLabel(granularity)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button type="submit">Aplicar</button>
-        <button type="button" onClick={clear}>
-          Limpiar
-        </button>
+        <div className="report-shortcuts" role="group" aria-label={REPORT.showing}>
+          <button type="button" onClick={() => setDraft({ ...draft, ...periodShortcut('this') })}>{REPORT.thisMonth}</button>
+          <button type="button" onClick={() => setDraft({ ...draft, ...periodShortcut('previous') })}>{REPORT.previousMonth}</button>
+          <button type="button" onClick={() => setDraft({ ...draft, ...periodShortcut('last3') })}>{REPORT.last3}</button>
+          <button type="button" onClick={() => setDraft({ ...draft, ...periodShortcut('year') })}>{REPORT.thisYear}</button>
+          <button type="button" onClick={() => setDraft({ ...draft, ...periodShortcut('all') })}>{REPORT.allTime}</button>
+        </div>
+        <button type="button" onClick={clear}>{REPORT.clear}</button>
       </form>
-      <div className="actions">
-        <button type="button" disabled={loading || exporting !== null} onClick={() => void exportReport('csv')}>
-          {exporting === 'csv' ? 'Exportando…' : 'Exportar CSV'}
-        </button>
-        <button type="button" disabled={loading || exporting !== null} onClick={() => void exportReport('pdf')}>
-          {exporting === 'pdf' ? 'Exportando…' : 'Exportar PDF'}
-        </button>
-        <span className="muted">Se exporta con los filtros aplicados.</span>
+      <p className="report-showing">{showingText(applied)}</p>
+      <div className="report-chips">
+        {cargoName && (
+          <button type="button" onClick={() => setDraft({ ...draft, cargoTypeId: '' })}>
+            {REPORT.cargo}: {cargoName} <span aria-hidden="true">×</span>
+            <span className="report-sr">{REPORT.removeFilter}</span>
+          </button>
+        )}
+        {applied.department && (
+          <button type="button" onClick={() => setDraft({ ...draft, department: '' })}>
+            {REPORT.department}: {applied.department} <span aria-hidden="true">×</span>
+            <span className="report-sr">{REPORT.removeFilter}</span>
+          </button>
+        )}
+        {(applied.from || applied.to) && (
+          <button type="button" onClick={() => setDraft({ ...draft, from: '', to: '' })}>
+            {dateText(applied.from) || '…'} – {dateText(applied.to) || '…'} <span aria-hidden="true">×</span>
+            <span className="report-sr">{REPORT.removeFilter}</span>
+          </button>
+        )}
+        {pending && <span className="report-pending">{REPORT.pending}</span>}
       </div>
-      {error && <p className="error">{error}</p>}
-      {loading && <p>Cargando…</p>}
-      {summary && <Report summary={summary} granularity={applied.granularity} />}
+
+      {error && (
+        <p className="error" role="alert">
+          {error}{' '}
+          <button type="button" onClick={() => setAttempt((value) => value + 1)}>{REPORT.retry}</button>
+        </p>
+      )}
+      {loading && !summary && <ReportSkeleton />}
+      {summary && (
+        <ReportBody
+          summary={summary}
+          filters={applied}
+          companies={companies}
+          today={today}
+          tab={tab}
+          detailRef={detailRef}
+          exporting={exporting}
+          onOpen={openDetail}
+          onTab={setTab}
+          onCompany={(vehicleCompanyId) => setDraft({ ...draft, vehicleCompanyId })}
+          onGranularity={(granularity) => setDraft({ ...draft, granularity })}
+          onExport={(format, section) => void exportReport(format, section)}
+        />
+      )}
+    </div>
+  );
+}
+
+function ReportSkeleton() {
+  return (
+    <div className="report-skeleton" aria-busy="true" aria-label={REPORT.loading}>
+      <span />
+      <span />
+      <span />
+      <span />
+      <span />
+    </div>
+  );
+}
+
+function ReportBody({
+  summary,
+  filters,
+  companies,
+  today,
+  tab,
+  detailRef,
+  exporting,
+  onOpen,
+  onTab,
+  onCompany,
+  onGranularity,
+  onExport,
+}: {
+  summary: ReportSummary;
+  filters: ReportFilters;
+  companies: CompanyOption[];
+  today: string;
+  tab: DetailTab;
+  detailRef: RefObject<HTMLElement | null>;
+  exporting: string | null;
+  onOpen: (tab: DetailTab) => void;
+  onTab: (tab: DetailTab) => void;
+  onCompany: (companyId: string) => void;
+  onGranularity: (granularity: Granularity) => void;
+  onExport: (format: ReportFormat, section?: 'companies' | 'vehicles') => void;
+}) {
+  const trips = summary.trips.reduce((sum, item) => sum + item.trips, 0);
+  const volume = summary.volumeByIndustry.reduce((sum, item) => sum + item.volume, 0);
+  const headline = summary.infractions.total ?? summary.infractions.withWaybill;
+  const [infractionsOpen, setInfractionsOpen] = useState(true);
+  const infractionId = useId();
+
+  return (
+    <>
+      <section className="report-block report-block-current">
+        <h3>{REPORT.currentTitle}</h3>
+        <div className="report-cards">
+          <article className="report-card">
+            <span>{REPORT.companies}</span>
+            <strong>{integerText(summary.enabled.companies)}</strong>
+            <small><CalendarIcon /> {REPORT.currentAsOf} {today}</small>
+            <button type="button" className="report-link" title={REPORT.unaffected} onClick={() => onOpen('companies')}>
+              {REPORT.seeDetail}
+            </button>
+          </article>
+          <article className="report-card">
+            <span>{REPORT.vehicles}</span>
+            <strong>{integerText(summary.enabled.vehicles)}</strong>
+            <small><CalendarIcon /> {REPORT.vehiclesAsOf} {today}</small>
+            <button type="button" className="report-link" title={REPORT.unaffected} onClick={() => onOpen('vehicles')}>
+              {REPORT.seeDetail}
+            </button>
+          </article>
+        </div>
+      </section>
+
+      <section className="report-block report-block-activity">
+        <h3>{REPORT.activityTitle}</h3>
+        <div className="report-cards">
+          <article className="report-card">
+            <span>{REPORT.trips}</span>
+            <strong>{integerText(trips)}</strong>
+            <small>{REPORT.accordingToFilters}</small>
+          </article>
+          <article className="report-card">
+            <span>{REPORT.volume}</span>
+            <strong>{reportTonnesText(volume)} {REPORT.tonnesUnit}</strong>
+            <small>{REPORT.accordingToFilters}</small>
+            <small>{REPORT.finishedOnly}</small>
+          </article>
+          <article className="report-card report-card-wide">
+            <span>{REPORT.infractionsTitle}</span>
+            <strong>{integerText(headline.detected)}</strong>
+            <small>{REPORT.detected}</small>
+            <p className="report-rate">
+              <span>{REPORT.rateLabel}</span>
+              <strong>{percentText(headline.rate)}</strong>
+            </p>
+            <div className="report-meter" role="img" aria-label={`${REPORT.rateLabel}: ${percentText(headline.rate)}`}>
+              <span style={{ width: `${Math.min(100, Math.max(0, headline.rate * 100))}%` }} />
+            </div>
+            <small>{REPORT.rateHelp}</small>
+            <button
+              type="button"
+              className="report-link"
+              aria-expanded={infractionsOpen}
+              aria-controls={infractionId}
+              onClick={() => setInfractionsOpen((open) => !open)}
+            >
+              {REPORT.byType} {infractionsOpen ? '▾' : '▸'}
+            </button>
+            {infractionsOpen && (
+              <div id={infractionId}>
+                <InfractionTypes block={headline} />
+                <WaybillSplit summary={summary} />
+              </div>
+            )}
+          </article>
+        </div>
+      </section>
+
+      <section className="report-block report-block-activity">
+        <h3>{REPORT.chartsTitle}</h3>
+        <TripChart
+          trips={summary.trips}
+          granularity={filters.granularity}
+          onGranularity={onGranularity}
+        />
+        <VolumeChart rows={summary.volumeByIndustry} />
+      </section>
+
+      <section className="report-detail" ref={detailRef}>
+        <h3>{REPORT.detailTitle}</h3>
+        <div className="report-tabs" role="tablist">
+          <button type="button" role="tab" aria-selected={tab === 'companies'} onClick={() => onTab('companies')}>
+            {REPORT.companies}
+          </button>
+          <button type="button" role="tab" aria-selected={tab === 'vehicles'} onClick={() => onTab('vehicles')}>
+            {REPORT.vehicles}
+          </button>
+        </div>
+        {tab === 'companies' && (
+          <CompanyTable
+            rows={summary.enabled.companyRows ?? []}
+            exporting={exporting}
+            onExport={onExport}
+          />
+        )}
+        {tab === 'vehicles' && (
+          <VehicleTable
+            rows={summary.enabled.vehicleRows ?? []}
+            companies={companies}
+            companyId={filters.vehicleCompanyId}
+            exporting={exporting}
+            onCompany={onCompany}
+            onExport={onExport}
+          />
+        )}
+      </section>
     </>
   );
 }
 
-function Report({ summary, granularity }: { summary: ReportSummary; granularity: Granularity }) {
-  const [detail, setDetail] = useState<Detail | null>(null);
-  const trips = summary.trips.reduce((sum, item) => sum + item.trips, 0);
-  const volume = summary.volumeByIndustry.reduce((sum, item) => sum + item.volume, 0);
-  const { withWaybill, withoutWaybill, total } = summary.infractions;
-  const companies = summary.enabled.companyRows ?? [];
-  const vehicles = summary.enabled.vehicleRows ?? [];
+function InfractionTypes({ block }: { block: InfractionBlock }) {
+  return (
+    <div className="report-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>{REPORT.type}</th>
+            <th>{REPORT.count}</th>
+            <th>{REPORT.share}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {block.byType.map((item) => (
+            <tr key={item.type}>
+              <td>{caseTypeLabel(item.type)}</td>
+              <td>{integerText(item.count)}</td>
+              <td>{block.detected === 0 ? percentText(0) : percentText(item.count / block.detected)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
-  function toggle(next: Detail) {
-    setDetail((current) => (current === next ? null : next));
+function WaybillSplit({ summary }: { summary: ReportSummary }) {
+  const { withWaybill, withoutWaybill, total } = summary.infractions;
+  return (
+    <>
+      <div className="report-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>{REPORT.type}</th>
+              <th>{REPORT.withWaybill}</th>
+              <th>{REPORT.withoutWaybill}</th>
+              {total && <th>{REPORT.total}</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {withWaybill.byType.map((item) => (
+              <tr key={item.type}>
+                <td>{caseTypeLabel(item.type)}</td>
+                <td>{integerText(item.count)}</td>
+                <td>{integerText(countOf(withoutWaybill, item.type))}</td>
+                {total && <td>{integerText(countOf(total, item.type))}</td>}
+              </tr>
+            ))}
+            <tr>
+              <th>{REPORT.detectedRow}</th>
+              <td>{integerText(withWaybill.detected)}</td>
+              <td>{integerText(withoutWaybill.detected)}</td>
+              {total && <td>{integerText(total.detected)}</td>}
+            </tr>
+            <tr>
+              <th>{REPORT.confirmed}</th>
+              <td>{integerText(withWaybill.confirmed)}</td>
+              <td>{integerText(withoutWaybill.confirmed)}</td>
+              {total && <td>{integerText(total.confirmed)}</td>}
+            </tr>
+            <tr>
+              <th>{REPORT.rateRow}</th>
+              <td>{percentText(withWaybill.rate)}</td>
+              <td>{percentText(withoutWaybill.rate)}</td>
+              {total && <td>{percentText(total.rate)}</td>}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p className="note"><strong>{REPORT.noteTitle}</strong> {REPORT.note}</p>
+    </>
+  );
+}
+
+function TripChart({
+  trips,
+  granularity,
+  onGranularity,
+}: {
+  trips: ReportSummary['trips'];
+  granularity: Granularity;
+  onGranularity: (granularity: Granularity) => void;
+}) {
+  const [asTable, setAsTable] = useState(false);
+  const max = Math.max(1, ...trips.map((item) => item.trips));
+  return (
+    <div className="report-chart">
+      <div className="report-chart-head">
+        <h4>{REPORT.tripsChart}</h4>
+        <label>
+          {REPORT.groupBy}
+          <select value={granularity} onChange={(event) => onGranularity(event.target.value as Granularity)}>
+            {GRANULARITIES.map((item) => (
+              <option key={item} value={item}>{granularityLabel(item)}</option>
+            ))}
+          </select>
+        </label>
+        <button type="button" aria-pressed={asTable} onClick={() => setAsTable((value) => !value)}>
+          {asTable ? REPORT.asChart : REPORT.asTable}
+        </button>
+      </div>
+      <p className="report-unit">{REPORT.tripsUnit}</p>
+      {trips.length === 0 && <p>{REPORT.empty}</p>}
+      {!asTable && trips.length > 0 && (
+        <div className="report-vbars" role="img" aria-label={REPORT.tripsChart}>
+          {trips.map((item) => (
+            <div key={item.period} className="report-vbar" title={`${periodLabel(item.period, granularity)}: ${item.trips}`}>
+              <span>{item.trips}</span>
+              <i style={{ height: `${(item.trips / max) * 100}%` }} />
+              <small>{periodLabel(item.period, granularity)}</small>
+            </div>
+          ))}
+        </div>
+      )}
+      {asTable && (
+        <SimpleTable
+          headers={[REPORT.period, REPORT.tripCount]}
+          rows={trips.map((item) => [periodLabel(item.period, granularity), integerText(item.trips)])}
+        />
+      )}
+    </div>
+  );
+}
+
+function VolumeChart({ rows }: { rows: ReportSummary['volumeByIndustry'] }) {
+  const [asTable, setAsTable] = useState(false);
+  const ordered = useMemo(
+    () => [...rows].sort((left, right) => right.volume - left.volume),
+    [rows],
+  );
+  const max = Math.max(1, ...ordered.map((item) => item.volume));
+  return (
+    <div className="report-chart">
+      <div className="report-chart-head">
+        <h4>{REPORT.volumeChart}</h4>
+        <button type="button" aria-pressed={asTable} onClick={() => setAsTable((value) => !value)}>
+          {asTable ? REPORT.asChart : REPORT.asTable}
+        </button>
+      </div>
+      <p className="report-unit">{REPORT.volumeUnit}</p>
+      {ordered.length === 0 && <p>{REPORT.empty}</p>}
+      {!asTable && ordered.length > 0 && (
+        <div className="report-hbars" role="img" aria-label={REPORT.volumeChart}>
+          {ordered.map((item) => (
+            <div key={item.industryId} title={`${item.industry}: ${reportTonnesText(item.volume)} ${REPORT.tonnesUnit}`}>
+              <span>{item.industry}</span>
+              <i style={{ width: `${(item.volume / max) * 100}%` }} />
+              <strong>{reportTonnesText(item.volume)} {REPORT.tonnesUnit}</strong>
+            </div>
+          ))}
+        </div>
+      )}
+      {asTable && (
+        <SimpleTable
+          headers={[REPORT.industry, REPORT.tonnes]}
+          rows={ordered.map((item) => [item.industry, reportTonnesText(item.volume)])}
+        />
+      )}
+    </div>
+  );
+}
+
+function SimpleTable({ headers, rows }: { headers: string[]; rows: string[][] }) {
+  if (rows.length === 0) {
+    return <p>{REPORT.empty}</p>;
+  }
+  return (
+    <div className="report-table-wrap">
+      <table>
+        <thead>
+          <tr>{headers.map((header) => <th key={header}>{header}</th>)}</tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.join('|')}>
+              {row.map((cell, index) => <td key={`${index}-${cell}`}>{cell}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function CompanyTable({
+  rows,
+  exporting,
+  onExport,
+}: {
+  rows: EnabledCompany[];
+  exporting: string | null;
+  onExport: (format: ReportFormat, section?: 'companies' | 'vehicles') => void;
+}) {
+  const [sort, setSort] = useState<SortDir>('asc');
+  const ordered = useMemo(
+    () => [...rows].sort((left, right) => left.name.localeCompare(right.name, 'es') * (sort === 'asc' ? 1 : -1)),
+    [rows, sort],
+  );
+  return (
+    <>
+      <ListExports section="companies" exporting={exporting} onExport={onExport} />
+      <SortedTable
+        headers={[{ key: 'name', label: REPORT.company }]}
+        sortKey="name"
+        sortDir={sort}
+        onSort={() => setSort((dir) => (dir === 'asc' ? 'desc' : 'asc'))}
+        empty={REPORT.noCompanies}
+      >
+        {ordered.map((company) => (
+          <tr key={company.id}><td>{company.name}</td></tr>
+        ))}
+      </SortedTable>
+    </>
+  );
+}
+
+function VehicleTable({
+  rows,
+  companies,
+  companyId,
+  exporting,
+  onCompany,
+  onExport,
+}: {
+  rows: EnabledVehicle[];
+  companies: CompanyOption[];
+  companyId: string;
+  exporting: string | null;
+  onCompany: (companyId: string) => void;
+  onExport: (format: ReportFormat, section?: 'companies' | 'vehicles') => void;
+}) {
+  const [query, setQuery] = useState('');
+  const [sortKey, setSortKey] = useState<keyof EnabledVehicle>('company');
+  const [sortDir, setSortDir] = useState<SortDir>('asc');
+  const visible = companies.filter((company) => {
+    const matches = company.name.toLocaleLowerCase('es').includes(query.trim().toLocaleLowerCase('es'));
+    return matches || String(company.id) === companyId;
+  });
+  const ordered = useMemo(() => {
+    const copy = [...rows];
+    copy.sort((left, right) => String(left[sortKey]).localeCompare(String(right[sortKey]), 'es', { numeric: true }));
+    return sortDir === 'asc' ? copy : copy.reverse();
+  }, [rows, sortKey, sortDir]);
+
+  function sortBy(key: keyof EnabledVehicle) {
+    if (key === sortKey) {
+      setSortDir((dir) => (dir === 'asc' ? 'desc' : 'asc'));
+      return;
+    }
+    setSortKey(key);
+    setSortDir('asc');
   }
 
   return (
     <>
-      <div className="cards">
-        <button type="button" className={detail === 'companies' ? 'card is-open' : 'card'} onClick={() => toggle('companies')}>
-          <span>Empresas habilitadas</span>
-          <strong>{summary.enabled.companies}</strong>
-          <small>A hoy. No depende de los filtros. Clic para ver cuáles.</small>
-        </button>
-        <button type="button" className={detail === 'vehicles' ? 'card is-open' : 'card'} onClick={() => toggle('vehicles')}>
-          <span>Vehículos habilitados</span>
-          <strong>{summary.enabled.vehicles}</strong>
-          <small>A hoy. No depende de los filtros. Clic para ver cuáles.</small>
-        </button>
-        <button type="button" className={detail === 'trips' ? 'card is-open' : 'card'} onClick={() => toggle('trips')}>
-          <span>Viajes finalizados</span>
-          <strong>{trips}</strong>
-          <small>Con los filtros aplicados. Clic para ver el período.</small>
-        </button>
-        <button type="button" className={detail === 'volume' ? 'card is-open' : 'card'} onClick={() => toggle('volume')}>
-          <span>Volumen transportado (viajes finalizados)</span>
-          <strong>{reportTonnesText(volume)} t</strong>
-          <small>Con los filtros aplicados. Clic para ver el rubro.</small>
-        </button>
-        <div className="card">
-          <span>Infracciones detectadas</span>
-          {total ? (
-            <strong>{total.detected}</strong>
-          ) : (
-            <small>
-              Con guía: {withWaybill.detected} · Sin guía asociada: {withoutWaybill.detected}
-            </small>
-          )}
-        </div>
-        <div className="card">
-          <span>Tasa de infracciones confirmadas</span>
-          {total ? (
-            <strong>{percentText(total.rate)}</strong>
-          ) : (
-            <small>
-              Con guía: {percentText(withWaybill.rate)} · Sin guía asociada: {percentText(withoutWaybill.rate)}
-            </small>
-          )}
-        </div>
+      <div className="report-vehicle-filter">
+        <label>
+          {REPORT.companySearch}
+          <input value={query} onChange={(event) => setQuery(event.target.value)} />
+        </label>
+        <label>
+          {REPORT.company}
+          <select value={companyId} onChange={(event) => onCompany(event.target.value)}>
+            <option value="">{REPORT.allCompanies}</option>
+            {visible.map((company) => (
+              <option key={company.id} value={company.id}>{company.name}</option>
+            ))}
+          </select>
+        </label>
+        <ListExports section="vehicles" exporting={exporting} onExport={onExport} />
       </div>
+      <SortedTable
+        headers={[
+          { key: 'licensePlate', label: REPORT.plate },
+          { key: 'company', label: REPORT.company },
+          { key: 'pncValidUntil', label: REPORT.pnc },
+          { key: 'itvValidUntil', label: REPORT.itv },
+        ]}
+        sortKey={sortKey}
+        sortDir={sortDir}
+        onSort={(key) => sortBy(key as keyof EnabledVehicle)}
+        empty={REPORT.noVehicles}
+      >
+        {ordered.map((vehicle) => (
+          <tr key={vehicle.id}>
+            <td>{vehicle.licensePlate}</td>
+            <td>{vehicle.company}</td>
+            <td>{dateText(vehicle.pncValidUntil)}</td>
+            <td>{dateText(vehicle.itvValidUntil)}</td>
+          </tr>
+        ))}
+      </SortedTable>
+    </>
+  );
+}
 
-      {detail === 'companies' && (
-        <>
-          <h3>Empresas habilitadas</h3>
-          <table>
-            <thead>
-              <tr>
-                <th>Empresa</th>
-                <th>Vehículos habilitados</th>
-              </tr>
-            </thead>
-            <tbody>
-              {companies.length === 0 && (
-                <tr>
-                  <td colSpan={2}>No hay empresas habilitadas a hoy.</td>
-                </tr>
-              )}
-              {companies.map((company) => (
-                <tr key={company.id}>
-                  <td>{company.name}</td>
-                  <td>{company.vehicles}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </>
-      )}
+function ListExports({
+  section,
+  exporting,
+  onExport,
+}: {
+  section: 'companies' | 'vehicles';
+  exporting: string | null;
+  onExport: (format: ReportFormat, section?: 'companies' | 'vehicles') => void;
+}) {
+  return (
+    <div className="report-exports">
+      <button type="button" disabled={exporting !== null} onClick={() => onExport('csv', section)}>
+        <DownloadIcon />
+        {exporting === `${section}-csv` ? REPORT.generating : REPORT.exportCsv}
+      </button>
+      <button type="button" disabled={exporting !== null} onClick={() => onExport('pdf', section)}>
+        <DownloadIcon />
+        {exporting === `${section}-pdf` ? REPORT.generating : REPORT.exportPdf}
+      </button>
+    </div>
+  );
+}
 
-      {detail === 'vehicles' && (
-        <>
-          <h3>Vehículos habilitados</h3>
-          <table>
-            <thead>
-              <tr>
-                <th>Matrícula</th>
-                <th>Empresa</th>
-                <th>PNC vigente hasta</th>
-                <th>ITV vigente hasta</th>
-              </tr>
-            </thead>
-            <tbody>
-              {vehicles.length === 0 && (
-                <tr>
-                  <td colSpan={4}>No hay vehículos habilitados a hoy.</td>
-                </tr>
-              )}
-              {vehicles.map((vehicle) => (
-                <tr key={vehicle.id}>
-                  <td>{vehicle.licensePlate}</td>
-                  <td>{vehicle.company}</td>
-                  <td>{dateText(vehicle.pncValidUntil)}</td>
-                  <td>{dateText(vehicle.itvValidUntil)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </>
-      )}
-
-      {detail === 'trips' && (
-        <>
-          <h3>Viajes finalizados por período</h3>
-          <table>
-            <thead>
-              <tr>
-                <th>Período</th>
-                <th>Viajes</th>
-              </tr>
-            </thead>
-            <tbody>
-              {summary.trips.length === 0 && (
-                <tr>
-                  <td colSpan={2}>Sin datos para los filtros elegidos.</td>
-                </tr>
-              )}
-              {summary.trips.map((item) => (
-                <tr key={item.period}>
-                  <td>{periodLabel(item.period, granularity)}</td>
-                  <td>{item.trips}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </>
-      )}
-
-      {detail === 'volume' && (
-        <>
-          <h3>Volumen transportado (viajes finalizados) por rubro</h3>
-          <table>
-            <thead>
-              <tr>
-                <th>Rubro</th>
-                <th>Volumen (t)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {summary.volumeByIndustry.length === 0 && (
-                <tr>
-                  <td colSpan={2}>Sin datos para los filtros elegidos.</td>
-                </tr>
-              )}
-              {summary.volumeByIndustry.map((item) => (
-                <tr key={item.industryId}>
-                  <td>{item.industry}</td>
-                  <td>{reportTonnesText(item.volume)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </>
-      )}
-
-      <h3>Infracciones por tipo</h3>
+function SortedTable({
+  headers,
+  sortKey,
+  sortDir,
+  onSort,
+  empty,
+  children,
+}: {
+  headers: { key: string; label: string }[];
+  sortKey: string;
+  sortDir: SortDir;
+  onSort: (key: string) => void;
+  empty: string;
+  children: ReactNode;
+}) {
+  const hasRows = Array.isArray(children) ? children.length > 0 : Boolean(children);
+  return (
+    <div className="report-table-wrap">
       <table>
         <thead>
           <tr>
-            <th>Tipo</th>
-            <th>Con guía</th>
-            <th>Sin guía asociada</th>
-            {total && <th>Total</th>}
+            {headers.map((header) => (
+              <th key={header.key} aria-sort={sortKey === header.key ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                <button type="button" onClick={() => onSort(header.key)}>
+                  {header.label}{sortKey === header.key ? (sortDir === 'asc' ? ' ↑' : ' ↓') : ''}
+                </button>
+              </th>
+            ))}
           </tr>
         </thead>
         <tbody>
-          {withWaybill.byType.map((item) => (
-            <tr key={item.type}>
-              <td>{caseTypeLabel(item.type)}</td>
-              <td>{item.count}</td>
-              <td>{countOf(withoutWaybill, item.type)}</td>
-              {total && <td>{countOf(total, item.type)}</td>}
-            </tr>
-          ))}
-          <tr>
-            <th>Detectadas</th>
-            <td>{withWaybill.detected}</td>
-            <td>{withoutWaybill.detected}</td>
-            {total && <td>{total.detected}</td>}
-          </tr>
-          <tr>
-            <th>Confirmadas</th>
-            <td>{withWaybill.confirmed}</td>
-            <td>{withoutWaybill.confirmed}</td>
-            {total && <td>{total.confirmed}</td>}
-          </tr>
-          <tr>
-            <th>Tasa de confirmadas</th>
-            <td>{percentText(withWaybill.rate)}</td>
-            <td>{percentText(withoutWaybill.rate)}</td>
-            {total && <td>{percentText(total.rate)}</td>}
-          </tr>
+          {!hasRows && (
+            <tr><td colSpan={headers.length}>{empty}</td></tr>
+          )}
+          {children}
         </tbody>
       </table>
-      <p className="note">
-        <strong>Sin guía asociada:</strong> {NO_WAYBILL_NOTE}
-      </p>
-    </>
+    </div>
   );
 }

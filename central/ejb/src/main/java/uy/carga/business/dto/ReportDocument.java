@@ -13,10 +13,16 @@ public record ReportDocument(
         String cargoTypeName,
         String companyName,
         Granularity granularity,
-        LocalDateTime issuedAt) {
+        LocalDateTime issuedAt,
+        ReportSection section) {
+
+    public ReportDocument(ReportSummary summary, ReportFilter filter, String cargoTypeName, String companyName,
+                          Granularity granularity, LocalDateTime issuedAt) {
+        this(summary, filter, cargoTypeName, companyName, granularity, issuedAt, ReportSection.FULL);
+    }
 
     public ReportDocument(ReportSummary summary, ReportFilter filter, String cargoTypeName,
                           Granularity granularity, LocalDateTime issuedAt) {
-        this(summary, filter, cargoTypeName, null, granularity, issuedAt);
+        this(summary, filter, cargoTypeName, null, granularity, issuedAt, ReportSection.FULL);
     }
 }

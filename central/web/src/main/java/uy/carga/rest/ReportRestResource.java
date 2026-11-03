@@ -49,9 +49,10 @@ public class ReportRestResource {
             @QueryParam("to") String to,
             @QueryParam("granularity") String granularity,
             @QueryParam("companyId") String companyId,
+            @QueryParam("vehicleCompanyId") String vehicleCompanyId,
             @Context HttpServletRequest request) {
         return call(request, actor -> {
-            ReportFilter filter = filter(cargoTypeId, department, from, to, companyId);
+            ReportFilter filter = filter(cargoTypeId, department, from, to, companyId, vehicleCompanyId);
             return Response.ok(reports.summary(actor, filter, granularity(granularity),
                     LocalDate.now(URUGUAY))).build();
         });
@@ -72,10 +73,12 @@ public class ReportRestResource {
             @QueryParam("to") String to,
             @QueryParam("granularity") String granularity,
             @QueryParam("companyId") String companyId,
+            @QueryParam("vehicleCompanyId") String vehicleCompanyId,
+            @QueryParam("section") String section,
             @Context HttpServletRequest request) {
         return call(request, actor -> {
-            ReportFilter filter = filter(cargoTypeId, department, from, to, companyId);
-            ReportFile file = reports.export(actor, filter, granularity(granularity), format,
+            ReportFilter filter = filter(cargoTypeId, department, from, to, companyId, vehicleCompanyId);
+            ReportFile file = reports.export(actor, filter, granularity(granularity), format, section(section),
                     LocalDateTime.now(URUGUAY));
             return Response.ok(file.content())
                     .type(file.contentType())
@@ -85,9 +88,9 @@ public class ReportRestResource {
     }
 
     private static ReportFilter filter(String cargoTypeId, String department, String from, String to,
-                                       String companyId) throws BusinessException {
+                                       String companyId, String vehicleCompanyId) throws BusinessException {
         return new ReportFilter(cargoType(cargoTypeId), department, date("from", from), date("to", to),
-                company(companyId));
+                company(companyId), company(vehicleCompanyId));
     }
 
     private Response call(HttpServletRequest request, Call call) {
@@ -133,6 +136,17 @@ public class ReportRestResource {
         }
     }
 
+    static String section(String value) throws BusinessException {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        String name = value.trim().toLowerCase(Locale.ROOT);
+        if (!name.equals("companies") && !name.equals("vehicles")) {
+            throw new BusinessException("El listado tiene que ser companies o vehicles.");
+        }
+        return name;
+    }
+
     static LocalDate date(String name, String value) throws BusinessException {
         if (value == null || value.isBlank()) {
             return null;
@@ -146,7 +160,7 @@ public class ReportRestResource {
 
     static Granularity granularity(String value) throws BusinessException {
         if (value == null || value.isBlank()) {
-            return Granularity.DAY;
+            return Granularity.MONTH;
         }
         try {
             return Granularity.valueOf(value.trim().toUpperCase(Locale.ROOT));

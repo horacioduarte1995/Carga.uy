@@ -18,7 +18,7 @@ import uy.carga.business.exception.BusinessException;
 public interface ReportServiceLocal {
 
     /**
-     * Arma el tablero. Sin filtro se usa ReportFilter.none() y sin granularidad, por día. today es
+     * Arma el tablero. Sin filtro se usa ReportFilter.none() y sin granularidad, por mes. today es
      * la fecha contra la que se evalúa la habilitación de vehículos y empresas. Si from es posterior
      * a to, rechaza con BusinessException en lugar de devolver un reporte vacío.
      */
@@ -33,4 +33,11 @@ public interface ReportServiceLocal {
      */
     ReportFile export(Actor actor, ReportFilter filter, Granularity granularity, String format,
                       LocalDateTime issuedAt) throws AccessDeniedException, BusinessException;
+
+    /**
+     * Igual que {@link #export(Actor, ReportFilter, Granularity, String, LocalDateTime)}. section es
+     * "companies" o "vehicles" para exportar solo ese listado; null exporta el reporte completo.
+     */
+    ReportFile export(Actor actor, ReportFilter filter, Granularity granularity, String format,
+                      String section, LocalDateTime issuedAt) throws AccessDeniedException, BusinessException;
 }
