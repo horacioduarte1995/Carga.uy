@@ -84,6 +84,14 @@
     {
       "key": "adminPassword",
       "value": ""
+    },
+    {
+      "key": "empresaRut",
+      "value": ""
+    },
+    {
+      "key": "empresaId",
+      "value": ""
     }
   ],
   "item": [
@@ -1987,6 +1995,278 @@
             ],
             "url": "{{central}}/api/backoffice/inspection-parameters",
             "description": "Solo un administrador; la autorización está en el servicio (AD-05)."
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Empresas de transporte (RF-07)",
+      "description": "El funcionario lista las empresas, da de alta una nueva y consulta su información de fiscalización: usuarios, choferes, vehículos con la vigencia del PNC y la ITV, y casos.",
+      "item": [
+        {
+          "name": "Login funcionario",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const cookie = pm.response.headers.get(\"Set-Cookie\") || \"\";",
+                  "const sid = /JSESSIONID=([^;]+)/.exec(cookie);",
+                  "if (sid) pm.collectionVariables.set(\"jsessionid\", sid[1]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{central}}/dev/login?perfil=funcionario",
+            "description": "Reemplaza la sesión por la del funcionario."
+          }
+        },
+        {
+          "name": "Empresas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Trae las empresas con su RUT\", () => {",
+                  "    pm.expect(pm.response.json()).to.be.an(\"array\").that.is.not.empty;",
+                  "    pm.expect(pm.response.json()[0].rut).to.match(/^\\d{12}$/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/official/companies",
+            "description": "Las empresas transportistas, para el funcionario."
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Alta de empresa",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 12 dígitos distintos en cada corrida, escritos como los ve una persona: 21.XXX.XXX-XXXX",
+                  "const digits = (\"21\" + String(Date.now()).slice(-10));",
+                  "pm.collectionVariables.set(\"empresaRut\", digits.slice(0, 2) + \".\" + digits.slice(2, 5) + \".\" + digits.slice(5, 8) + \"-\" + digits.slice(8));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                  "const empresa = pm.response.json();",
+                  "pm.test(\"Guarda el RUT limpio y los datos\", () => {",
+                  "    pm.expect(empresa.rut).to.eql(pm.collectionVariables.get(\"empresaRut\").replace(/[.-]/g, \"\"));",
+                  "    pm.expect(empresa.publicName).to.eql(\"Fletes de Prueba\");",
+                  "});",
+                  "pm.collectionVariables.set(\"empresaId\", empresa.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/official/companies",
+            "description": "RUT nuevo en cada corrida, con puntos y guión: se guarda con los 12 dígitos.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"rut\": \"{{empresaRut}}\", \"name\": \"Fletes de Prueba S.A.\", \"publicName\": \"Fletes de Prueba\", \"registrationNumber\": \"P-1\", \"address\": \"Ruta 9 km 210, Rocha\"}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "El mismo RUT no se repite",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Dice que ya existe\", () => pm.expect(pm.response.json().mensaje).to.match(/^Ya hay una empresa con el RUT/));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/official/companies",
+            "description": "Ya hay una empresa con ese RUT.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"rut\": \"{{empresaRut}}\", \"name\": \"Fletes de Prueba S.A.\", \"publicName\": \"Fletes de Prueba\", \"registrationNumber\": \"P-1\", \"address\": \"Ruta 9 km 210, Rocha\"}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "RUT inválido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Dice el formato\", () => pm.expect(pm.response.json().mensaje).to.eql(\"El RUT tiene que tener 12 dígitos.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/official/companies",
+            "description": "El RUT tiene 12 dígitos.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"rut\": \"12345\", \"name\": \"Fletes de Prueba S.A.\", \"publicName\": \"Fletes de Prueba\", \"registrationNumber\": \"P-1\", \"address\": \"Ruta 9 km 210, Rocha\"}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Detalle de la empresa nueva",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.test(\"Es la empresa creada\", () => pm.expect(d.company.name).to.eql(\"Fletes de Prueba S.A.\"));",
+                  "pm.test(\"Trae las cuatro listas\", () => {",
+                  "    [d.users, d.drivers, d.vehicles, d.cases].forEach(list => pm.expect(list).to.be.an(\"array\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/official/companies/{{empresaId}}",
+            "description": "Recién dada de alta: sin usuarios, choferes, vehículos ni casos."
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Login ciudadano A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const cookie = pm.response.headers.get(\"Set-Cookie\") || \"\";",
+                  "const sid = /JSESSIONID=([^;]+)/.exec(cookie);",
+                  "if (sid) pm.collectionVariables.set(\"jsessionid\", sid[1]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{central}}/dev/login?perfil=ciudadano-a",
+            "description": "La empresa A es la dueña del STP 9999."
+          }
+        },
+        {
+          "name": "El ciudadano no gestiona empresas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/official/companies",
+            "description": "Solo un funcionario; la autorización está en el servicio (AD-05)."
           },
           "protocolProfileBehavior": {
             "disableCookies": true
