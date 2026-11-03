@@ -3,7 +3,9 @@ const ID = /^[1-9]\d*$/;
 export type OfficialView =
   | { name: 'ruta'; waybillId: string | null }
   | { name: 'bandeja' }
-  | { name: 'caso'; id: number };
+  | { name: 'caso'; id: number }
+  | { name: 'empresas' }
+  | { name: 'empresa'; id: number };
 
 export type CitizenView =
   | { name: 'vehiculos' }
@@ -43,6 +45,12 @@ export function readOfficialView(): OfficialView {
   }
   if (parts[0] === 'caso' && parts[1] && ID.test(parts[1])) {
     return { name: 'caso', id: Number(parts[1]) };
+  }
+  if (parts[0] === 'empresas' && parts[1] && ID.test(parts[1])) {
+    return { name: 'empresa', id: Number(parts[1]) };
+  }
+  if (parts[0] === 'empresas') {
+    return { name: 'empresas' };
   }
   const waybillId = new URLSearchParams(query).get('waybillId');
   return {

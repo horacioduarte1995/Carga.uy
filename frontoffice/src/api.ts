@@ -12,6 +12,9 @@ import type {
   NamedRef,
   Role,
   BackofficeUser,
+  Company,
+  CompanyDetail,
+  CompanyInput,
   InspectionParameters,
   RouteCollection,
   Session,
@@ -118,6 +121,18 @@ export function setBackofficeUserActive(id: number, active: boolean) {
 
 export function resetBackofficeUserPassword(id: number, password: string) {
   return request<void>(`/api/backoffice/users/${id}/password`, { method: 'PUT', body: JSON.stringify({ password }) });
+}
+
+export function listOfficialCompanies() {
+  return request<Company[]>('/api/official/companies');
+}
+
+export function createOfficialCompany(input: CompanyInput) {
+  return request<Company>('/api/official/companies', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export function getOfficialCompany(id: number) {
+  return request<CompanyDetail>(`/api/official/companies/${id}`);
 }
 
 export function getInspectionParameters() {

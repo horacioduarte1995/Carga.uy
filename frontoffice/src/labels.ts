@@ -1,6 +1,9 @@
 import type { CaseStatus, Role, ViolationType, WaybillStatus } from './types';
 
 const ROLE: Partial<Record<Role, string>> = {
+  CITIZEN: 'Ciudadano',
+  DRIVER: 'Chofer',
+  OFFICIAL: 'Funcionario',
   AUTHORITY: 'Autoridad',
   ADMIN: 'Administrador',
 };

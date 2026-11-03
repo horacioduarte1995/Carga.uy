@@ -21,6 +21,8 @@ import { DriverScreen } from './screens/DriverScreen';
 import { LinkCompanyScreen } from './screens/LinkCompanyScreen';
 import { NewWaybillScreen } from './screens/NewWaybillScreen';
 import { OfficialCaseScreen } from './screens/OfficialCaseScreen';
+import { OfficialCompaniesScreen } from './screens/OfficialCompaniesScreen';
+import { OfficialCompanyScreen } from './screens/OfficialCompanyScreen';
 import { OfficialInboxScreen } from './screens/OfficialInboxScreen';
 import { OfficialRouteScreen } from './screens/OfficialRouteScreen';
 import { VehiclesScreen } from './screens/VehiclesScreen';
@@ -94,6 +96,12 @@ function pageTitle(
   }
   if (official.name === 'caso') {
     return 'carga.uy - Resolver caso';
+  }
+  if (official.name === 'empresas') {
+    return 'carga.uy - Empresas';
+  }
+  if (official.name === 'empresa') {
+    return 'carga.uy - Empresa';
   }
   return 'carga.uy - Funcionario';
 }
@@ -284,6 +292,12 @@ export function App() {
               <a href="#/bandeja" aria-current={official.name === 'bandeja' ? 'page' : undefined}>
                 Bandeja
               </a>
+              <a
+                href="#/empresas"
+                aria-current={official.name === 'empresas' || official.name === 'empresa' ? 'page' : undefined}
+              >
+                Empresas
+              </a>
             </>
           )}
           {session.rol === 'ADMIN' && (
@@ -395,6 +409,12 @@ export function App() {
           <OfficialRouteScreen waybillId={official.waybillId} onSignedOut={signedOut} />
         )}
         {session?.rol === 'OFFICIAL' && official.name === 'bandeja' && <OfficialInboxScreen onSignedOut={signedOut} />}
+        {session?.rol === 'OFFICIAL' && official.name === 'empresas' && (
+          <OfficialCompaniesScreen onSignedOut={signedOut} />
+        )}
+        {session?.rol === 'OFFICIAL' && official.name === 'empresa' && (
+          <OfficialCompanyScreen companyId={official.id} onSignedOut={signedOut} />
+        )}
         {session?.rol === 'OFFICIAL' && official.name === 'caso' && (
           <OfficialCaseScreen caseId={official.id} onSignedOut={signedOut} />
         )}

@@ -23,7 +23,7 @@ public class VehicleServiceBean implements VehicleServiceLocal {
     @Override
     public List<VehicleView> list(Actor actor) throws AccessDeniedException {
         requireCitizen(actor);
-        return catalogDao.listVehiclesByCompany(actor.getCompanyId()).stream().map(this::view).toList();
+        return catalogDao.listVehiclesByCompany(actor.getCompanyId()).stream().map(VehicleServiceBean::view).toList();
     }
 
     @Override
@@ -128,7 +128,7 @@ public class VehicleServiceBean implements VehicleServiceLocal {
         return trimmed;
     }
 
-    private VehicleView view(Vehicle vehicle) {
+    static VehicleView view(Vehicle vehicle) {
         return new VehicleView(
                 vehicle.getId(),
                 vehicle.getCompany() == null ? null : vehicle.getCompany().getId(),

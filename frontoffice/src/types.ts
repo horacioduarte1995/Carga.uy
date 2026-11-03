@@ -27,6 +27,32 @@ export type DevProfile = 'ciudadano-a' | 'ciudadano-b' | 'funcionario' | 'chofer
 
 export type Role = 'CITIZEN' | 'DRIVER' | 'OFFICIAL' | 'AUTHORITY' | 'ADMIN';
 
+// RF-07: empresa transportista que gestiona el funcionario. name es la razón social
+export interface Company {
+  id: number;
+  rut: string;
+  name: string;
+  publicName: string | null;
+  registrationNumber: string | null;
+  address: string | null;
+}
+
+export interface CompanyInput {
+  rut: string;
+  name: string;
+  publicName: string;
+  registrationNumber: string;
+  address: string;
+}
+
+export interface CompanyDetail {
+  company: Company;
+  users: { id: number; name: string | null; nationalId: string | null; role: Role | null }[];
+  drivers: { id: number; name: string; nationalId: string }[];
+  vehicles: Vehicle[];
+  cases: { id: number; type: string; status: string; licensePlate: string | null; detectedAt: string | null }[];
+}
+
 // RF-14: parámetros de fiscalización que cambia el administrador
 export interface InspectionParameters {
   defenseDeadlineDays: number;

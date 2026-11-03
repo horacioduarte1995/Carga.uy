@@ -1,0 +1,33 @@
+package uy.carga.persistence;
+
+import jakarta.ejb.Local;
+import java.util.List;
+import uy.carga.domain.CitizenProfile;
+import uy.carga.domain.Company;
+import uy.carga.domain.Driver;
+import uy.carga.domain.InspectionCase;
+import uy.carga.domain.Vehicle;
+
+/**
+ * Las empresas transportistas y lo que el funcionario consulta de cada una (RF-07).
+ */
+@Local
+public interface CompanyDaoLocal {
+
+    List<Company> list();
+
+    Company find(Long id);
+
+    /** La empresa con ese RUT, o null. */
+    Company findByRut(String rut);
+
+    Company save(Company company);
+
+    List<CitizenProfile> listCitizens(Long companyId);
+
+    List<Driver> listDrivers(Long companyId);
+
+    List<Vehicle> listVehicles(Long companyId);
+
+    List<InspectionCase> listCases(Long companyId);
+}
