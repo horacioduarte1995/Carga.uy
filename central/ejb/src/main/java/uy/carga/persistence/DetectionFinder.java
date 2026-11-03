@@ -1,6 +1,7 @@
 package uy.carga.persistence;
 
 import uy.carga.domain.Coordinates;
+import uy.carga.domain.InspectionParameter;
 import uy.carga.domain.Vehicle;
 
 import java.time.LocalDate;
@@ -28,6 +29,9 @@ public interface DetectionFinder {
      * la más cercana: es desvío solo si se aparta de todas. Vacío si ninguna tiene ruta prevista.
      */
     Optional<TripRoute> tripRouteOn(String licensePlate, LocalDate day, Coordinates position);
+
+    /** La fila de parámetros de fiscalización, con las tolerancias (RF-14). Vacío si no hay. */
+    Optional<InspectionParameter> inspectionParameter();
 
     record ActiveTrip(long waybillId, String licensePlate) {
     }

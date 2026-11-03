@@ -1,39 +1,35 @@
 package uy.carga.business.detection;
 
 import org.junit.jupiter.api.Test;
+import uy.carga.domain.InspectionParameter;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class DetectionThresholdsTest {
 
     @Test
-    void missingValueUsesFivePercent() {
-        assertEquals(5, DetectionThresholds.parse(null).excessWeightTolerancePercent());
-        assertEquals(5, DetectionThresholds.parse("  ").excessWeightTolerancePercent());
+    void withoutParametersItUsesFivePercentAndFiveHundredMeters() {
+        DetectionContext.Thresholds thresholds = DetectionThresholds.of(null);
+
+        assertEquals(5, thresholds.excessWeightTolerancePercent());
+        assertEquals(500, thresholds.routeDeviationToleranceMeters());
+    }
+
+    // Una fila creada antes de RF-14 toma los defaults de las columnas
+    @Test
+    void aNewParameterRowHasTheSameDefaults() {
+        assertEquals(DetectionThresholds.defaults(), DetectionThresholds.of(new InspectionParameter()));
     }
 
     @Test
-    void aConfiguredValueIsUsed() {
-        assertEquals(0, DetectionThresholds.parse("0").excessWeightTolerancePercent());
-        assertEquals(12.5, DetectionThresholds.parse(" 12.5 ").excessWeightTolerancePercent());
-    }
+    void theAdministratorsValuesAreUsed() {
+        InspectionParameter parameter = new InspectionParameter();
+        parameter.setExcessWeightTolerancePercent(12.5);
+        parameter.setRouteDeviationToleranceMeters(800);
 
-    @Test
-    void aNegativeOrGarbageValueDoesNotStart() {
-        assertThrows(IllegalStateException.class, () -> DetectionThresholds.parse("-1"));
-        assertThrows(IllegalStateException.class, () -> DetectionThresholds.parse("cinco"));
-    }
+        DetectionContext.Thresholds thresholds = DetectionThresholds.of(parameter);
 
-    @Test
-    void routeDeviationUsesFiveHundredMetersByDefault() {
-        assertEquals(500, DetectionThresholds.parse(null, null).routeDeviationToleranceMeters());
-        assertEquals(500, DetectionThresholds.parse(null, " ").routeDeviationToleranceMeters());
-    }
-
-    @Test
-    void routeDeviationCanBeConfigured() {
-        assertEquals(800, DetectionThresholds.parse(null, "800").routeDeviationToleranceMeters());
-        assertThrows(IllegalStateException.class, () -> DetectionThresholds.parse(null, "-5"));
+        assertEquals(12.5, thresholds.excessWeightTolerancePercent());
+        assertEquals(800, thresholds.routeDeviationToleranceMeters());
     }
 }

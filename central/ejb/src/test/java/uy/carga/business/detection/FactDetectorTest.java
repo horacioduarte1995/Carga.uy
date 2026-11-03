@@ -2,6 +2,7 @@ package uy.carga.business.detection;
 
 import org.junit.jupiter.api.Test;
 import uy.carga.domain.Coordinates;
+import uy.carga.domain.InspectionParameter;
 import uy.carga.domain.PositionEvent;
 import uy.carga.domain.Vehicle;
 import uy.carga.persistence.DetectionFinder;
@@ -119,6 +120,29 @@ class FactDetectorTest {
         assertEquals(List.of("EXCESS_WEIGHT|w1"), opener.keys());
     }
 
+    // RF-14: con el 20 % que fijó el administrador el tope es 48.000, y 44.800 kg no es exceso
+    @Test
+    void theToleranceIsTheOneTheAdministratorSet() {
+        finder.vehicle(PLATE, VALID, VALID).declaredWeights(PLATE, 15_000, 25_000).waybillOn(PLATE, OCT_15)
+                .excessWeightTolerance(20);
+
+        assertTrue(detector.inspect(new Fact.Weighing("w1", PLATE, OCT_15_AFTERNOON, "Peaje Mercedes", 44_800))
+                .isEmpty());
+    }
+
+    // Sin reiniciar: el mismo detector toma el valor nuevo en el hecho siguiente
+    @Test
+    void aChangedToleranceAppliesToTheNextFact() {
+        finder.vehicle(PLATE, VALID, VALID).declaredWeights(PLATE, 15_000, 25_000).waybillOn(PLATE, OCT_15)
+                .excessWeightTolerance(20);
+        detector.inspect(new Fact.Weighing("w1", PLATE, OCT_15_AFTERNOON, "Peaje Mercedes", 44_800));
+
+        finder.excessWeightTolerance(5);
+        detector.inspect(new Fact.Weighing("w2", PLATE, OCT_15_AFTERNOON, "Peaje Mercedes", 44_800));
+
+        assertEquals(List.of("EXCESS_WEIGHT|w2"), opener.keys());
+    }
+
     @Test
     void aPositionFarFromTheRouteOpensADeviationCase() {
         // A 12 km de la ruta prevista, por encima de los 500 m
@@ -173,6 +197,14 @@ class FactDetectorTest {
         private final List<String> waybillQueries = new ArrayList<>();
         private final List<String> routeQueries = new ArrayList<>();
         private TripRoute route;
+        // La fila de parámetros que cambia el administrador; sin ella, los defaults
+        private InspectionParameter parameter;
+
+        FakeFinder excessWeightTolerance(double percent) {
+            parameter = new InspectionParameter();
+            parameter.setExcessWeightTolerancePercent(percent);
+            return this;
+        }
 
         // El recorrido de la Guía visto desde la posición, como lo devolvería PostGIS
         FakeFinder route(double distanceMeters) {
@@ -220,6 +252,11 @@ class FactDetectorTest {
         public Optional<TripRoute> tripRouteOn(String licensePlate, LocalDate day, Coordinates position) {
             routeQueries.add(licensePlate + "|" + day + "|" + position.latitude() + "," + position.longitude());
             return Optional.ofNullable(route);
+        }
+
+        @Override
+        public Optional<InspectionParameter> inspectionParameter() {
+            return Optional.ofNullable(parameter);
         }
     }
 

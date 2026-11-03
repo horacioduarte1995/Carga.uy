@@ -7,8 +7,9 @@ import java.util.Optional;
  * prevista de la Guía. Esa ruta es la polilínea que GraphHopper calculó al asignar el vehículo,
  * guardada en PostGIS. No es la línea recta entre el origen y el destino.
  *
- * Criterio: la distancia a esa línea supera ROUTE_DEVIATION_TOLERANCE_METERS (AC025). Si no está,
- * son 500 metros: alcanza para el error del GPS y no marca un carril de al lado. Un caso por
+ * Criterio: la distancia a esa línea supera la tolerancia que fija el administrador en el
+ * backoffice (RF-14, AC025). Si nunca la cambió, son 500 metros: alcanza para el error del GPS y
+ * no marca un carril de al lado. Un caso por
  * viaje: si el camión sigue desviado, las posiciones siguientes no abren otro.
  *
  * Con varias Guías ese día no se sabe de cuál es la posición, así que es desvío solo si se aparta

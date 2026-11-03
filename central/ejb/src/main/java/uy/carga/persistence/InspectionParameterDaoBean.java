@@ -19,4 +19,14 @@ public class InspectionParameterDaoBean implements InspectionParameterDaoLocal {
         }
         return parameter.getDefenseDeadlineDays();
     }
+
+    @Override
+    public InspectionParameter find() {
+        return em.find(InspectionParameter.class, InspectionParameter.ID);
+    }
+
+    @Override
+    public InspectionParameter save(InspectionParameter parameter) {
+        return em.merge(parameter);
+    }
 }

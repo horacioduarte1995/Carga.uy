@@ -13,15 +13,15 @@ export type CitizenView =
   | { name: 'casos' }
   | { name: 'caso'; id: number };
 
-export type AdminView = { name: 'usuarios' };
+export type AdminView = { name: 'usuarios' } | { name: 'parametros' };
 
 export type AuthorityView = { name: 'reportes' };
 
 export function readAdminView(): AdminView {
   const [path] = hashParts();
   const parts = path.split('/').filter(Boolean);
-  if (parts[0] === 'usuarios') {
-    return { name: 'usuarios' };
+  if (parts[0] === 'parametros') {
+    return { name: 'parametros' };
   }
   return { name: 'usuarios' };
 }

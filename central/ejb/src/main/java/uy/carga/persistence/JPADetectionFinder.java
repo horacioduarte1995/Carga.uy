@@ -5,6 +5,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.jboss.logging.Logger;
 import uy.carga.domain.Coordinates;
+import uy.carga.domain.InspectionParameter;
 import uy.carga.domain.Vehicle;
 import uy.carga.domain.WaybillStatus;
 
@@ -111,6 +112,11 @@ public class JPADetectionFinder implements DetectionFinder {
         Object[] row = (Object[]) rows.get(0);
         return Optional.of(new TripRoute(((Number) row[0]).longValue(), (String) row[1], (String) row[2],
                 ((Number) row[3]).doubleValue()));
+    }
+
+    @Override
+    public Optional<InspectionParameter> inspectionParameter() {
+        return Optional.ofNullable(em.find(InspectionParameter.class, InspectionParameter.ID));
     }
 
     static String normalize(String licensePlate) {

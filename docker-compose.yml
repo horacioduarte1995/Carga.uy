@@ -71,9 +71,6 @@ services:
       # Métrica del tamaño de la cola. Vacías, el central usa 15 y 5 segundos
       QUEUE_SIZE_POLL_INTERVAL_SECONDS: ${QUEUE_SIZE_POLL_INTERVAL_SECONDS:-}
       QUEUE_SIZE_POLL_TIMEOUT_SECONDS: ${QUEUE_SIZE_POLL_TIMEOUT_SECONDS:-}
-      # Tolerancias de exceso de carga (%) y de desvío de ruta (metros). Vacías, el central usa 5 y 500
-      EXCESS_WEIGHT_TOLERANCE_PERCENT: ${EXCESS_WEIGHT_TOLERANCE_PERCENT:-}
-      ROUTE_DEVIATION_TOLERANCE_METERS: ${ROUTE_DEVIATION_TOLERANCE_METERS:-}
       # Nominatim público y GraphHopper del compose. Si no responden, la Guía se crea igual
       NOMINATIM_URL: ${NOMINATIM_URL:-https://nominatim.openstreetmap.org}
       NOMINATIM_USER_AGENT: ${NOMINATIM_USER_AGENT:-Carga.UY/1.0 (laboratorio JAVA EE, Uruguay)}

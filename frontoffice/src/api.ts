@@ -12,6 +12,7 @@ import type {
   NamedRef,
   Role,
   BackofficeUser,
+  InspectionParameters,
   RouteCollection,
   Session,
   Vehicle,
@@ -117,6 +118,21 @@ export function setBackofficeUserActive(id: number, active: boolean) {
 
 export function resetBackofficeUserPassword(id: number, password: string) {
   return request<void>(`/api/backoffice/users/${id}/password`, { method: 'PUT', body: JSON.stringify({ password }) });
+}
+
+export function getInspectionParameters() {
+  return request<InspectionParameters>('/api/backoffice/inspection-parameters');
+}
+
+export function updateInspectionParameters(input: {
+  defenseDeadlineDays: number;
+  excessWeightTolerancePercent: number;
+  routeDeviationToleranceMeters: number;
+}) {
+  return request<InspectionParameters>('/api/backoffice/inspection-parameters', {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  });
 }
 
 export async function devLogin(perfil: DevProfile): Promise<Session> {

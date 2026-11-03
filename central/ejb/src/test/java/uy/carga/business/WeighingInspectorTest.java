@@ -6,6 +6,7 @@ import uy.carga.business.detection.DetectionKey;
 import uy.carga.business.detection.Fact;
 import uy.carga.business.detection.FactDetector;
 import uy.carga.domain.Coordinates;
+import uy.carga.domain.InspectionParameter;
 import uy.carga.domain.Vehicle;
 import uy.carga.integration.weighing.WeighingGateway;
 import uy.carga.integration.weighing.WeighingLookup;
@@ -132,6 +133,11 @@ class WeighingInspectorTest {
 
         @Override
         public Optional<TripRoute> tripRouteOn(String licensePlate, LocalDate day, Coordinates position) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public Optional<InspectionParameter> inspectionParameter() {
             throw new UnsupportedOperationException();
         }
     }

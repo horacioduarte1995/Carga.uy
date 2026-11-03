@@ -14,6 +14,7 @@ import {
 import { AssignWaybillScreen } from './screens/AssignWaybillScreen';
 import { AuthorityHomeScreen } from './screens/AuthorityHomeScreen';
 import { BackofficeUsersScreen } from './screens/BackofficeUsersScreen';
+import { InspectionParametersScreen } from './screens/InspectionParametersScreen';
 import { CitizenCaseScreen } from './screens/CitizenCaseScreen';
 import { CitizenCasesScreen } from './screens/CitizenCasesScreen';
 import { DriverScreen } from './screens/DriverScreen';
@@ -48,7 +49,13 @@ function subtitle(session: Session): string {
   return `Frontoffice de empresa${who}`;
 }
 
-function pageTitle(session: Session | null, official: OfficialView, citizen: CitizenView, closed: boolean): string {
+function pageTitle(
+  session: Session | null,
+  official: OfficialView,
+  citizen: CitizenView,
+  admin: AdminView,
+  closed: boolean,
+): string {
   if (!session) {
     return closed ? 'carga.uy - Sesión cerrada' : 'carga.uy - Iniciar sesión';
   }
@@ -56,7 +63,7 @@ function pageTitle(session: Session | null, official: OfficialView, citizen: Cit
     return 'carga.uy - Chofer';
   }
   if (session.rol === 'ADMIN') {
-    return 'carga.uy - Usuarios';
+    return admin.name === 'parametros' ? 'carga.uy - Parámetros' : 'carga.uy - Usuarios';
   }
   if (session.rol === 'AUTHORITY') {
     return 'carga.uy - Reportes';
@@ -151,8 +158,8 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    document.title = pageTitle(session, official, citizen, closed);
-  }, [session, official, citizen, closed]);
+    document.title = pageTitle(session, official, citizen, admin, closed);
+  }, [session, official, citizen, admin, closed]);
 
   function applySession(next: Session | null) {
     sessionRef.current = next;
@@ -280,9 +287,14 @@ export function App() {
             </>
           )}
           {session.rol === 'ADMIN' && (
-            <a href="#/usuarios" aria-current={admin.name === 'usuarios' ? 'page' : undefined}>
-              Usuarios
-            </a>
+            <>
+              <a href="#/usuarios" aria-current={admin.name === 'usuarios' ? 'page' : undefined}>
+                Usuarios
+              </a>
+              <a href="#/parametros" aria-current={admin.name === 'parametros' ? 'page' : undefined}>
+                Parámetros
+              </a>
+            </>
           )}
           {session.rol === 'AUTHORITY' && (
             <a href="#/reportes" aria-current={authority.name === 'reportes' ? 'page' : undefined}>
@@ -387,6 +399,9 @@ export function App() {
           <OfficialCaseScreen caseId={official.id} onSignedOut={signedOut} />
         )}
         {session?.rol === 'ADMIN' && admin.name === 'usuarios' && <BackofficeUsersScreen onSignedOut={signedOut} />}
+        {session?.rol === 'ADMIN' && admin.name === 'parametros' && (
+          <InspectionParametersScreen onSignedOut={signedOut} />
+        )}
         {session?.rol === 'AUTHORITY' && authority.name === 'reportes' && (
           <AuthorityHomeScreen onSignedOut={signedOut} />
         )}

@@ -27,6 +27,15 @@ export type DevProfile = 'ciudadano-a' | 'ciudadano-b' | 'funcionario' | 'chofer
 
 export type Role = 'CITIZEN' | 'DRIVER' | 'OFFICIAL' | 'AUTHORITY' | 'ADMIN';
 
+// RF-14: parámetros de fiscalización que cambia el administrador
+export interface InspectionParameters {
+  defenseDeadlineDays: number;
+  excessWeightTolerancePercent: number;
+  routeDeviationToleranceMeters: number;
+  updatedBy: string | null;
+  updatedAt: string | null;
+}
+
 export interface BackofficeUser {
   id: number;
   username: string;

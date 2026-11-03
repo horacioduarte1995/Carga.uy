@@ -20,6 +20,7 @@ import jakarta.ws.rs.core.Response;
 import uy.carga.business.Actor;
 import uy.carga.business.BackofficeAuthServiceLocal;
 import uy.carga.business.BackofficeUserServiceLocal;
+import uy.carga.business.InspectionParameterServiceLocal;
 import uy.carga.business.dto.BackofficeUserView;
 import uy.carga.business.exception.AccessDeniedException;
 import uy.carga.business.exception.BusinessException;
@@ -30,7 +31,7 @@ import uy.carga.mock.SessionUser;
 import uy.carga.web.WebSession;
 
 /**
- * Login y ABM de usuarios del backoffice.
+ * Login y ABM de usuarios del backoffice, y parámetros de fiscalización (RF-14).
  * La sesión la mira el recurso porque {@code AuthFilter} deja pública toda {@code /api}.
  * El Actor sale de la sesión; el rol del body es el del usuario que se está editando.
  */
@@ -44,6 +45,9 @@ public class BackofficeRestResource {
 
     @EJB
     private BackofficeUserServiceLocal users;
+
+    @EJB
+    private InspectionParameterServiceLocal parameters;
 
     @POST
     @Path("/login")
@@ -114,6 +118,25 @@ public class BackofficeRestResource {
         return call(request, actor -> {
             users.restablecerContrasena(actor, id, body == null ? null : body.password);
             return Response.noContent().build();
+        });
+    }
+
+    // Parámetros de fiscalización (RF-14): plazo de descargo y tolerancias del CUC-02
+    @GET
+    @Path("/inspection-parameters")
+    public Response parameters(@Context HttpServletRequest request) {
+        return call(request, actor -> Response.ok(parameters.get(actor)).build());
+    }
+
+    @PUT
+    @Path("/inspection-parameters")
+    public Response updateParameters(ParametersRequest body, @Context HttpServletRequest request) {
+        return call(request, actor -> {
+            if (body == null) {
+                throw new BusinessException("Faltan los parámetros.");
+            }
+            return Response.ok(parameters.update(actor, body.defenseDeadlineDays, body.excessWeightTolerancePercent,
+                    body.routeDeviationToleranceMeters)).build();
         });
     }
 
@@ -202,6 +225,12 @@ public class BackofficeRestResource {
 
     public static class ActiveRequest {
         public boolean active;
+    }
+
+    public static class ParametersRequest {
+        public Integer defenseDeadlineDays;
+        public Double excessWeightTolerancePercent;
+        public Double routeDeviationToleranceMeters;
     }
 
     public static class PasswordRequest {

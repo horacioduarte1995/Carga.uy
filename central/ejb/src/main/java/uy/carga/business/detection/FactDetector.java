@@ -19,7 +19,9 @@ import java.util.Optional;
  * Los hechos son las posiciones que llegan del nodo de tracking y los pesajes que el central le
  * pide al nodo de balanzas (WeighingInspector).
  *
- * "Viaje asignado y en curso" es una Guía de ese día en estado asignada o en curso.
+ * "Viaje asignado y en curso" es una Guía de ese día en estado asignada o en curso. Las
+ * tolerancias se leen de la base en cada hecho (RF-14): un cambio del administrador vale desde el
+ * hecho siguiente.
  */
 @ApplicationScoped
 public class FactDetector {
@@ -28,25 +30,17 @@ public class FactDetector {
 
     private final DetectionEngine engine = DetectionEngine.withDefaultRules();
 
-    private final DetectionContext.Thresholds thresholds;
-
     private DetectionFinder finder;
     private CaseOpener caseOpener;
 
     // Para el proxy de CDI
     protected FactDetector() {
-        this.thresholds = DetectionThresholds.fromEnvironment();
     }
 
     @Inject
     public FactDetector(DetectionFinder finder, CaseOpener caseOpener) {
-        this(finder, caseOpener, DetectionThresholds.fromEnvironment());
-    }
-
-    FactDetector(DetectionFinder finder, CaseOpener caseOpener, DetectionContext.Thresholds thresholds) {
         this.finder = finder;
         this.caseOpener = caseOpener;
-        this.thresholds = thresholds;
     }
 
     public List<Detection> inspect(PositionEvent event) {
@@ -62,7 +56,8 @@ public class FactDetector {
         }
         LocalDate day = DetectionFormats.dayInUruguay(fact.measuredAt());
         DetectionContext context = new DetectionContext(snapshot(vehicle.get()),
-                finder.hasWaybillOn(fact.licensePlate(), day), thresholds, route(fact, day));
+                finder.hasWaybillOn(fact.licensePlate(), day),
+                DetectionThresholds.of(finder.inspectionParameter().orElse(null)), route(fact, day));
 
         List<Detection> detections = engine.detect(fact, context);
         for (Detection detection : detections) {
