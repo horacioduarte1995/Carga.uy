@@ -19,7 +19,7 @@
 </nav>
 <main>
     <h2>Casos pendientes de resolución</h2>
-    <p class="muted">En descargo, y notificados cuyo plazo de descargo ya venció.</p>
+    <p class="muted">Detectados, notificados o en descargo.</p>
     <c:if test="${error != null}"><p class="error"><c:out value="${error}"/></p></c:if>
     <table>
         <thead>
@@ -32,7 +32,7 @@
                 <td><c:set var="type" value="${item.type}"/><%@ include file="case-type.jspf" %></td>
                 <td><c:set var="status" value="${item.status}"/><%@ include file="case-status.jspf" %></td>
                 <td>${item.notificationDate}</td>
-                <td>${item.companyId}</td>
+                <td><c:out value="${empty item.companyName ? 'Sin empresa asociada' : item.companyName}"/></td>
                 <td><a href="${pageContext.request.contextPath}/official/cases?id=${item.id}">Abrir</a></td>
             </tr>
         </c:forEach>

@@ -52,7 +52,7 @@ public class OfficialCasesServlet extends HttpServlet {
 
     private void list(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         try {
-            req.setAttribute("cases", inspection.getInbox(actor(req)));
+            req.setAttribute("cases", inspection.getInbox(actor(req), null).getCases());
         } catch (InspectionException ex) {
             req.setAttribute("error", ex.getMessage());
         }

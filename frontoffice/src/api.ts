@@ -2,6 +2,8 @@ import type {
   ApiError,
   CaseDetail,
   CaseSummary,
+  InboxPage,
+  InboxQuery,
   DevProfile,
   ResolutionDecision,
   AssignableDriver,
@@ -213,8 +215,18 @@ export async function linkCompany(companyId: number, role: Role) {
   );
 }
 
-export function listInbox() {
-  return request<CaseSummary[]>('/api/inspection/inbox');
+export function listInbox(query: InboxQuery) {
+  const params = new URLSearchParams({ tab: query.tab });
+  if (query.tipo) {
+    params.set('tipo', query.tipo);
+  }
+  if (query.estado) {
+    params.set('estado', query.estado);
+  }
+  if (query.empresaId) {
+    params.set('empresaId', query.empresaId);
+  }
+  return request<InboxPage>(`/api/inspection/inbox?${params}`);
 }
 
 export function getCase(id: number) {

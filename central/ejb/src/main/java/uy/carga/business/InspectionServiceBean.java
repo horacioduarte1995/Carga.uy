@@ -10,9 +10,12 @@ import jakarta.ejb.TransactionAttributeType;
 import jakarta.persistence.OptimisticLockException;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import uy.carga.business.dto.CaseDetail;
 import uy.carga.business.dto.CaseSummary;
+import uy.carga.business.dto.InboxPage;
 import uy.carga.domain.AuditAction;
 import uy.carga.domain.InspectionAudit;
 import uy.carga.domain.InspectionCase;
@@ -25,9 +28,13 @@ import uy.carga.domain.TransitionHistory;
 import uy.carga.domain.DefenseDeadline;
 import uy.carga.domain.InspectionTexts;
 import uy.carga.domain.CaseTransition;
+import uy.carga.domain.Company;
+import uy.carga.domain.Vehicle;
+import uy.carga.persistence.CatalogDaoLocal;
 import uy.carga.persistence.InspectionAuditDaoLocal;
 import uy.carga.persistence.InspectionCaseDaoLocal;
 import uy.carga.persistence.DefenseDaoLocal;
+import uy.carga.persistence.ResolutionStamp;
 import uy.carga.persistence.TransitionHistoryDaoLocal;
 import uy.carga.persistence.InspectionParameterDaoLocal;
 
@@ -53,6 +60,12 @@ public class InspectionServiceBean implements InspectionServiceLocal {
     @EJB
     private InspectionParameterDaoLocal parameterDao;
 
+    @EJB
+    private CatalogDaoLocal catalog;
+
+    public static final String EMPRESA_INEXISTENTE = "La empresa no existe.";
+    public static final String ESTADO_DE_OTRA_PESTANA = "El estado no corresponde a esta pestaña.";
+
     @Override
     public CaseDetail registerDefense(Actor actor, Long caseId, String text) throws InspectionException {
         InspectionAuthorization.citizen(actor);
@@ -70,7 +83,7 @@ public class InspectionServiceBean implements InspectionServiceLocal {
         defense.setInspectionCase(inspectionCase);
         defense.setText(normalizado);
         save(defense, inspectionCase, anterior, nuevo, actor, AuditAction.PRESENTAR_DESCARGO, normalizado);
-        return toDetail(inspectionCase, normalizado, null);
+        return toDetail(inspectionCase, normalizado, null, null, null);
     }
 
     @Override
@@ -91,13 +104,26 @@ public class InspectionServiceBean implements InspectionServiceLocal {
     }
 
     @Override
-    public List<CaseSummary> getInbox(Actor actor) throws InspectionException {
+    public InboxPage getInbox(Actor actor, InboxCriteria criteria) throws InspectionException {
         InspectionAuthorization.official(actor);
-        List<InspectionCase> candidatos = caseDao.listByStatuses(
-                List.of(InspectionCaseStatus.NOTIFICADA, InspectionCaseStatus.EN_DESCARGO));
-        return InspectionInbox.select(candidatos, deadlineDays(), LocalDate.now()).stream()
-                .map(this::toSummary)
-                .toList();
+        InboxCriteria pedido = criteria == null ? new InboxCriteria(null, null, null, null) : criteria;
+        if (pedido.companyId() != null && catalog.findCompany(pedido.companyId()) == null) {
+            throw InspectionException.invalidData(EMPRESA_INEXISTENTE);
+        }
+        if (pedido.status() != null && !pedido.tab().admits(pedido.status())) {
+            throw InspectionException.invalidData(ESTADO_DE_OTRA_PESTANA);
+        }
+        List<InspectionCaseStatus> listed = pedido.status() == null
+                ? pedido.tab().statuses()
+                : List.of(pedido.status());
+        List<InspectionCase> cases = caseDao.listForInbox(listed, pedido.type(), pedido.companyId());
+        Map<Long, ResolutionStamp> resolutions = resolutions(cases);
+        long bandeja = caseDao.countForInbox(InboxTab.BANDEJA.statuses(), pedido.type(), pedido.companyId());
+        long resueltos = caseDao.countForInbox(InboxTab.RESUELTOS.statuses(), pedido.type(), pedido.companyId());
+        return new InboxPage(
+                cases.stream().map(inspectionCase -> toSummary(inspectionCase, resolutions.get(inspectionCase.getId()))).toList(),
+                bandeja,
+                resueltos);
     }
 
     @Override
@@ -215,47 +241,84 @@ public class InspectionServiceBean implements InspectionServiceLocal {
 
     private CaseDetail toDetail(InspectionCase inspectionCase) {
         Defense defense = defenseDao.findByCase(inspectionCase.getId());
-        return toDetail(inspectionCase, defense == null ? null : defense.getText(), resolutionGrounds(inspectionCase));
+        ResolutionView resolution = resolutionOf(inspectionCase);
+        return toDetail(
+                inspectionCase,
+                defense == null ? null : defense.getText(),
+                resolution == null ? null : resolution.grounds(),
+                resolution == null ? null : resolution.occurredAt(),
+                resolution == null ? null : resolution.username());
     }
 
-    /** Fundamento de la última resolución del funcionario, o null si el caso aún no fue resuelto. */
-    private String resolutionGrounds(InspectionCase inspectionCase) {
-        if (inspectionCase.getStatus() != InspectionCaseStatus.CONFIRMADA
-                && inspectionCase.getStatus() != InspectionCaseStatus.DESESTIMADA) {
+    /** Última acción RESOLVER de la auditoría. No se lee si el caso sigue abierto. */
+    private ResolutionView resolutionOf(InspectionCase inspectionCase) {
+        if (!inspectionCase.getStatus().isFinal()) {
             return null;
         }
-        String grounds = null;
+        ResolutionView last = null;
         for (InspectionAudit audit : auditDao.listByCase(inspectionCase.getId())) {
             if (audit.getAction() == AuditAction.RESOLVER) {
-                grounds = audit.getGrounds();
+                last = new ResolutionView(audit.getGrounds(), audit.getUsername(), audit.getOccurredAt());
             }
         }
-        return grounds;
+        return last;
     }
 
-    private CaseDetail toDetail(InspectionCase inspectionCase, String defenseText, String grounds) {
+    private CaseDetail toDetail(
+            InspectionCase inspectionCase, String defenseText, String grounds, Instant resolvedAt, String resolvedBy) {
         return new CaseDetail(
                 inspectionCase.getId(),
                 inspectionCase.getType(),
                 inspectionCase.getStatus(),
                 inspectionCase.getVersion(),
                 companyId(inspectionCase),
+                companyName(inspectionCase),
                 vehicleId(inspectionCase),
+                licensePlate(inspectionCase),
                 CaseNotificationDate.from(inspectionCase),
                 inspectionCase.getEvidence(),
                 defenseText,
-                grounds);
+                grounds,
+                resolvedAt,
+                resolvedBy);
     }
 
     private CaseSummary toSummary(InspectionCase inspectionCase) {
+        return toSummary(inspectionCase, null);
+    }
+
+    private CaseSummary toSummary(InspectionCase inspectionCase, ResolutionStamp resolution) {
         return new CaseSummary(
                 inspectionCase.getId(),
                 inspectionCase.getType(),
                 inspectionCase.getStatus(),
                 inspectionCase.getVersion(),
                 companyId(inspectionCase),
+                companyName(inspectionCase),
                 vehicleId(inspectionCase),
-                CaseNotificationDate.from(inspectionCase));
+                licensePlate(inspectionCase),
+                CaseNotificationDate.from(inspectionCase),
+                resolution == null ? null : resolution.occurredAt(),
+                resolution == null ? null : resolution.username());
+    }
+
+    /** Una consulta para todos los casos resueltos de la página. La más nueva pisa a la anterior. */
+    private Map<Long, ResolutionStamp> resolutions(List<InspectionCase> cases) {
+        List<Long> ids = cases.stream()
+                .filter(inspectionCase -> inspectionCase.getStatus().isFinal())
+                .map(InspectionCase::getId)
+                .toList();
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, ResolutionStamp> byCase = new HashMap<>();
+        for (ResolutionStamp stamp : auditDao.listResolutions(ids)) {
+            byCase.put(stamp.caseId(), stamp);
+        }
+        return byCase;
+    }
+
+    private record ResolutionView(String grounds, String username, Instant occurredAt) {
     }
 
     private static Long companyId(InspectionCase inspectionCase) {
@@ -264,5 +327,21 @@ public class InspectionServiceBean implements InspectionServiceLocal {
 
     private static Long vehicleId(InspectionCase inspectionCase) {
         return inspectionCase.getVehicle() == null ? null : inspectionCase.getVehicle().getId();
+    }
+
+    private static String companyName(InspectionCase inspectionCase) {
+        Company company = inspectionCase.getCompany();
+        if (company == null || company.getName() == null || company.getName().isBlank()) {
+            return null;
+        }
+        return company.getName().strip();
+    }
+
+    private static String licensePlate(InspectionCase inspectionCase) {
+        Vehicle vehicle = inspectionCase.getVehicle();
+        if (vehicle == null || vehicle.getLicensePlate() == null || vehicle.getLicensePlate().isBlank()) {
+            return null;
+        }
+        return vehicle.getLicensePlate().strip();
     }
 }

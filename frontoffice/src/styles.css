@@ -490,7 +490,19 @@ button.card.is-open {
   background: #f3f6f8;
 }
 
+.report-table-wrap tbody tr.inbox-row {
+  cursor: pointer;
+}
+
+.report-table-wrap tbody tr.inbox-row:hover,
+.report-table-wrap tbody tr.inbox-row:focus-visible {
+  background: var(--report-primary-soft);
+  outline: 2px solid var(--report-focus);
+  outline-offset: -2px;
+}
+
 .report-table-wrap th button {
+  margin: 0;
   padding: 0;
   border: 0;
   background: transparent;
@@ -559,8 +571,78 @@ button.card.is-open {
   text-align: center;
 }
 
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 0.85rem;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.badge-detectada { background: #eef1f4; color: #3d4752; border-color: #c5ced6; }
+.badge-notificada { background: #e7f0fa; color: #0b4f8a; border-color: #b7d0ea; }
+.badge-en-descargo { background: #fbf3e4; color: #8a5a00; border-color: #ead7a8; }
+.badge-confirmada { background: #fdecec; color: #9b2c2c; border-color: #f0c2c2; }
+.badge-desestimada { background: #e8f6ee; color: #1b7f4e; border-color: #b7e0c8; }
+
+.inbox-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.inbox-icon {
+  flex: 0 0 auto;
+}
+
+.inbox-company {
+  position: relative;
+}
+
+.inbox-company ul {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  margin: 4px 0 0;
+  padding: 4px 0;
+  list-style: none;
+  background: #fff;
+  border: 1px solid var(--report-line);
+  border-radius: 8px;
+  max-height: 14rem;
+  overflow: auto;
+}
+
+.inbox-company li button,
+.inbox-company li span {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 6px 10px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+}
+
+.inbox-company li button:hover,
+.inbox-company li button[aria-selected='true'] {
+  background: var(--report-primary-soft);
+}
+
+.inbox-skeleton span {
+  height: 2.4rem;
+}
+
 @media (max-width: 720px) {
   .grid {
     grid-template-columns: 1fr;
+  }
+
+  .report-table-wrap {
+    overflow-x: auto;
   }
 }

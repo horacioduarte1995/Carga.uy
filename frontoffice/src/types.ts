@@ -63,8 +63,29 @@ export interface CaseSummary {
   estado: CaseStatus;
   version: number;
   empresaId: number | null;
+  /** Razón social. Nula si no hay empresa o el nombre viene vacío. */
+  empresa: string | null;
   vehiculoId: number | null;
+  matricula: string | null;
   fechaNotificacion: string | null;
+  /** Última resolución de la auditoría. Nula si el caso sigue abierto. */
+  fechaResolucion: string | null;
+  funcionario: string | null;
+}
+
+export type InboxTab = 'bandeja' | 'resueltos';
+
+export interface InboxQuery {
+  tab: InboxTab;
+  tipo: string;
+  estado: string;
+  empresaId: string;
+}
+
+export interface InboxPage {
+  casos: CaseSummary[];
+  bandeja: number;
+  resueltos: number;
 }
 
 export interface CaseDetail extends CaseSummary {
