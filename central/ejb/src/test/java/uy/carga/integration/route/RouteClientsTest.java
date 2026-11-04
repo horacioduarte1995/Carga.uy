@@ -5,7 +5,9 @@ import uy.carga.business.WaybillRouteBean;
 import uy.carga.domain.Vehicle;
 import uy.carga.domain.Waybill;
 
+import java.io.InputStream;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -63,6 +65,35 @@ class RouteClientsTest {
         assertEquals(2, points.size());
         assertEquals(-56.1, points.get(0)[0]);
         assertEquals(-34.9, points.get(0)[1]);
+    }
+
+    // Respuesta real de GraphHopper (Montevideo a Las Piedras): después de las coordenadas trae
+    // los intervalos de las indicaciones y los puntos de partida y llegada, que también son pares
+    // de números y no son puntos de la ruta
+    @Test
+    void onlyTheRoutePointsAreRead() throws Exception {
+        String body;
+        try (InputStream in = getClass().getResourceAsStream("/graphhopper/route-montevideo-las-piedras.json")) {
+            body = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+
+        List<double[]> points = PlannedRouteClient.parseCoordinates(body);
+
+        assertEquals(207, points.size());
+        for (double[] point : points) {
+            assertTrue(point[0] > -58.5 && point[0] < -53.0 && point[1] > -35.1 && point[1] < -30.0,
+                    point[0] + ", " + point[1] + " no está en Uruguay");
+        }
+        assertEquals(-34.90, points.get(0)[1], 0.01);
+        assertEquals(-34.73, points.get(points.size() - 1)[1], 0.01);
+    }
+
+    @Test
+    void anUnreadableRouteHasNoPoints() {
+        assertTrue(PlannedRouteClient.parseCoordinates("no es JSON").isEmpty());
+        assertTrue(PlannedRouteClient.parseCoordinates("{\"paths\":[]}").isEmpty());
+        assertTrue(PlannedRouteClient.parseCoordinates("{\"message\":\"Cannot find point 0\"}").isEmpty());
+        assertTrue(PlannedRouteClient.parseCoordinates(null).isEmpty());
     }
 
     @Test

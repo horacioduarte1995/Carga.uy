@@ -1,12 +1,19 @@
 package uy.carga.integration.route;
 
 import jakarta.ejb.Singleton;
+import jakarta.json.Json;
+import jakarta.json.JsonArray;
+import jakarta.json.JsonException;
+import jakarta.json.JsonObject;
+import jakarta.json.JsonReader;
+import jakarta.json.JsonValue;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.LineString;
 import org.locationtech.jts.geom.PrecisionModel;
 
 import java.io.IOException;
+import java.io.StringReader;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -18,8 +25,6 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * Ruta por carretera entre dos puntos, con GraphHopper. El modelo propio descarta las vías cuyo
@@ -36,7 +41,6 @@ public class PlannedRouteClient {
 
     private static final Logger LOG = Logger.getLogger(PlannedRouteClient.class.getName());
     private static final GeometryFactory GEOMETRY = new GeometryFactory(new PrecisionModel(), 4326);
-    private static final Pattern PAIR = Pattern.compile("\\[\\s*(-?\\d+(?:\\.\\d+)?)\\s*,\\s*(-?\\d+(?:\\.\\d+)?)\\s*]");
 
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
 
@@ -80,21 +84,37 @@ public class PlannedRouteClient {
                 num(originLon), num(originLat), num(destinationLon), num(destinationLat), tonnes);
     }
 
-    /** Pares [longitud, latitud] del primer tramo de {@code coordinates}. */
+    /**
+     * Pares [longitud, latitud] de la ruta: {@code paths[0].points.coordinates}. Se lee como JSON y
+     * no buscando pares en el texto: después de las coordenadas vienen otras listas de dos números
+     * (los intervalos de las indicaciones, los puntos de partida y llegada) que se colaban como
+     * puntos de la ruta y la hacían dar la vuelta al mundo.
+     */
     static List<double[]> parseCoordinates(String body) {
-        if (body == null) {
+        if (body == null || body.isBlank()) {
             return List.of();
         }
-        int at = body.indexOf("\"coordinates\"");
-        if (at < 0) {
+        try (JsonReader reader = Json.createReader(new StringReader(body))) {
+            JsonArray paths = reader.readObject().getJsonArray("paths");
+            if (paths == null || paths.isEmpty()) {
+                return List.of();
+            }
+            JsonObject points = paths.getJsonObject(0).getJsonObject("points");
+            JsonArray coordinates = points == null ? null : points.getJsonArray("coordinates");
+            if (coordinates == null) {
+                return List.of();
+            }
+            List<double[]> result = new ArrayList<>();
+            for (JsonValue value : coordinates) {
+                // Con elevación, cada punto trae un tercer número: se ignora
+                JsonArray pair = value.asJsonArray();
+                result.add(new double[] {pair.getJsonNumber(0).doubleValue(), pair.getJsonNumber(1).doubleValue()});
+            }
+            return result;
+        } catch (JsonException | ClassCastException | IndexOutOfBoundsException e) {
+            LOG.log(Level.WARNING, "GraphHopper devolvió una ruta que no se pudo leer", e);
             return List.of();
         }
-        List<double[]> points = new ArrayList<>();
-        Matcher matcher = PAIR.matcher(body.substring(at));
-        while (matcher.find()) {
-            points.add(new double[] {Double.parseDouble(matcher.group(1)), Double.parseDouble(matcher.group(2))});
-        }
-        return points;
     }
 
     private static Optional<LineString> line(List<double[]> points) {
