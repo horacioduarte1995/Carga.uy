@@ -6,11 +6,11 @@ import type {
   ResolutionDecision,
   AssignableDriver,
   AssignableVehicle,
-  CompanyOption,
   AddressMatch,
   Locality,
   NamedRef,
   Role,
+  Assignment,
   BackofficeUser,
   Company,
   CompanyDetail,
@@ -135,6 +135,21 @@ export function getOfficialCompany(id: number) {
   return request<CompanyDetail>(`/api/official/companies/${id}`);
 }
 
+export function assignCompanyUser(companyId: number, input: { nationalId: string; name: string; role: 'CITIZEN' | 'DRIVER' }) {
+  return request<Assignment>(`/api/official/companies/${companyId}/users`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export function listOfficials() {
+  return request<Assignment[]>('/api/backoffice/officials');
+}
+
+export function assignOfficial(input: { nationalId: string; name: string }) {
+  return request<Assignment>('/api/backoffice/officials', { method: 'POST', body: JSON.stringify(input) });
+}
+
 export function getInspectionParameters() {
   return request<InspectionParameters>('/api/backoffice/inspection-parameters');
 }
@@ -227,19 +242,6 @@ export function listAuthorizedVehicles(waybillId: number) {
 
 export function listDrivers() {
   return request<AssignableDriver[]>('/api/waybills/catalogs/drivers');
-}
-
-export function loadCompanies() {
-  return request<CompanyOption[]>('/api/companies');
-}
-
-export async function linkCompany(companyId: number, role: Role) {
-  return asSession(
-    await request<SessionBody>('/api/profile/company', {
-      method: 'POST',
-      body: JSON.stringify({ companyId, role }),
-    }),
-  );
 }
 
 export function listInbox() {

@@ -5,7 +5,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
-import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.Context;
@@ -14,14 +13,14 @@ import jakarta.ws.rs.core.Response;
 import java.util.HashMap;
 import java.util.Map;
 import uy.carga.business.AuthServiceLocal;
-import uy.carga.business.exception.BusinessException;
 import uy.carga.domain.CitizenProfile;
 import uy.carga.domain.UserRole;
 import uy.carga.mock.SessionUser;
 
 /**
- * Sesión y vínculo de empresa en JSON. {@code AuthFilter} deja pública toda {@code /api}.
- * El servlet {@code /profile/company} sigue sirviendo el JSP.
+ * Sesión en JSON. {@code AuthFilter} deja pública toda {@code /api}.
+ * La empresa y el rol ya no los elige cada uno: los asignan el funcionario y el administrador por
+ * cédula (RF-07).
  */
 @Path("/")
 @Produces(MediaType.APPLICATION_JSON)
@@ -39,41 +38,6 @@ public class SessionResource {
             return error(401, "Sesion requerida.");
         }
         return Response.ok(body(user)).build();
-    }
-
-    @GET
-    @Path("companies")
-    public Response companies(@Context HttpServletRequest request) {
-        if (user(request) == null) {
-            return error(401, "Sesion requerida.");
-        }
-        return Response.ok(auth.listCompanies()).build();
-    }
-
-    @POST
-    @Path("profile/company")
-    public Response link(LinkRequest body, @Context HttpServletRequest request) {
-        SessionUser user = user(request);
-        if (user == null) {
-            return error(401, "Sesion requerida.");
-        }
-        if (body == null || body.companyId == null) {
-            return error(400, "La empresa no existe.");
-        }
-        UserRole role;
-        try {
-            role = body.role == null ? null : UserRole.valueOf(body.role);
-        } catch (IllegalArgumentException ex) {
-            return error(400, "Tenés que indicar un rol.");
-        }
-        try {
-            CitizenProfile profile = auth.linkCompany(user.getProfileId(), body.companyId, role);
-            SessionUser updated = SessionUser.from(profile);
-            request.getSession(false).setAttribute(SessionUser.SESSION_KEY, updated);
-            return Response.ok(body(updated)).build();
-        } catch (BusinessException ex) {
-            return error(400, ex.getMessage());
-        }
     }
 
     private SessionBody body(SessionUser user) {
@@ -122,8 +86,4 @@ public class SessionResource {
         public String aviso;
     }
 
-    public static class LinkRequest {
-        public Long companyId;
-        public String role;
-    }
 }

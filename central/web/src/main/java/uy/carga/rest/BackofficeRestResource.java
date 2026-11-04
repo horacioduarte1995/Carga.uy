@@ -21,6 +21,7 @@ import uy.carga.business.Actor;
 import uy.carga.business.BackofficeAuthServiceLocal;
 import uy.carga.business.BackofficeUserServiceLocal;
 import uy.carga.business.InspectionParameterServiceLocal;
+import uy.carga.business.UserAssignmentServiceLocal;
 import uy.carga.business.dto.BackofficeUserView;
 import uy.carga.business.exception.AccessDeniedException;
 import uy.carga.business.exception.BusinessException;
@@ -31,7 +32,7 @@ import uy.carga.mock.SessionUser;
 import uy.carga.web.WebSession;
 
 /**
- * Login y ABM de usuarios del backoffice, y parámetros de fiscalización (RF-14).
+ * Login y ABM de usuarios del backoffice, funcionarios (RF-07) y parámetros de fiscalización (RF-14).
  * La sesión la mira el recurso porque {@code AuthFilter} deja pública toda {@code /api}.
  * El Actor sale de la sesión; el rol del body es el del usuario que se está editando.
  */
@@ -48,6 +49,9 @@ public class BackofficeRestResource {
 
     @EJB
     private InspectionParameterServiceLocal parameters;
+
+    @EJB
+    private UserAssignmentServiceLocal assignments;
 
     @POST
     @Path("/login")
@@ -140,6 +144,26 @@ public class BackofficeRestResource {
         });
     }
 
+    // Funcionarios (RF-07): el administrador da el rol por cédula, antes o después de que entre
+    @GET
+    @Path("/officials")
+    public Response officials(@Context HttpServletRequest request) {
+        return call(request, actor -> Response.ok(assignments.listOfficials(actor)).build());
+    }
+
+    @POST
+    @Path("/officials")
+    public Response assignOfficial(OfficialRequest body, @Context HttpServletRequest request) {
+        return call(request, actor -> {
+            if (body == null) {
+                throw new BusinessException("Faltan los datos del funcionario.");
+            }
+            return Response.status(Response.Status.CREATED)
+                    .entity(assignments.assignOfficial(actor, body.nationalId, body.name))
+                    .build();
+        });
+    }
+
     private Response call(HttpServletRequest request, Call call) {
         Actor actor = actor(request);
         if (actor == null) {
@@ -225,6 +249,11 @@ public class BackofficeRestResource {
 
     public static class ActiveRequest {
         public boolean active;
+    }
+
+    public static class OfficialRequest {
+        public String nationalId;
+        public String name;
     }
 
     public static class ParametersRequest {

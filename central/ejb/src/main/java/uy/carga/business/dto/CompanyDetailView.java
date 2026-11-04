@@ -14,8 +14,11 @@ public record CompanyDetailView(
         List<VehicleView> vehicles,
         List<Case> cases) {
 
-    /** Ciudadano asociado a la empresa, con su rol (CITIZEN o DRIVER). */
-    public record User(Long id, String name, String nationalId, String role) {
+    /**
+     * Ciudadano asociado a la empresa, con su rol (CITIZEN o DRIVER). pending: lo asoció un
+     * funcionario y todavía no entró con gub.uy.
+     */
+    public record User(Long id, String name, String nationalId, String role, boolean pending) {
     }
 
     public record Driver(Long id, String name, String nationalId) {

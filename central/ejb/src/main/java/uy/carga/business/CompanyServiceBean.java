@@ -2,6 +2,7 @@ package uy.carga.business;
 
 import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Logger;
 import uy.carga.business.dto.CompanyDetailView;
@@ -12,12 +13,14 @@ import uy.carga.domain.CitizenProfile;
 import uy.carga.domain.Company;
 import uy.carga.domain.Driver;
 import uy.carga.domain.InspectionCase;
+import uy.carga.domain.UserAssignment;
 import uy.carga.domain.UserRole;
 import uy.carga.persistence.CompanyDaoLocal;
 
 /**
  * El funcionario da de alta empresas transportistas y consulta su información de fiscalización
- * (letra, Funcionalidades Funcionarios, 2; RF-07). La asociación de usuarios llega después.
+ * (letra, Funcionalidades Funcionarios, 2; RF-07). La asociación de usuarios por cédula está en
+ * UserAssignmentServiceBean.
  */
 @Stateless
 public class CompanyServiceBean implements CompanyServiceLocal {
@@ -62,8 +65,10 @@ public class CompanyServiceBean implements CompanyServiceLocal {
         if (company == null) {
             throw new BusinessException("La empresa no existe.");
         }
-        return new CompanyDetailView(view(company),
-                dao.listCitizens(companyId).stream().map(CompanyServiceBean::user).toList(),
+        List<CompanyDetailView.User> users = new ArrayList<>();
+        dao.listCitizens(companyId).forEach(profile -> users.add(user(profile)));
+        dao.listPendingUsers(companyId).forEach(assignment -> users.add(pendingUser(assignment)));
+        return new CompanyDetailView(view(company), users,
                 dao.listDrivers(companyId).stream().map(CompanyServiceBean::driver).toList(),
                 dao.listVehicles(companyId).stream().map(VehicleServiceBean::view).toList(),
                 dao.listCases(companyId).stream().map(CompanyServiceBean::inspectionCase).toList());
@@ -103,7 +108,12 @@ public class CompanyServiceBean implements CompanyServiceLocal {
 
     private static CompanyDetailView.User user(CitizenProfile profile) {
         return new CompanyDetailView.User(profile.getId(), profile.getName(), profile.getNationalId(),
-                profile.getRole() == null ? null : profile.getRole().name());
+                profile.getRole() == null ? null : profile.getRole().name(), false);
+    }
+
+    private static CompanyDetailView.User pendingUser(UserAssignment assignment) {
+        return new CompanyDetailView.User(null, assignment.getName(), assignment.getNationalId(),
+                assignment.getRole().name(), true);
     }
 
     private static CompanyDetailView.Driver driver(Driver driver) {

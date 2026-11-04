@@ -9,6 +9,7 @@ import uy.carga.domain.CitizenProfile;
 import uy.carga.domain.Company;
 import uy.carga.domain.Driver;
 import uy.carga.domain.InspectionCase;
+import uy.carga.domain.UserAssignment;
 import uy.carga.domain.UserRole;
 import uy.carga.domain.Vehicle;
 import uy.carga.persistence.CompanyDaoLocal;
@@ -107,10 +108,23 @@ class CompanyServiceTest {
         CompanyDetailView detail = service.detail(OFFICIAL, company.id());
 
         assertEquals("Transportes S.A.", detail.company().name());
-        assertEquals(List.of(new CompanyDetailView.User(null, "Ana Pérez", "11111111", "CITIZEN")), detail.users());
+        assertEquals(List.of(new CompanyDetailView.User(null, "Ana Pérez", "11111111", "CITIZEN", false)), detail.users());
         assertEquals(List.of(new CompanyDetailView.Driver(null, "Juan Perez", "22222222")), detail.drivers());
         assertEquals("STP 4521", detail.vehicles().get(0).licensePlate());
         assertEquals("STP 4521", detail.cases().get(0).licensePlate());
+    }
+
+    @Test
+    void aUserWhoNeverLoggedInShowsAsPending() throws Exception {
+        CompanyView company = service.create(OFFICIAL, "214567890012", "Transportes S.A.", null, null, null);
+        UserAssignment assignment = new UserAssignment();
+        assignment.setNationalId("33333333");
+        assignment.setName("Pedro Gómez");
+        assignment.setRole(UserRole.DRIVER);
+        dao.pending.add(assignment);
+
+        assertEquals(List.of(new CompanyDetailView.User(null, "Pedro Gómez", "33333333", "DRIVER", true)),
+                service.detail(OFFICIAL, company.id()).users());
     }
 
     @Test
@@ -149,6 +163,7 @@ class CompanyServiceTest {
         private final List<Driver> drivers = new ArrayList<>();
         private final List<Vehicle> vehicles = new ArrayList<>();
         private final List<InspectionCase> cases = new ArrayList<>();
+        private final List<UserAssignment> pending = new ArrayList<>();
 
         void citizen(String name, String nationalId, UserRole role) {
             CitizenProfile profile = new CitizenProfile();
@@ -206,6 +221,11 @@ class CompanyServiceTest {
         @Override
         public List<CitizenProfile> listCitizens(Long companyId) {
             return citizens;
+        }
+
+        @Override
+        public List<UserAssignment> listPendingUsers(Long companyId) {
+            return pending;
         }
 
         @Override

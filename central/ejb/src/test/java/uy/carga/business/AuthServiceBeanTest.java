@@ -1,66 +1,69 @@
 package uy.carga.business;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-
 import jakarta.persistence.EntityManager;
 import java.lang.reflect.Field;
 import java.lang.reflect.Proxy;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import uy.carga.business.exception.BusinessException;
+import uy.carga.business.dto.AssignmentView;
 import uy.carga.domain.CitizenProfile;
 import uy.carga.domain.Company;
 import uy.carga.domain.UserRole;
-import uy.carga.persistence.CatalogDaoLocal;
+import uy.carga.integration.pdi.PdiGateway;
+import uy.carga.integration.pdi.PdiLookup;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+
+/**
+ * El primer ingreso con gub.uy (RF-07): la empresa y el rol ya no los elige cada uno; los toma
+ * de la asignación que dejaron el funcionario o el administrador para su cédula.
+ */
 class AuthServiceBeanTest {
 
     @Test
-    void linkCompanyRechazaAdminYAuthoritySinModificarElPerfil() throws Exception {
-        Company actual = company(4L, "Actual");
-        Company otra = company(9L, "Otra");
-        for (UserRole rol : List.of(UserRole.ADMIN, UserRole.AUTHORITY)) {
-            CitizenProfile perfil = perfil(UserRole.CITIZEN, actual);
-            AuthServiceBean servicio = servicio(perfil, otra);
+    void theFirstLoginTakesThePendingAssignment() throws Exception {
+        Company acme = new Company();
+        acme.setId(9L);
+        RecordingAssignments assignments = new RecordingAssignments(UserRole.DRIVER, acme);
 
-            BusinessException error = assertThrows(BusinessException.class, () -> servicio.linkCompany(3L, 9L, rol));
+        CitizenProfile profile = service(assignments).createProfile("uid-ana", "Ana", "ana@example.com", "12345678");
 
-            assertEquals("Rol no permitido.", error.getMessage());
-            assertEquals(UserRole.CITIZEN, perfil.getRole());
-            assertSame(actual, perfil.getCompany());
-        }
+        assertEquals(List.of("12345678"), assignments.applied);
+        assertEquals(UserRole.DRIVER, profile.getRole());
+        assertSame(acme, profile.getCompany());
     }
 
     @Test
-    void linkCompanySigueAceptandoCiudadanoChoferYFuncionario() throws Exception {
-        Company empresa = company(9L, "Acme");
-        for (UserRole rol : List.of(UserRole.CITIZEN, UserRole.DRIVER, UserRole.OFFICIAL)) {
-            CitizenProfile perfil = perfil(null, null);
-            AuthServiceBean servicio = servicio(perfil, empresa);
+    void withoutAssignmentTheProfileWaitsWithoutRole() throws Exception {
+        CitizenProfile profile = service(new RecordingAssignments(null, null))
+                .createProfile("uid-ana", "Ana", "ana@example.com", "12345678");
 
-            CitizenProfile resultado = servicio.linkCompany(3L, 9L, rol);
-
-            assertSame(perfil, resultado);
-            assertEquals(rol, perfil.getRole());
-            assertSame(empresa, perfil.getCompany());
-        }
+        assertNull(profile.getRole());
+        assertNull(profile.getCompany());
     }
 
-    private static AuthServiceBean servicio(CitizenProfile perfil, Company empresa) throws Exception {
-        AuthServiceBean servicio = new AuthServiceBean();
-        set(servicio, "em", em(perfil));
-        set(servicio, "catalog", catalog(empresa));
-        return servicio;
+    private static AuthServiceBean service(UserAssignmentServiceLocal assignments) throws Exception {
+        AuthServiceBean service = new AuthServiceBean();
+        set(service, "em", em());
+        set(service, "pdi", new PdiGateway() {
+            @Override
+            public PdiLookup lookup(String nationalId) {
+                return new PdiLookup.NotFound();
+            }
+        });
+        set(service, "assignments", assignments);
+        return service;
     }
 
-    private static EntityManager em(CitizenProfile perfil) {
+    private static EntityManager em() {
         return (EntityManager) Proxy.newProxyInstance(
                 EntityManager.class.getClassLoader(),
                 new Class<?>[] {EntityManager.class},
                 (proxy, method, args) -> switch (method.getName()) {
-                    case "find" -> perfil;
+                    case "persist" -> null;
                     case "toString" -> "em";
                     case "hashCode" -> System.identityHashCode(proxy);
                     case "equals" -> proxy == args[0];
@@ -68,39 +71,47 @@ class AuthServiceBeanTest {
                 });
     }
 
-    private static CatalogDaoLocal catalog(Company empresa) {
-        return (CatalogDaoLocal) Proxy.newProxyInstance(
-                CatalogDaoLocal.class.getClassLoader(),
-                new Class<?>[] {CatalogDaoLocal.class},
-                (proxy, method, args) -> switch (method.getName()) {
-                    case "findCompany" -> empresa.getId().equals(args[0]) ? empresa : null;
-                    case "toString" -> "catalog";
-                    case "hashCode" -> System.identityHashCode(proxy);
-                    case "equals" -> proxy == args[0];
-                    default -> throw new UnsupportedOperationException(method.getName());
-                });
-    }
-
-    private static CitizenProfile perfil(UserRole role, Company company) {
-        CitizenProfile perfil = new CitizenProfile();
-        perfil.setUid("uid-ana");
-        perfil.setName("Ana");
-        perfil.setRole(role);
-        perfil.setCompany(company);
-        return perfil;
-    }
-
-    private static Company company(Long id, String name) {
-        Company company = new Company();
-        company.setId(id);
-        company.setName(name);
-        company.setRut("210000000000");
-        return company;
-    }
-
     private static void set(Object target, String name, Object value) throws Exception {
         Field field = target.getClass().getDeclaredField(name);
         field.setAccessible(true);
         field.set(target, value);
+    }
+
+    // Como si el funcionario hubiera asociado esa cédula; role null es que nadie la asoció
+    private static final class RecordingAssignments implements UserAssignmentServiceLocal {
+
+        private final UserRole role;
+        private final Company company;
+        private final List<String> applied = new ArrayList<>();
+
+        RecordingAssignments(UserRole role, Company company) {
+            this.role = role;
+            this.company = company;
+        }
+
+        @Override
+        public CitizenProfile applyPending(CitizenProfile profile) {
+            applied.add(profile.getNationalId());
+            if (role != null) {
+                profile.setRole(role);
+                profile.setCompany(company);
+            }
+            return profile;
+        }
+
+        @Override
+        public AssignmentView assignToCompany(Actor actor, Long companyId, String nationalId, String name, UserRole role) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public AssignmentView assignOfficial(Actor actor, String nationalId, String name) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public List<AssignmentView> listOfficials(Actor actor) {
+            throw new UnsupportedOperationException();
+        }
     }
 }

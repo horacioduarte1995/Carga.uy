@@ -15,7 +15,7 @@ export type CitizenView =
   | { name: 'casos' }
   | { name: 'caso'; id: number };
 
-export type AdminView = { name: 'usuarios' } | { name: 'parametros' };
+export type AdminView = { name: 'usuarios' } | { name: 'funcionarios' } | { name: 'parametros' };
 
 export type AuthorityView = { name: 'reportes' };
 
@@ -24,6 +24,9 @@ export function readAdminView(): AdminView {
   const parts = path.split('/').filter(Boolean);
   if (parts[0] === 'parametros') {
     return { name: 'parametros' };
+  }
+  if (parts[0] === 'funcionarios') {
+    return { name: 'funcionarios' };
   }
   return { name: 'usuarios' };
 }

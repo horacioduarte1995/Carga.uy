@@ -10,14 +10,10 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.logging.Logger;
-import uy.carga.business.exception.BusinessException;
-import uy.carga.domain.Company;
 import uy.carga.domain.LoginEvent;
 import uy.carga.domain.CitizenProfile;
-import uy.carga.domain.UserRole;
 import uy.carga.integration.pdi.PdiGateway;
 import uy.carga.integration.pdi.PdiLookup;
-import uy.carga.persistence.CatalogDaoLocal;
 
 @Stateless
 public class AuthServiceBean implements AuthServiceLocal {
@@ -27,11 +23,11 @@ public class AuthServiceBean implements AuthServiceLocal {
     @PersistenceContext(unitName = "centralPersistenceUnit")
     private EntityManager em;
 
-    @EJB
-    private CatalogDaoLocal catalog;
-
     @Inject
     private PdiGateway pdi;
+
+    @EJB
+    private UserAssignmentServiceLocal assignments;
 
     public static final String PDI_LATER = "La PDI no respondió. Los datos de la DNIC se completan cuando vuelva a estar disponible.";
     public static final String MINOR = "La persona es menor de edad.";
@@ -60,7 +56,9 @@ public class AuthServiceBean implements AuthServiceLocal {
             applyDnic(profile);
         }
         em.persist(profile);
-        return profile;
+        // Empresa y rol los dan el funcionario o el administrador por cédula, antes de que entre
+        // (RF-07). Si no lo hicieron, entra sin rol y espera a que lo asocien
+        return assignments.applyPending(profile);
     }
 
     @Override
@@ -105,29 +103,6 @@ public class AuthServiceBean implements AuthServiceLocal {
     }
 
     @Override
-    public CitizenProfile linkCompany(Long profileId, Long companyId, UserRole role) throws BusinessException {
-        CitizenProfile profile = em.find(CitizenProfile.class, profileId);
-        if (profile == null) {
-            throw new BusinessException("No existe el perfil.");
-        }
-        Company company = catalog.findCompany(companyId);
-        if (company == null) {
-            throw new BusinessException("La empresa no existe.");
-        }
-        if (role == null) {
-            throw new BusinessException("Tenés que indicar un rol.");
-        }
-        // CITIZEN, DRIVER y OFFICIAL son los únicos que se vinculan a una empresa.
-        // AUTHORITY y ADMIN se rechazan acá: cubre el JSP y POST /api/profile/company.
-        if (role != UserRole.CITIZEN && role != UserRole.DRIVER && role != UserRole.OFFICIAL) {
-            throw new BusinessException("Rol no permitido.");
-        }
-        profile.setCompany(company);
-        profile.setRole(role);
-        return profile;
-    }
-
-    @Override
     public void recordLoginEvent(String identifier, String result, String detail) {
         LoginEvent event = new LoginEvent();
         event.setOccurredAt(Instant.now());
@@ -139,10 +114,5 @@ public class AuthServiceBean implements AuthServiceLocal {
         event.setDetail(detail);
         em.persist(event);
         LOG.info("Login " + result + " identifier=" + identifier);
-    }
-
-    @Override
-    public List<Company> listCompanies() {
-        return catalog.listCompanies();
     }
 }

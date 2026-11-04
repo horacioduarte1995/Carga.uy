@@ -8,6 +8,7 @@ import uy.carga.domain.CitizenProfile;
 import uy.carga.domain.Company;
 import uy.carga.domain.Driver;
 import uy.carga.domain.InspectionCase;
+import uy.carga.domain.UserAssignment;
 import uy.carga.domain.Vehicle;
 
 @Stateless
@@ -48,6 +49,14 @@ public class CompanyDaoBean implements CompanyDaoLocal {
     public List<CitizenProfile> listCitizens(Long companyId) {
         return em.createQuery("SELECT p FROM CitizenProfile p WHERE p.company.id = :companyId ORDER BY p.name",
                         CitizenProfile.class)
+                .setParameter("companyId", companyId)
+                .getResultList();
+    }
+
+    @Override
+    public List<UserAssignment> listPendingUsers(Long companyId) {
+        return em.createQuery("SELECT a FROM UserAssignment a WHERE a.company.id = :companyId ORDER BY a.id",
+                        UserAssignment.class)
                 .setParameter("companyId", companyId)
                 .getResultList();
     }

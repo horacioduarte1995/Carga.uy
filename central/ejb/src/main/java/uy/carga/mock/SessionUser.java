@@ -68,14 +68,15 @@ public class SessionUser implements Serializable {
         if (UserRole.AUTHORITY.name().equals(role) || UserRole.ADMIN.name().equals(role)) {
             return "/";
         }
+        // El funcionario tampoco tiene empresa: se lo asigna el administrador sin una (RF-07)
+        if (UserRole.OFFICIAL.name().equals(role)) {
+            return "/official";
+        }
         if (companyId == null || role == null) {
             return "/profile/company";
         }
         if (UserRole.DRIVER.name().equals(role)) {
             return "/driver";
-        }
-        if (UserRole.OFFICIAL.name().equals(role)) {
-            return "/official";
         }
         return "/waybills";
     }

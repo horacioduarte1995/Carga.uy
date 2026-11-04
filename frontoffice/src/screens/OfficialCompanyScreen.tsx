@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { getOfficialCompany, messageOf, RequestError } from '../api';
+import { useEffect, useState, type FormEvent } from 'react';
+import { assignCompanyUser, getOfficialCompany, messageOf, RequestError } from '../api';
 import { caseStatusLabel, caseTypeLabel, roleLabel } from '../labels';
 import type { CompanyDetail } from '../types';
 
@@ -30,10 +30,15 @@ export function OfficialCompanyScreen({
 }) {
   const [detail, setDetail] = useState<CompanyDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Sube después de asociar a alguien, para volver a cargar el detalle
+  const [version, setVersion] = useState(0);
+  const [form, setForm] = useState({ nationalId: '', name: '', role: 'CITIZEN' as 'CITIZEN' | 'DRIVER' });
+  const [notice, setNotice] = useState<string | null>(null);
+  const [assignError, setAssignError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     let active = true;
-    setDetail(null);
     setError(null);
     getOfficialCompany(companyId)
       .then((loaded) => {
@@ -54,7 +59,32 @@ export function OfficialCompanyScreen({
     return () => {
       active = false;
     };
-  }, [companyId, onSignedOut]);
+  }, [companyId, onSignedOut, version]);
+
+  async function assign(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true);
+    setNotice(null);
+    setAssignError(null);
+    try {
+      const assigned = await assignCompanyUser(companyId, form);
+      setNotice(
+        assigned.pending
+          ? `Cédula ${assigned.nationalId} asociada. Queda pendiente hasta que entre por primera vez con gub.uy.`
+          : `Cédula ${assigned.nationalId} asociada.`,
+      );
+      setForm({ nationalId: '', name: '', role: form.role });
+      setVersion((current) => current + 1);
+    } catch (err) {
+      if (err instanceof RequestError && err.status === 401) {
+        onSignedOut('La sesión venció. Entrá de nuevo.');
+        return;
+      }
+      setAssignError(messageOf(err, 'No se pudo asociar el usuario.'));
+    } finally {
+      setSaving(false);
+    }
+  }
 
   const today = todayInUruguay();
 
@@ -81,23 +111,58 @@ export function OfficialCompanyScreen({
                 <th>Nombre</th>
                 <th>Cédula</th>
                 <th>Rol</th>
+                <th>Estado</th>
               </tr>
             </thead>
             <tbody>
               {detail.users.length === 0 && (
                 <tr>
-                  <td colSpan={3}>Sin usuarios asociados.</td>
+                  <td colSpan={4}>Sin usuarios asociados.</td>
                 </tr>
               )}
               {detail.users.map((user) => (
-                <tr key={user.id}>
+                <tr key={`${user.nationalId ?? user.id}-${user.pending}`}>
                   <td>{user.name ?? ''}</td>
                   <td>{user.nationalId ?? ''}</td>
                   <td>{user.role ? roleLabel(user.role) : ''}</td>
+                  <td>{user.pending ? 'Pendiente: todavía no entró' : 'Activo'}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+
+          <h4>Asociar usuario</h4>
+          {notice && <p className="ok">{notice}</p>}
+          {assignError && <p className="error">{assignError}</p>}
+          <form onSubmit={(event) => void assign(event)}>
+            <label>
+              Cédula
+              <input
+                required
+                value={form.nationalId}
+                onChange={(event) => setForm({ ...form, nationalId: event.target.value })}
+              />
+            </label>
+            <label>
+              Nombre (obligatorio para un chofer que todavía no entró)
+              <input maxLength={150} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
+            </label>
+            <label>
+              Rol
+              <select
+                value={form.role}
+                onChange={(event) => setForm({ ...form, role: event.target.value === 'DRIVER' ? 'DRIVER' : 'CITIZEN' })}
+              >
+                <option value="CITIZEN">Ciudadano (responsable de la empresa)</option>
+                <option value="DRIVER">Chofer</option>
+              </select>
+            </label>
+            <div className="actions">
+              <button type="submit" disabled={saving}>
+                Asociar
+              </button>
+            </div>
+          </form>
 
           <h3>Choferes</h3>
           <table>

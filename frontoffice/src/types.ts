@@ -45,9 +45,19 @@ export interface CompanyInput {
   address: string;
 }
 
+// Usuario asociado por cédula. pending: todavía no entró con gub.uy
+export interface Assignment {
+  // Vacía en un funcionario cargado sin cédula, como el de las pruebas
+  nationalId: string | null;
+  name: string | null;
+  role: Role;
+  companyId: number | null;
+  pending: boolean;
+}
+
 export interface CompanyDetail {
   company: Company;
-  users: { id: number; name: string | null; nationalId: string | null; role: Role | null }[];
+  users: { id: number | null; name: string | null; nationalId: string | null; role: Role | null; pending: boolean }[];
   drivers: { id: number; name: string; nationalId: string }[];
   vehicles: Vehicle[];
   cases: { id: number; type: string; status: string; licensePlate: string | null; detectedAt: string | null }[];
@@ -175,10 +185,6 @@ export interface AssignableDriver {
   nationalId: string;
 }
 
-export interface CompanyOption {
-  id: number;
-  name: string;
-}
 
 export interface RouteFeature {
   type: 'Feature';

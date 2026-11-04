@@ -18,11 +18,12 @@ import { InspectionParametersScreen } from './screens/InspectionParametersScreen
 import { CitizenCaseScreen } from './screens/CitizenCaseScreen';
 import { CitizenCasesScreen } from './screens/CitizenCasesScreen';
 import { DriverScreen } from './screens/DriverScreen';
-import { LinkCompanyScreen } from './screens/LinkCompanyScreen';
+import { NoCompanyScreen } from './screens/NoCompanyScreen';
 import { NewWaybillScreen } from './screens/NewWaybillScreen';
 import { OfficialCaseScreen } from './screens/OfficialCaseScreen';
 import { OfficialCompaniesScreen } from './screens/OfficialCompaniesScreen';
 import { OfficialCompanyScreen } from './screens/OfficialCompanyScreen';
+import { OfficialsScreen } from './screens/OfficialsScreen';
 import { OfficialInboxScreen } from './screens/OfficialInboxScreen';
 import { OfficialRouteScreen } from './screens/OfficialRouteScreen';
 import { VehiclesScreen } from './screens/VehiclesScreen';
@@ -65,13 +66,16 @@ function pageTitle(
     return 'carga.uy - Chofer';
   }
   if (session.rol === 'ADMIN') {
-    return admin.name === 'parametros' ? 'carga.uy - Parámetros' : 'carga.uy - Usuarios';
+    if (admin.name === 'parametros') {
+      return 'carga.uy - Parámetros';
+    }
+    return admin.name === 'funcionarios' ? 'carga.uy - Funcionarios' : 'carga.uy - Usuarios';
   }
   if (session.rol === 'AUTHORITY') {
     return 'carga.uy - Reportes';
   }
   if (session.needsCompany) {
-    return 'carga.uy - Vincular empresa';
+    return 'carga.uy - Sin empresa';
   }
   if (session.rol === 'CITIZEN') {
     if (citizen.name === 'guias') {
@@ -261,12 +265,6 @@ export function App() {
     syncHash();
   }
 
-  function linked(next: Session) {
-    applySession(next);
-    if (next.rol && !next.needsCompany) {
-      goHome(next.rol);
-    }
-  }
 
   const citizenSection =
     citizen.name === 'guias' || citizen.name === 'nueva' || citizen.name === 'asignar'
@@ -304,6 +302,9 @@ export function App() {
             <>
               <a href="#/usuarios" aria-current={admin.name === 'usuarios' ? 'page' : undefined}>
                 Usuarios
+              </a>
+              <a href="#/funcionarios" aria-current={admin.name === 'funcionarios' ? 'page' : undefined}>
+                Funcionarios
               </a>
               <a href="#/parametros" aria-current={admin.name === 'parametros' ? 'page' : undefined}>
                 Parámetros
@@ -379,7 +380,7 @@ export function App() {
           </section>
         )}
         {session?.needsCompany && (
-          <LinkCompanyScreen cedula={session.cedula ?? null} onLinked={linked} onSignedOut={signedOut} />
+          <NoCompanyScreen cedula={session.cedula ?? null} />
         )}
         {session?.rol === 'CITIZEN' && !session.needsCompany && citizen.name === 'vehiculos' && (
           <VehiclesScreen onSignedOut={signedOut} />
@@ -419,6 +420,7 @@ export function App() {
           <OfficialCaseScreen caseId={official.id} onSignedOut={signedOut} />
         )}
         {session?.rol === 'ADMIN' && admin.name === 'usuarios' && <BackofficeUsersScreen onSignedOut={signedOut} />}
+        {session?.rol === 'ADMIN' && admin.name === 'funcionarios' && <OfficialsScreen onSignedOut={signedOut} />}
         {session?.rol === 'ADMIN' && admin.name === 'parametros' && (
           <InspectionParametersScreen onSignedOut={signedOut} />
         )}

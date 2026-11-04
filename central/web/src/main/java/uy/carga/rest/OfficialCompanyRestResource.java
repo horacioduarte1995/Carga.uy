@@ -14,14 +14,16 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import uy.carga.business.Actor;
 import uy.carga.business.CompanyServiceLocal;
+import uy.carga.business.UserAssignmentServiceLocal;
 import uy.carga.business.exception.AccessDeniedException;
 import uy.carga.business.exception.BusinessException;
 import uy.carga.domain.InspectionErrorCode;
+import uy.carga.domain.UserRole;
 import uy.carga.mock.SessionUser;
 
 /**
- * Empresas transportistas para el frontoffice de funcionarios (RF-07): listado, alta y consulta.
- * Bajo /official y no /companies, que es la lista con la que el ciudadano elige su empresa.
+ * Empresas transportistas para el frontoffice de funcionarios (RF-07): listado, alta, consulta y
+ * asociación de usuarios por cédula.
  * La sesión la mira el recurso porque AuthFilter deja pública toda /api; el rol, el servicio.
  */
 @Path("/official/companies")
@@ -31,6 +33,9 @@ public class OfficialCompanyRestResource {
 
     @EJB
     private CompanyServiceLocal companies;
+
+    @EJB
+    private UserAssignmentServiceLocal assignments;
 
     @GET
     public Response list(@Context HttpServletRequest request) {
@@ -54,6 +59,30 @@ public class OfficialCompanyRestResource {
     @Path("/{id}")
     public Response detail(@PathParam("id") Long id, @Context HttpServletRequest request) {
         return call(request, actor -> Response.ok(companies.detail(actor, id)).build());
+    }
+
+    // Asocia un ciudadano o un chofer por cédula. Si nunca entró con gub.uy, queda pendiente
+    @POST
+    @Path("/{id}/users")
+    public Response assign(@PathParam("id") Long id, AssignmentRequest body, @Context HttpServletRequest request) {
+        return call(request, actor -> {
+            if (body == null) {
+                throw new BusinessException("Faltan los datos del usuario.");
+            }
+            return Response.status(Response.Status.CREATED)
+                    .entity(assignments.assignToCompany(actor, id, body.nationalId, body.name, role(body.role)))
+                    .build();
+        });
+    }
+
+    private static UserRole role(String value) throws BusinessException {
+        if ("CITIZEN".equals(value)) {
+            return UserRole.CITIZEN;
+        }
+        if ("DRIVER".equals(value)) {
+            return UserRole.DRIVER;
+        }
+        throw new BusinessException("El rol tiene que ser ciudadano o chofer.");
     }
 
     private Response call(HttpServletRequest request, Call call) {
@@ -82,6 +111,12 @@ public class OfficialCompanyRestResource {
     @FunctionalInterface
     private interface Call {
         Response run(Actor actor) throws AccessDeniedException, BusinessException;
+    }
+
+    public static class AssignmentRequest {
+        public String nationalId;
+        public String name;
+        public String role;
     }
 
     public static class CompanyRequest {

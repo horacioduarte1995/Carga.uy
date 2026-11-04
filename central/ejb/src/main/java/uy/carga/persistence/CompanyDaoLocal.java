@@ -6,6 +6,7 @@ import uy.carga.domain.CitizenProfile;
 import uy.carga.domain.Company;
 import uy.carga.domain.Driver;
 import uy.carga.domain.InspectionCase;
+import uy.carga.domain.UserAssignment;
 import uy.carga.domain.Vehicle;
 
 /**
@@ -24,6 +25,9 @@ public interface CompanyDaoLocal {
     Company save(Company company);
 
     List<CitizenProfile> listCitizens(Long companyId);
+
+    /** Cédulas asociadas a la empresa que todavía no entraron con gub.uy. */
+    List<UserAssignment> listPendingUsers(Long companyId);
 
     List<Driver> listDrivers(Long companyId);
 

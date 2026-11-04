@@ -79,7 +79,7 @@ class BackofficeAuthServiceBeanTest {
     void elInicioDelBackofficeNoCaeEnLaEmpresa() {
         assertEquals("/", sesion("AUTHORITY").getHome());
         assertEquals("/", sesion("ADMIN").getHome());
-        assertEquals("/profile/company", sesion("OFFICIAL").getHome());
+        assertEquals("/official", sesion("OFFICIAL").getHome());
         assertEquals("/official",
                 new SessionUser(1L, "u", "n", null, null, "OFFICIAL", 5L, "Acme").getHome());
         assertEquals("/driver",
