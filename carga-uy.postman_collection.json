@@ -92,6 +92,22 @@
     {
       "key": "empresaId",
       "value": ""
+    },
+    {
+      "key": "cedulaCiudadano",
+      "value": ""
+    },
+    {
+      "key": "cedulaChofer",
+      "value": ""
+    },
+    {
+      "key": "cedulaSinNombre",
+      "value": ""
+    },
+    {
+      "key": "cedulaFuncionario",
+      "value": ""
     }
   ],
   "item": [
@@ -164,7 +180,7 @@
             "description": "Crea una Guía con fecha de hoy (CUC-05) y guarda su id en la variable waybillId.\n\n**Una sola vez por día:** si el vehículo tiene dos Guías el mismo día, las posiciones quedan sin Guía (regla de T8).",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"industryId\": 1,\n  \"cargoTypeId\": 1,\n  \"volume\": 20,\n  \"tripDate\": \"{{tripDate}}\",\n  \"origin\": \"Montevideo\",\n  \"destination\": \"Paysandú\"\n}",
+              "raw": "{\n  \"industryId\": 1,\n  \"cargoTypeId\": 1,\n  \"volume\": 20,\n  \"tripDate\": \"{{tripDate}}\",\n  \"origin\": \"Montevideo\",\n  \"destination\": \"Paysandú\",\n  \"originAddress\": \"Rambla 25 de Agosto de 1825 160\",\n  \"destinationAddress\": \"Avenida Salto 1000\",\n  \"originLatitude\": -34.9011,\n  \"originLongitude\": -56.1645,\n  \"destinationLatitude\": -32.3214,\n  \"destinationLongitude\": -58.0756\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1431,7 +1447,7 @@
             "description": "Sin coordenadas no se puede medir el desvío: una localidad que no está en la lista se rechaza.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"industryId\": 1,\n  \"cargoTypeId\": 1,\n  \"volume\": 20,\n  \"tripDate\": \"{{tripDate}}\",\n  \"origin\": \"Atlántida\",\n  \"destination\": \"Paysandú\"\n}",
+              "raw": "{\n  \"industryId\": 1,\n  \"cargoTypeId\": 1,\n  \"volume\": 20,\n  \"tripDate\": \"{{tripDate}}\",\n  \"origin\": \"Atlántida\",\n  \"destination\": \"Paysandú\",\n  \"originAddress\": \"Rambla 25 de Agosto de 1825 160\",\n  \"destinationAddress\": \"Avenida Salto 1000\",\n  \"originLatitude\": -34.9011,\n  \"originLongitude\": -56.1645,\n  \"destinationLatitude\": -32.3214,\n  \"destinationLongitude\": -58.0756\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2004,7 +2020,7 @@
     },
     {
       "name": "9. Empresas de transporte (RF-07)",
-      "description": "El funcionario lista las empresas, da de alta una nueva y consulta su información de fiscalización: usuarios, choferes, vehículos con la vigencia del PNC y la ITV, y casos.",
+      "description": "El funcionario lista las empresas, da de alta una nueva, consulta su información de fiscalización (usuarios, choferes, vehículos con la vigencia del PNC y la ITV, y casos) y le asocia usuarios por cédula.",
       "item": [
         {
           "name": "Login funcionario",
@@ -2222,6 +2238,168 @@
           }
         },
         {
+          "name": "Asociar un ciudadano que nunca entró",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Cédulas nuevas en cada corrida, para que nadie las tenga todavía",
+                  "const base = String(Date.now()).slice(-7);",
+                  "pm.collectionVariables.set(\"cedulaCiudadano\", \"4\" + base);",
+                  "pm.collectionVariables.set(\"cedulaChofer\", \"5\" + base);",
+                  "pm.collectionVariables.set(\"cedulaSinNombre\", \"6\" + base);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Queda pendiente\", () => {",
+                  "    pm.expect(pm.response.json().pending).to.eql(true);",
+                  "    pm.expect(pm.response.json().role).to.eql(\"CITIZEN\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/official/companies/{{empresaId}}/users",
+            "description": "Queda pendiente: se asocia cuando entre por primera vez con gub.uy.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nationalId\": \"{{cedulaCiudadano}}\", \"name\": \"Ana Prueba\", \"role\": \"CITIZEN\"}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Asociar un chofer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Chofer pendiente\", () => pm.expect(pm.response.json().role).to.eql(\"DRIVER\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/official/companies/{{empresaId}}/users",
+            "description": "Además crea su registro de chofer, que usan la asignación de Guías y la app.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nationalId\": \"{{cedulaChofer}}\", \"name\": \"Pedro Prueba\", \"role\": \"DRIVER\"}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Chofer sin nombre",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Pide el nombre\", () => pm.expect(pm.response.json().mensaje).to.eql(\"El nombre del chofer es obligatorio.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/official/companies/{{empresaId}}/users",
+            "description": "Si nunca entró, el nombre del chofer no sale de gub.uy: es obligatorio.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nationalId\": \"{{cedulaSinNombre}}\", \"name\": \"\", \"role\": \"DRIVER\"}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Detalle: los asociados",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.test(\"Los dos asociados, pendientes\", () => {",
+                  "    const cedulas = d.users.filter(u => u.pending).map(u => u.nationalId);",
+                  "    pm.expect(cedulas).to.include.members([pm.collectionVariables.get(\"cedulaCiudadano\"), pm.collectionVariables.get(\"cedulaChofer\")]);",
+                  "});",
+                  "pm.test(\"El chofer tiene su registro\", () =>",
+                  "    pm.expect(d.drivers.map(x => x.nationalId)).to.include(pm.collectionVariables.get(\"cedulaChofer\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/official/companies/{{empresaId}}",
+            "description": "Los dos quedan pendientes y el chofer ya figura entre los choferes."
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
           "name": "Login ciudadano A",
           "event": [
             {
@@ -2267,6 +2445,217 @@
             ],
             "url": "{{central}}/api/official/companies",
             "description": "Solo un funcionario; la autorización está en el servicio (AD-05)."
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Funcionarios (RF-07, administrador)",
+      "description": "El administrador da el rol de funcionario por cédula; si la persona nunca entró con gub.uy, queda pendiente. Hay que poner en la variable adminPassword la BACKOFFICE_ADMIN_PASSWORD del .env.",
+      "item": [
+        {
+          "name": "Login administrador (backoffice)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const cookie = pm.response.headers.get(\"Set-Cookie\") || \"\";",
+                  "const sid = /JSESSIONID=([^;]+)/.exec(cookie);",
+                  "if (sid) pm.collectionVariables.set(\"jsessionid\", sid[1]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"{{adminUser}}\", \"password\": \"{{adminPassword}}\"}"
+            },
+            "url": "{{central}}/api/backoffice/login",
+            "description": "Usuario y contraseña de BACKOFFICE_ADMIN_USER y BACKOFFICE_ADMIN_PASSWORD del .env. La contraseña va en la variable adminPassword (no se guarda en el repo)."
+          }
+        },
+        {
+          "name": "Funcionarios",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Es una lista\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/backoffice/officials",
+            "description": "Los que ya entraron y los pendientes."
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Dar el rol a una cédula nueva",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"cedulaFuncionario\", \"7\" + String(Date.now()).slice(-7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Funcionario pendiente\", () => {",
+                  "    pm.expect(pm.response.json().role).to.eql(\"OFFICIAL\");",
+                  "    pm.expect(pm.response.json().pending).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/backoffice/officials",
+            "description": "Nunca entró: queda pendiente hasta su primer ingreso.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nationalId\": \"{{cedulaFuncionario}}\", \"name\": \"Funcionaria Prueba\"}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Una cédula de una empresa no es funcionario",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/backoffice/officials",
+            "description": "El chofer de la carpeta 9 ya es de una empresa.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nationalId\": \"{{cedulaChofer}}\", \"name\": \"Pedro Prueba\"}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Login funcionario",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const cookie = pm.response.headers.get(\"Set-Cookie\") || \"\";",
+                  "const sid = /JSESSIONID=([^;]+)/.exec(cookie);",
+                  "if (sid) pm.collectionVariables.set(\"jsessionid\", sid[1]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{central}}/dev/login?perfil=funcionario",
+            "description": "Reemplaza la sesión por la del funcionario."
+          }
+        },
+        {
+          "name": "El funcionario no da funcionarios",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/backoffice/officials",
+            "description": "Solo el administrador (AD-05).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nationalId\": \"{{cedulaFuncionario}}\", \"name\": \"x\"}"
+            }
           },
           "protocolProfileBehavior": {
             "disableCookies": true
