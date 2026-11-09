@@ -10,6 +10,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import uy.carga.business.dto.CreateWaybillRequest;
 import uy.carga.business.exception.BusinessException;
+import uy.carga.domain.UserRole;
 import uy.carga.domain.CargoType;
 import uy.carga.domain.Company;
 import uy.carga.domain.Driver;
@@ -34,14 +35,14 @@ class WaybillFrontOfficeVersionTest {
 
     @Test
     void aNewWaybillStartsAtVersionZero() throws Exception {
-        Waybill saved = service().createWaybill(COMPANY_ID, "Ana", request());
+        Waybill saved = service().createWaybill(citizen(), "Ana", request());
         assertEquals(0, saved.getVersion());
     }
 
     // Origen y destino salen del catálogo de localidades: sus coordenadas las usa el desvío de ruta
     @Test
     void theWaybillKeepsTheLocalitiesOfTheCatalog() throws Exception {
-        Waybill saved = service().createWaybill(COMPANY_ID, "Ana", request());
+        Waybill saved = service().createWaybill(citizen(), "Ana", request());
 
         assertEquals("Montevideo", saved.getOriginLocality().getName());
         assertEquals("Paysandu", saved.getDestinationLocality().getName());
@@ -53,7 +54,7 @@ class WaybillFrontOfficeVersionTest {
         request.setOrigin("Atlántida");
 
         BusinessException error = assertThrows(BusinessException.class,
-                () -> service().createWaybill(COMPANY_ID, "Ana", request));
+                () -> service().createWaybill(citizen(), "Ana", request));
         assertEquals("El origen tiene que ser una localidad del catalogo.", error.getMessage());
     }
 
@@ -64,7 +65,7 @@ class WaybillFrontOfficeVersionTest {
         waybill.setCompany(company());
         waybill.setTripDate(LocalDate.now().plusDays(1));
 
-        Waybill updated = service(waybill).assignVehicleAndDriver(10L, 20L, 30L);
+        Waybill updated = service(waybill).assignVehicleAndDriver(citizen(), 10L, 20L, 30L);
 
         assertEquals(WaybillStatus.ASSIGNED, updated.getStatus());
         assertEquals(1, updated.getVersion());
@@ -255,6 +256,10 @@ class WaybillFrontOfficeVersionTest {
         request.setOriginAddress("Rambla 25 de Agosto 123");
         request.setDestinationAddress("18 de Julio 500");
         return request;
+    }
+
+    private static Actor citizen() {
+        return new Actor("ana", UserRole.CITIZEN, COMPANY_ID);
     }
 
     private static Company company() {

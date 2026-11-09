@@ -12,8 +12,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
 import org.junit.jupiter.api.Test;
+import uy.carga.business.Actor;
+import uy.carga.business.WaybillServiceBean;
 import uy.carga.business.WaybillServiceLocal;
 import uy.carga.business.dto.CreateWaybillRequest;
+import uy.carga.business.exception.AccessDeniedException;
 import uy.carga.business.exception.BusinessException;
 import uy.carga.domain.CargoType;
 import uy.carga.domain.Company;
@@ -113,28 +116,33 @@ class WaybillRestResourceTest {
         private Long assigned;
 
         @Override
-        public Waybill createWaybill(Long companyId, String user, CreateWaybillRequest request) {
-            createdCompany = companyId;
-            createdUser = user;
+        public Waybill createWaybill(Actor actor, String createdBy, CreateWaybillRequest request)
+                throws AccessDeniedException {
+            createdCompany = actor.getCompanyId();
+            createdUser = createdBy;
             return waybill();
         }
 
         @Override
-        public Waybill assignVehicleAndDriver(Long waybillId, Long vehicleId, Long driverId) {
+        public Waybill assignVehicleAndDriver(Actor actor, Long waybillId, Long vehicleId, Long driverId)
+                throws AccessDeniedException, BusinessException {
+            if (!companyId.equals(actor.getCompanyId())) {
+                throw new BusinessException(WaybillServiceBean.NOT_FOUND);
+            }
             assigned = waybillId;
             return waybill();
         }
 
         @Override
-        public List<Waybill> listByCompany(Long companyId) {
-            listed = companyId;
+        public List<Waybill> listByCompany(Actor actor) throws AccessDeniedException {
+            listed = actor.getCompanyId();
             return List.of();
         }
 
         @Override
-        public Waybill get(Long waybillId) throws BusinessException {
-            if (!Long.valueOf(1L).equals(waybillId)) {
-                throw new BusinessException("Guia no encontrada.");
+        public Waybill get(Actor actor, Long waybillId) throws AccessDeniedException, BusinessException {
+            if (!companyId.equals(actor.getCompanyId()) || !Long.valueOf(1L).equals(waybillId)) {
+                throw new BusinessException(WaybillServiceBean.NOT_FOUND);
             }
             return waybill();
         }
@@ -160,14 +168,18 @@ class WaybillRestResourceTest {
         }
 
         @Override
-        public List<Vehicle> listAuthorizedVehicles(Long companyId, Long waybillId) {
-            vehiclesCompany = companyId;
+        public List<Vehicle> listAuthorizedVehicles(Actor actor, Long waybillId)
+                throws AccessDeniedException, BusinessException {
+            if (!companyId.equals(actor.getCompanyId())) {
+                throw new BusinessException(WaybillServiceBean.NOT_FOUND);
+            }
+            vehiclesCompany = actor.getCompanyId();
             return List.of();
         }
 
         @Override
-        public List<Driver> listDrivers(Long companyId) {
-            driversCompany = companyId;
+        public List<Driver> listDrivers(Actor actor) throws AccessDeniedException {
+            driversCompany = actor.getCompanyId();
             return List.of();
         }
 

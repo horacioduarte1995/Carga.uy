@@ -16,14 +16,14 @@ import jakarta.ws.rs.core.Response;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import uy.carga.business.Actor;
 import uy.carga.business.WaybillServiceBean;
 import uy.carga.business.WaybillServiceLocal;
 import uy.carga.business.dto.AddressSearch;
 import uy.carga.business.dto.CreateWaybillRequest;
+import uy.carga.business.exception.AccessDeniedException;
 import uy.carga.business.exception.BusinessException;
 import uy.carga.domain.CargoType;
-import uy.carga.domain.Company;
-import uy.carga.domain.Driver;
 import uy.carga.domain.Industry;
 import uy.carga.domain.Locality;
 import uy.carga.domain.Vehicle;
@@ -39,8 +39,6 @@ import uy.carga.mock.SessionUser;
 @Consumes(MediaType.APPLICATION_JSON)
 public class WaybillRestResource {
 
-    private static final String NOT_FOUND = "Guia no encontrada.";
-
     @EJB
     private WaybillServiceLocal waybillService;
 
@@ -50,7 +48,11 @@ public class WaybillRestResource {
         if (user == null) {
             return denial(request);
         }
-        return Response.ok(waybillService.listByCompany(user.getCompanyId())).build();
+        try {
+            return Response.ok(waybillService.listByCompany(actor(user))).build();
+        } catch (AccessDeniedException e) {
+            return error(403, e.getMessage());
+        }
     }
 
     @GET
@@ -61,8 +63,9 @@ public class WaybillRestResource {
             return denial(request);
         }
         try {
-            Waybill waybill = owned(id, user);
-            return Response.ok(waybill).build();
+            return Response.ok(waybillService.get(actor(user), id)).build();
+        } catch (AccessDeniedException e) {
+            return error(403, e.getMessage());
         } catch (BusinessException e) {
             return error(404, e.getMessage());
         }
@@ -78,8 +81,10 @@ public class WaybillRestResource {
             return error(400, "La sesion no tiene el nombre del usuario.");
         }
         try {
-            Waybill waybill = waybillService.createWaybill(user.getCompanyId(), user.getName(), body);
+            Waybill waybill = waybillService.createWaybill(actor(user), user.getName(), body);
             return Response.status(Response.Status.CREATED).entity(waybill).build();
+        } catch (AccessDeniedException e) {
+            return error(403, e.getMessage());
         } catch (BusinessException e) {
             return error(400, e.getMessage());
         }
@@ -96,9 +101,11 @@ public class WaybillRestResource {
             return error(400, "Vehiculo y chofer son obligatorios.");
         }
         try {
-            owned(id, user);
-            Waybill waybill = waybillService.assignVehicleAndDriver(id, body.get("vehicleId"), body.get("driverId"));
+            Waybill waybill = waybillService.assignVehicleAndDriver(
+                    actor(user), id, body.get("vehicleId"), body.get("driverId"));
             return Response.ok(waybill).build();
+        } catch (AccessDeniedException e) {
+            return error(403, e.getMessage());
         } catch (BusinessException e) {
             return error(messageStatus(e), e.getMessage());
         }
@@ -151,9 +158,10 @@ public class WaybillRestResource {
             return denial(request);
         }
         try {
-            owned(id, user);
-            List<Vehicle> list = waybillService.listAuthorizedVehicles(user.getCompanyId(), id);
+            List<Vehicle> list = waybillService.listAuthorizedVehicles(actor(user), id);
             return Response.ok(list).build();
+        } catch (AccessDeniedException e) {
+            return error(403, e.getMessage());
         } catch (BusinessException e) {
             return error(404, e.getMessage());
         }
@@ -166,16 +174,15 @@ public class WaybillRestResource {
         if (user == null) {
             return denial(request);
         }
-        return Response.ok(waybillService.listDrivers(user.getCompanyId())).build();
+        try {
+            return Response.ok(waybillService.listDrivers(actor(user))).build();
+        } catch (AccessDeniedException e) {
+            return error(403, e.getMessage());
+        }
     }
 
-    private Waybill owned(Long id, SessionUser user) throws BusinessException {
-        Waybill waybill = waybillService.get(id);
-        Company company = waybill.getCompany();
-        if (company == null || !user.getCompanyId().equals(company.getId())) {
-            throw new BusinessException(NOT_FOUND);
-        }
-        return waybill;
+    private static Actor actor(SessionUser user) {
+        return InspectionIdentity.from(user);
     }
 
     /** Usuario con empresa, o null si hay que responder 401 o 403. */
@@ -204,7 +211,7 @@ public class WaybillRestResource {
     }
 
     private static int messageStatus(BusinessException error) {
-        return NOT_FOUND.equals(error.getMessage()) ? 404 : 400;
+        return WaybillServiceBean.NOT_FOUND.equals(error.getMessage()) ? 404 : 400;
     }
 
     private static Response error(int status, String message) {

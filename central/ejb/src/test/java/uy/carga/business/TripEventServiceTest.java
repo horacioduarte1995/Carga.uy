@@ -1,12 +1,14 @@
 package uy.carga.business;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Field;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -17,7 +19,9 @@ import org.junit.jupiter.api.Test;
 import uy.carga.business.dto.TripEventCommand;
 import uy.carga.business.exception.PhotoException;
 import uy.carga.business.exception.TripSyncException;
+import uy.carga.domain.Driver;
 import uy.carga.domain.TripEvent;
+import uy.carga.domain.Vehicle;
 import uy.carga.domain.TripEventResult;
 import uy.carga.domain.TripEventType;
 import uy.carga.domain.Waybill;
@@ -71,6 +75,48 @@ class TripEventServiceTest {
         assertEquals("El viaje ya tiene un inicio.", second.reason());
         assertEquals(1, stored.size());
         assertEquals(List.of("El viaje ya tiene un inicio."), rejections);
+    }
+
+    @Test
+    void finishingATripAsksTheWeighingNode() throws Exception {
+        Waybill waybill = assignedTrip();
+        waybill.setStatus(WaybillStatus.IN_PROGRESS);
+        Vehicle vehicle = new Vehicle();
+        vehicle.setLicensePlate("STP 4521");
+        waybill.setVehicle(vehicle);
+        waybill.setTripDate(LocalDate.of(2026, 10, 2));
+        RecordingWeighings asked = new RecordingWeighings();
+        TripEventServiceBean service = service(waybill, new HashSet<>());
+        set(service, "weighings", asked);
+
+        TripEventOutcome outcome = service.apply(command(EVENT_ID, TripEventType.TRIP_FINISHED, null));
+
+        assertEquals(TripEventResult.APPLIED, outcome.result());
+        assertEquals(WaybillStatus.FINISHED, waybill.getStatus());
+        assertEquals(TRIP_ID, asked.waybillId);
+        assertEquals("STP 4521", asked.plate);
+        assertEquals(LocalDate.of(2026, 10, 2), asked.day);
+        assertFalse(waybill.isWeighingPending());
+    }
+
+    @Test
+    void finishingWhileBalanzasIsDownDefersTheWeighing() throws Exception {
+        Waybill waybill = assignedTrip();
+        waybill.setStatus(WaybillStatus.IN_PROGRESS);
+        Vehicle vehicle = new Vehicle();
+        vehicle.setLicensePlate("STP 4521");
+        waybill.setVehicle(vehicle);
+        waybill.setTripDate(LocalDate.of(2026, 10, 2));
+        RecordingWeighings asked = new RecordingWeighings();
+        asked.deferred = true;
+        TripEventServiceBean service = service(waybill, new HashSet<>());
+        set(service, "weighings", asked);
+
+        TripEventOutcome outcome = service.apply(command(EVENT_ID, TripEventType.TRIP_FINISHED, null));
+
+        assertEquals(TripEventResult.APPLIED, outcome.result());
+        assertEquals(WaybillStatus.FINISHED, waybill.getStatus());
+        assertTrue(waybill.isWeighingPending());
     }
 
     @Test
@@ -136,6 +182,22 @@ class TripEventServiceTest {
     }
 
     @Test
+    void aTripAssignedToAnotherDriverIsRejected() throws Exception {
+        Waybill waybill = assignedTrip();
+        Driver other = new Driver();
+        other.setId(8L);
+        waybill.setDriver(other);
+        Set<String> stored = new HashSet<>();
+
+        TripEventOutcome outcome = service(waybill, stored).apply(start(EVENT_ID));
+
+        assertEquals(TripEventResult.REJECTED, outcome.result());
+        assertEquals("El viaje no esta asignado a este chofer.", outcome.reason());
+        assertEquals(WaybillStatus.ASSIGNED, waybill.getStatus());
+        assertEquals(0, stored.size());
+    }
+
+    @Test
     void anIncidentPhotoIsStoredForThatDriver() throws Exception {
         Waybill waybill = assignedTrip();
         waybill.setStatus(WaybillStatus.IN_PROGRESS);
@@ -152,11 +214,29 @@ class TripEventServiceTest {
         assertEquals(404, otherDriver.getStatus());
     }
 
+    private static final class RecordingWeighings extends WeighingInspector {
+        private Long waybillId;
+        private String plate;
+        private LocalDate day;
+        private boolean deferred;
+
+        @Override
+        public boolean checkFinished(Long waybillId, String licensePlate, LocalDate day) {
+            this.waybillId = waybillId;
+            this.plate = licensePlate;
+            this.day = day;
+            return deferred;
+        }
+    }
+
     private static Waybill assignedTrip() {
         Waybill waybill = new Waybill();
         waybill.setId(TRIP_ID);
         waybill.setStatus(WaybillStatus.ASSIGNED);
         waybill.setVersion(1);
+        Driver driver = new Driver();
+        driver.setId(7L);
+        waybill.setDriver(driver);
         return waybill;
     }
 

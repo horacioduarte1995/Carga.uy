@@ -8,11 +8,13 @@ import uy.carga.business.detection.FactDetector;
 import uy.carga.domain.Coordinates;
 import uy.carga.domain.InspectionParameter;
 import uy.carga.domain.Vehicle;
+import uy.carga.domain.Waybill;
 import uy.carga.integration.weighing.WeighingGateway;
 import uy.carga.integration.weighing.WeighingLookup;
 import uy.carga.persistence.DetectionFinder;
+import uy.carga.persistence.WaybillDaoLocal;
 
-import java.time.Duration;
+import java.lang.reflect.Field;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -24,6 +26,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -90,17 +93,63 @@ class WeighingInspectorTest {
     }
 
     @Test
-    void duringTheDayOnlyTodayIsChecked() {
-        // 14:00 en Uruguay
-        assertEquals(List.of(OCT_15),
-                WeighingInspector.daysToCheck(Instant.parse("2026-10-15T17:00:00Z"), Duration.ofMinutes(5)));
+    void aFinishedTripWithBalanzasDownIsDeferred() {
+        gateway.unavailable("STP 4521");
+
+        assertTrue(inspector.checkFinished(1L, "STP 4521", OCT_15));
+        assertTrue(detector.inspected.isEmpty());
     }
 
     @Test
-    void theFirstRunOfTheDayAlsoChecksYesterday() {
-        // 00:02 del 16/10 en Uruguay: la vuelta anterior fue a las 23:57 del 15
-        assertEquals(List.of(OCT_15, OCT_15.plusDays(1)),
-                WeighingInspector.daysToCheck(Instant.parse("2026-10-16T03:02:00Z"), Duration.ofMinutes(5)));
+    void aFinishedTripWithWeighingsIsNotDeferred() {
+        gateway.found("STP 4521", weighing("w1", "STP 4521"));
+
+        assertFalse(inspector.checkFinished(1L, "STP 4521", OCT_15));
+        assertEquals(List.of("w1"), detector.inspected);
+    }
+
+    @Test
+    void aPendingWeighingIsClearedWhenBalanzasAnswers() throws Exception {
+        Waybill waybill = pendingWaybill("STP 4521");
+        gateway.found("STP 4521", weighing("w1", "STP 4521"));
+        MemoryWaybills stored = new MemoryWaybills(waybill);
+        set(inspector, "waybills", stored);
+
+        inspector.retryPending();
+
+        assertFalse(waybill.isWeighingPending());
+        assertEquals(List.of(waybill), stored.updated);
+        assertEquals(List.of("w1"), detector.inspected);
+    }
+
+    @Test
+    void aPendingWeighingStaysWhenBalanzasIsStillDown() throws Exception {
+        Waybill waybill = pendingWaybill("STP 4521");
+        gateway.unavailable("STP 4521");
+        MemoryWaybills stored = new MemoryWaybills(waybill);
+        set(inspector, "waybills", stored);
+
+        inspector.retryPending();
+
+        assertTrue(waybill.isWeighingPending());
+        assertTrue(stored.updated.isEmpty());
+    }
+
+    private static Waybill pendingWaybill(String plate) {
+        Vehicle vehicle = new Vehicle();
+        vehicle.setLicensePlate(plate);
+        Waybill waybill = new Waybill();
+        waybill.setId(1L);
+        waybill.setVehicle(vehicle);
+        waybill.setTripDate(OCT_15);
+        waybill.setWeighingPending(true);
+        return waybill;
+    }
+
+    private static void set(Object target, String name, Object value) throws ReflectiveOperationException {
+        Field field = target.getClass().getDeclaredField(name);
+        field.setAccessible(true);
+        field.set(target, value);
     }
 
     private static Fact.Weighing weighing(String id, String plate) {
@@ -179,6 +228,57 @@ class WeighingInspectorTest {
             }
             inspected.add(fact.id());
             return List.of(new Detection("EXCESS_WEIGHT", DetectionKey.perFact("EXCESS_WEIGHT", fact.id()), ""));
+        }
+    }
+
+    private static final class MemoryWaybills implements WaybillDaoLocal {
+
+        private final List<Waybill> pending;
+        private final List<Waybill> updated = new ArrayList<>();
+
+        private MemoryWaybills(Waybill waybill) {
+            pending = List.of(waybill);
+        }
+
+        @Override
+        public List<Waybill> pendingWeighings() {
+            return pending;
+        }
+
+        @Override
+        public Waybill update(Waybill waybill) {
+            updated.add(waybill);
+            return waybill;
+        }
+
+        @Override
+        public Waybill save(Waybill waybill) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public Waybill find(Long id) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public List<Waybill> listByCompany(Long companyId) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public List<Waybill> listAssignedToDriver(Long driverId) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public List<Waybill> pendingGeocodes() {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public List<Waybill> pendingRoutes() {
+            throw new UnsupportedOperationException();
         }
     }
 }

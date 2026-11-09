@@ -8,6 +8,7 @@ import jakarta.json.JsonValue;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
@@ -21,6 +22,7 @@ import uy.carga.business.Actor;
 import uy.carga.business.BackofficeAuthServiceLocal;
 import uy.carga.business.BackofficeUserServiceLocal;
 import uy.carga.business.InspectionParameterServiceLocal;
+import uy.carga.business.PeripheralNodeServiceLocal;
 import uy.carga.business.UserAssignmentServiceLocal;
 import uy.carga.business.dto.BackofficeUserView;
 import uy.carga.business.exception.AccessDeniedException;
@@ -52,6 +54,9 @@ public class BackofficeRestResource {
 
     @EJB
     private UserAssignmentServiceLocal assignments;
+
+    @EJB
+    private PeripheralNodeServiceLocal nodes;
 
     @POST
     @Path("/login")
@@ -141,6 +146,45 @@ public class BackofficeRestResource {
             }
             return Response.ok(parameters.update(actor, body.defenseDeadlineDays, body.excessWeightTolerancePercent,
                     body.routeDeviationToleranceMeters)).build();
+        });
+    }
+
+    @GET
+    @Path("/peripheral-nodes")
+    public Response listNodes(@Context HttpServletRequest request) {
+        return call(request, actor -> Response.ok(nodes.list(actor)).build());
+    }
+
+    @POST
+    @Path("/peripheral-nodes")
+    public Response createNode(NodeRequest body, @Context HttpServletRequest request) {
+        return call(request, actor -> {
+            if (body == null) {
+                throw new BusinessException("Faltan los datos del nodo.");
+            }
+            return Response.status(Response.Status.CREATED)
+                    .entity(nodes.create(actor, body.kind, body.name, body.baseUrl, body.apiKey, body.enabled))
+                    .build();
+        });
+    }
+
+    @PUT
+    @Path("/peripheral-nodes/{id}")
+    public Response updateNode(@PathParam("id") Long id, NodeRequest body, @Context HttpServletRequest request) {
+        return call(request, actor -> {
+            if (body == null) {
+                throw new BusinessException("Faltan los datos del nodo.");
+            }
+            return Response.ok(nodes.update(actor, id, body.name, body.baseUrl, body.apiKey, body.enabled)).build();
+        });
+    }
+
+    @DELETE
+    @Path("/peripheral-nodes/{id}")
+    public Response deleteNode(@PathParam("id") Long id, @Context HttpServletRequest request) {
+        return call(request, actor -> {
+            nodes.delete(actor, id);
+            return Response.noContent().build();
         });
     }
 
@@ -264,5 +308,13 @@ public class BackofficeRestResource {
 
     public static class PasswordRequest {
         public String password;
+    }
+
+    public static class NodeRequest {
+        public String kind;
+        public String name;
+        public String baseUrl;
+        public String apiKey;
+        public boolean enabled;
     }
 }

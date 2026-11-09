@@ -4,6 +4,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.json.bind.Jsonb;
 import jakarta.json.bind.JsonbException;
+import uy.carga.business.PeripheralNodeServiceLocal;
 import uy.carga.business.detection.Fact;
 
 import java.io.IOException;
@@ -46,6 +47,9 @@ public class WeighingNodeClient {
     private Jsonb jsonb;
     private HttpClient http;
 
+    @Inject
+    private PeripheralNodeServiceLocal nodes;
+
     // Para el proxy de CDI
     protected WeighingNodeClient() {
     }
@@ -59,12 +63,13 @@ public class WeighingNodeClient {
 
     // tripId puede ser null: el nodo no lo interpreta, solo lo deja en su log
     public List<Fact.Weighing> fetch(String licensePlate, LocalDate date, Long tripId) {
-        if (!settings.hasApiKey()) {
+        WeighingNodeSettings current = currentSettings();
+        if (!current.hasApiKey()) {
             throw new WeighingRequestRejectedException("falta WEIGHING_NODE_API_KEY");
         }
-        HttpRequest request = HttpRequest.newBuilder(uri(licensePlate, date, tripId))
-                .timeout(settings.requestTimeout())
-                .header("X-Api-Key", settings.apiKey())
+        HttpRequest request = HttpRequest.newBuilder(uri(current, licensePlate, date, tripId))
+                .timeout(current.requestTimeout())
+                .header("X-Api-Key", current.apiKey())
                 .header("Accept", "application/json")
                 .GET()
                 .build();
@@ -99,8 +104,18 @@ public class WeighingNodeClient {
         }
     }
 
-    private URI uri(String licensePlate, LocalDate date, Long tripId) {
-        String base = settings.baseUrl().toString().replaceAll("/+$", "");
+    private WeighingNodeSettings currentSettings() {
+        if (nodes != null) {
+            WeighingNodeSettings configured = nodes.weighingSettings();
+            if (configured != null) {
+                return configured;
+            }
+        }
+        return settings;
+    }
+
+    private URI uri(WeighingNodeSettings current, String licensePlate, LocalDate date, Long tripId) {
+        String base = current.baseUrl().toString().replaceAll("/+$", "");
         String query = "licensePlate=" + encode(licensePlate) + "&date=" + date
                 + (tripId == null ? "" : "&tripId=" + tripId);
         return URI.create(base + PATH + "?" + query);

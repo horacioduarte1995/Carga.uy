@@ -1164,7 +1164,7 @@
     },
     {
       "name": "6. Balanzas: exceso de carga (CUC-02)",
-      "description": "El central le pide al nodo de balanzas los pesajes de cada viaje del día y los pasa por el motor. Necesita la carpeta 1 (Guía de hoy asignada al STP 4521). En el nodo, el STP 4521 pasa por Mercedes con 44.800 kg, y el tope es 42.000: 15.000 de tara más 25.000 de capacidad, más el 5 % de tolerancia. El central pregunta cada WEIGHING_POLL_INTERVAL_SECONDS (300 por defecto); para la demo conviene 15 en el .env.",
+      "description": "El central le pide al nodo de balanzas los pesajes cuando el viaje termina y los pasa por el motor. Necesita la carpeta 1 (Guía de hoy asignada al STP 4521) y que el chofer marque el fin. En el nodo, el STP 4521 pasa por Mercedes con 44.800 kg, y el tope es 42.000: 15.000 de tara más 25.000 de capacidad, más el 5 % de tolerancia.",
       "item": [
         {
           "name": "Login ciudadano A",
@@ -1236,7 +1236,7 @@
               }
             ],
             "url": "{{central}}/api/inspection/my-cases",
-            "description": "Se repite cada 5 s hasta que el central le pregunta a Balanzas y aparece el caso (hasta 2,5 min)."
+            "description": "El caso aparece después de que el chofer marca el fin del viaje y el central le pregunta a Balanzas."
           },
           "protocolProfileBehavior": {
             "disableCookies": true
@@ -1250,7 +1250,6 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "// Más que una vuelta del temporizador con WEIGHING_POLL_INTERVAL_SECONDS=15",
                   "setTimeout(() => {}, 20000);"
                 ]
               }

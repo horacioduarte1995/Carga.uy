@@ -51,8 +51,8 @@ import uy.carga.domain.WaybillStatus;
  *
  * Los casos de exceso usan la misma clave que ExcessWeightRule: EXCESS_WEIGHT más el id del
  * pesaje (DetectionKey.perFact), no la clave por vehículo y día. Esos pesajes caen en días
- * pasados y en matrículas que hoy no tienen un viaje ASSIGNED o IN_PROGRESS, que es lo único
- * que revisa WeighingPollerBean. Las matrículas con viaje hoy tienen PNC e ITV vigentes y el
+ * pasados: el central solo consulta Balanzas cuando un viaje termina, así que no los vuelve a
+ * abrir. Las matrículas con viaje hoy tienen PNC e ITV vigentes y el
  * pesaje del día dentro de tara más capacidad.
  *
  * La fórmula de matrículas y los 24 id de exceso coinciden con datos-prueba/generar-pesajes.py.

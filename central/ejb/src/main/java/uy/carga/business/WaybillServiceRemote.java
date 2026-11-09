@@ -3,6 +3,7 @@ package uy.carga.business;
 import jakarta.ejb.Remote;
 import java.util.List;
 import uy.carga.business.dto.CreateWaybillRequest;
+import uy.carga.business.exception.AccessDeniedException;
 import uy.carga.business.exception.BusinessException;
 import uy.carga.domain.Driver;
 import uy.carga.domain.Waybill;
@@ -13,19 +14,22 @@ import uy.carga.domain.Vehicle;
 @Remote
 public interface WaybillServiceRemote {
 
-    Waybill createWaybill(Long companyId, String user, CreateWaybillRequest request) throws BusinessException;
+    Waybill createWaybill(Actor actor, String createdBy, CreateWaybillRequest request)
+            throws AccessDeniedException, BusinessException;
 
-    Waybill assignVehicleAndDriver(Long waybillId, Long vehicleId, Long driverId) throws BusinessException;
+    Waybill assignVehicleAndDriver(Actor actor, Long waybillId, Long vehicleId, Long driverId)
+            throws AccessDeniedException, BusinessException;
 
-    List<Waybill> listByCompany(Long companyId);
+    List<Waybill> listByCompany(Actor actor) throws AccessDeniedException;
 
-    Waybill get(Long waybillId) throws BusinessException;
+    Waybill get(Actor actor, Long waybillId) throws AccessDeniedException, BusinessException;
 
     List<Industry> listIndustries();
 
     List<CargoType> listCargoTypes();
 
-    List<Vehicle> listAuthorizedVehicles(Long companyId, Long waybillId) throws BusinessException;
+    List<Vehicle> listAuthorizedVehicles(Actor actor, Long waybillId)
+            throws AccessDeniedException, BusinessException;
 
-    List<Driver> listDrivers(Long companyId);
+    List<Driver> listDrivers(Actor actor) throws AccessDeniedException;
 }

@@ -22,4 +22,9 @@ public interface WaybillDaoLocal {
 
     /** Guías con vehículo y coordenadas, todavía sin la ruta prevista. */
     List<Waybill> pendingRoutes();
+
+    /** Viajes terminados cuyo pesaje no se pudo pedir porque Balanzas no respondió. */
+    default List<Waybill> pendingWeighings() {
+        throw new UnsupportedOperationException();
+    }
 }

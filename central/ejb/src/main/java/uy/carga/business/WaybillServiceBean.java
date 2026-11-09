@@ -9,10 +9,12 @@ import java.util.List;
 import uy.carga.business.dto.AddressMatch;
 import uy.carga.business.dto.AddressSearch;
 import uy.carga.business.dto.CreateWaybillRequest;
+import uy.carga.business.exception.AccessDeniedException;
 import uy.carga.business.exception.BusinessException;
 import uy.carga.integration.route.PlaceGeocoder;
 import uy.carga.domain.Driver;
 import uy.carga.domain.Company;
+import uy.carga.domain.UserRole;
 import uy.carga.domain.WaybillStatus;
 import uy.carga.domain.Waybill;
 import uy.carga.domain.Industry;
@@ -37,13 +39,16 @@ public class WaybillServiceBean implements WaybillServiceLocal, WaybillServiceRe
     @EJB
     private PlaceGeocoder geocoder;
 
+    public static final String NOT_FOUND = "Guia no encontrada.";
     public static final String MAP_DOWN = "No se pudo consultar el mapa. Probá de nuevo en unos segundos.";
 
     @Override
-    public Waybill createWaybill(Long companyId, String user, CreateWaybillRequest request) throws BusinessException {
+    public Waybill createWaybill(Actor actor, String createdBy, CreateWaybillRequest request)
+            throws AccessDeniedException, BusinessException {
+        requireCitizen(actor);
         validateRequest(request);
 
-        Company company = catalogDao.findCompany(companyId);
+        Company company = catalogDao.findCompany(actor.getCompanyId());
         if (company == null) {
             throw new BusinessException("Empresa no encontrada.");
         }
@@ -83,7 +88,7 @@ public class WaybillServiceBean implements WaybillServiceLocal, WaybillServiceRe
         waybill.setDestinationLocality(destination);
         waybill.setStatus(WaybillStatus.PENDING_ASSIGNMENT);
         waybill.setVersion(0);
-        waybill.setCreatedBy(user);
+        waybill.setCreatedBy(createdBy);
         waybill.setCreatedAt(LocalDateTime.now());
         applyConfirmed(waybill, request.getOriginLatitude(), request.getOriginLongitude(), true);
         applyConfirmed(waybill, request.getDestinationLatitude(), request.getDestinationLongitude(), false);
@@ -93,11 +98,10 @@ public class WaybillServiceBean implements WaybillServiceLocal, WaybillServiceRe
     }
 
     @Override
-    public Waybill assignVehicleAndDriver(Long waybillId, Long vehicleId, Long driverId) throws BusinessException {
-        Waybill waybill = waybillDao.find(waybillId);
-        if (waybill == null) {
-            throw new BusinessException("Guia no encontrada.");
-        }
+    public Waybill assignVehicleAndDriver(Actor actor, Long waybillId, Long vehicleId, Long driverId)
+            throws AccessDeniedException, BusinessException {
+        requireCitizen(actor);
+        Waybill waybill = owned(actor, waybillId);
         if (waybill.getStatus() != WaybillStatus.PENDING_ASSIGNMENT) {
             throw new BusinessException("La guia no esta pendiente de asignacion.");
         }
@@ -128,17 +132,15 @@ public class WaybillServiceBean implements WaybillServiceLocal, WaybillServiceRe
     }
 
     @Override
-    public List<Waybill> listByCompany(Long companyId) {
-        return waybillDao.listByCompany(companyId);
+    public List<Waybill> listByCompany(Actor actor) throws AccessDeniedException {
+        requireCitizen(actor);
+        return waybillDao.listByCompany(actor.getCompanyId());
     }
 
     @Override
-    public Waybill get(Long waybillId) throws BusinessException {
-        Waybill waybill = waybillDao.find(waybillId);
-        if (waybill == null) {
-            throw new BusinessException("Guia no encontrada.");
-        }
-        return waybill;
+    public Waybill get(Actor actor, Long waybillId) throws AccessDeniedException, BusinessException {
+        requireCitizen(actor);
+        return owned(actor, waybillId);
     }
 
     @Override
@@ -199,16 +201,35 @@ public class WaybillServiceBean implements WaybillServiceLocal, WaybillServiceRe
     }
 
     @Override
-    public List<Vehicle> listAuthorizedVehicles(Long companyId, Long waybillId) throws BusinessException {
-        Waybill waybill = get(waybillId);
-        return catalogDao.listVehiclesByCompany(companyId).stream()
+    public List<Vehicle> listAuthorizedVehicles(Actor actor, Long waybillId)
+            throws AccessDeniedException, BusinessException {
+        requireCitizen(actor);
+        Waybill waybill = owned(actor, waybillId);
+        return catalogDao.listVehiclesByCompany(actor.getCompanyId()).stream()
                 .filter(v -> v.isAuthorizedOn(waybill.getTripDate()))
                 .toList();
     }
 
     @Override
-    public List<Driver> listDrivers(Long companyId) {
-        return catalogDao.listDriversByCompany(companyId);
+    public List<Driver> listDrivers(Actor actor) throws AccessDeniedException {
+        requireCitizen(actor);
+        return catalogDao.listDriversByCompany(actor.getCompanyId());
+    }
+
+    /** Una guía de otra empresa se responde como inexistente, igual que un id que no está. */
+    private Waybill owned(Actor actor, Long id) throws BusinessException {
+        Waybill waybill = id == null ? null : waybillDao.find(id);
+        if (waybill == null || waybill.getCompany() == null
+                || !actor.getCompanyId().equals(waybill.getCompany().getId())) {
+            throw new BusinessException(NOT_FOUND);
+        }
+        return waybill;
+    }
+
+    private static void requireCitizen(Actor actor) throws AccessDeniedException {
+        if (actor == null || actor.getRole() != UserRole.CITIZEN || actor.getCompanyId() == null) {
+            throw new AccessDeniedException("Solo el ciudadano responsable de la empresa puede gestionar guias.");
+        }
     }
 
     private void validateRequest(CreateWaybillRequest request) throws BusinessException {

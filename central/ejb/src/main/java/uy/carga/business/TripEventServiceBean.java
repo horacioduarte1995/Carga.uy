@@ -2,6 +2,7 @@ package uy.carga.business;
 
 import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
+import jakarta.inject.Inject;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -35,6 +36,9 @@ public class TripEventServiceBean implements TripEventServiceLocal {
     @EJB
     private TripConflictDaoLocal conflicts;
 
+    @Inject
+    private WeighingInspector weighings;
+
     @Override
     public TripEventOutcome apply(TripEventCommand command) {
         String invalid = invalid(command);
@@ -48,6 +52,10 @@ public class TripEventServiceBean implements TripEventServiceLocal {
         Waybill waybill = waybills.find(command.tripId());
         if (waybill == null) {
             return reject(command, "El viaje no existe.");
+        }
+        if (waybill.getDriver() == null || command.driverId() == null
+                || !command.driverId().equals(waybill.getDriver().getId())) {
+            return reject(command, "El viaje no esta asignado a este chofer.");
         }
 
         WaybillStatus next;
@@ -67,10 +75,23 @@ public class TripEventServiceBean implements TripEventServiceLocal {
             conflicts.open(waybill.getId(), command.knownTripVersion(), waybill.getVersion());
         }
         waybills.update(waybill);
+        if (next == WaybillStatus.FINISHED) {
+            askWeighings(waybill);
+        }
         if (stale) {
             return TripEventOutcome.conflict(command.id(), CONFLICT_REASON);
         }
         return TripEventOutcome.applied(command.id());
+    }
+
+    private void askWeighings(Waybill waybill) {
+        if (weighings == null || waybill.getVehicle() == null) {
+            return;
+        }
+        boolean deferred = weighings.checkFinished(
+                waybill.getId(), waybill.getVehicle().getLicensePlate(), waybill.getTripDate());
+        waybill.setWeighingPending(deferred);
+        waybills.update(waybill);
     }
 
     private TripEventOutcome reject(TripEventCommand command, String reason) {

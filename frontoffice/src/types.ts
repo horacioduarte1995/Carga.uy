@@ -64,6 +64,17 @@ export interface CompanyDetail {
 }
 
 // RF-14: parámetros de fiscalización que cambia el administrador
+export type PeripheralNodeKind = 'BALANZA' | 'TRACKING';
+
+export interface PeripheralNode {
+  id: number;
+  kind: PeripheralNodeKind;
+  name: string;
+  baseUrl: string;
+  apiKey: string | null;
+  enabled: boolean;
+}
+
 export interface InspectionParameters {
   defenseDeadlineDays: number;
   excessWeightTolerancePercent: number;

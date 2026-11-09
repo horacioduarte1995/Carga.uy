@@ -79,8 +79,7 @@ services:
       # Clave para pedirle pesajes al nodo de balanzas (en http://weighing-node:8080). Sin ella el
       # central arranca igual, pero no puede detectar exceso de carga
       WEIGHING_NODE_API_KEY: ${WEIGHING_NODE_API_KEY}
-      # Cada cuántos segundos el central pide los pesajes de los viajes del día. Vacía, 300
-      WEIGHING_POLL_INTERVAL_SECONDS: ${WEIGHING_POLL_INTERVAL_SECONDS:-}
+      WEIGHING_RETRY_SECONDS: ${WEIGHING_RETRY_SECONDS:-}
       # Simulador de la PDI (DNIC). Si no responde, el login sigue
       PDI_URL: ${PDI_URL:-http://pdi:8080/dnic}
       PDI_RETRY_SECONDS: ${PDI_RETRY_SECONDS:-}

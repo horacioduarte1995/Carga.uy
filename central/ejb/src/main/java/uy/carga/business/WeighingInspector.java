@@ -5,37 +5,36 @@ import jakarta.inject.Inject;
 import org.jboss.logging.Logger;
 import uy.carga.business.detection.Detection;
 import uy.carga.business.detection.FactDetector;
+import uy.carga.domain.Vehicle;
+import uy.carga.domain.Waybill;
 import uy.carga.integration.weighing.WeighingGateway;
 import uy.carga.integration.weighing.WeighingLookup;
 import uy.carga.persistence.DetectionFinder;
 import uy.carga.persistence.DetectionFinder.ActiveTrip;
+import uy.carga.persistence.WaybillDaoLocal;
 
-import java.time.Duration;
-import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Pide los pesajes de los viajes de un día y los evalúa con las reglas (CUC-02, exceso de carga).
- * La letra define la consulta a Balanzas como "las pesadas de un vehículo para un viaje, en una
- * fecha", así que se pregunta viaje por viaje. Un camión sin Guía que pasa por una balanza no
- * aparece por acá: ese caso lo detecta el tracking (viaje sin Guía).
- *
- * En cada vuelta se vuelven a pedir todos los pesajes del día. La clave de cada caso evita
- * duplicarlos, y así no se pierde un pesaje que llegó tarde al nodo.
+ * Pide los pesajes de un viaje y los evalúa con las reglas (CUC-02, exceso de carga).
+ * La consulta se hace cuando el viaje termina. Si Balanzas no responde, queda pendiente y
+ * se vuelve a pedir después. Un camión sin Guía que pasa por una balanza no aparece por acá:
+ * ese caso lo detecta el tracking (viaje sin Guía).
+ * La clave de cada caso evita duplicar el mismo pesaje si se vuelve a pedir.
  */
 @ApplicationScoped
 public class WeighingInspector {
 
     private static final Logger LOG = Logger.getLogger(WeighingInspector.class);
 
-    private static final ZoneId URUGUAY = ZoneId.of("America/Montevideo");
-
     private DetectionFinder finder;
     private WeighingGateway gateway;
     private FactDetector detector;
+
+    @Inject
+    private WaybillDaoLocal waybills;
 
     // Para el proxy de CDI
     protected WeighingInspector() {
@@ -52,8 +51,6 @@ public class WeighingInspector {
         List<Detection> detections = new ArrayList<>();
         for (ActiveTrip trip : finder.activeTripsOn(day)) {
             try {
-                // Si Balanzas no respondió (Unavailable), el motivo ya quedó en el log y se pide de
-                // nuevo en la próxima vuelta
                 if (gateway.lookup(trip.licensePlate(), day, trip.waybillId()) instanceof WeighingLookup.Found found) {
                     found.weighings().forEach(weighing -> detections.addAll(detector.inspect(weighing)));
                 }
@@ -66,12 +63,39 @@ public class WeighingInspector {
     }
 
     /**
-     * Los días a revisar en una vuelta: hoy y, en la primera vuelta del día, también ayer, para no
-     * perder los pesajes de sus últimos minutos.
+     * La consulta de cuando el viaje terminó. Devuelve true si Balanzas no respondió: la regla
+     * de exceso queda diferida y {@link #retryPending()} la vuelve a pedir.
      */
-    static List<LocalDate> daysToCheck(Instant now, Duration sinceLastRun) {
-        LocalDate today = LocalDate.ofInstant(now, URUGUAY);
-        LocalDate dayOfLastRun = LocalDate.ofInstant(now.minus(sinceLastRun), URUGUAY);
-        return dayOfLastRun.equals(today) ? List.of(today) : List.of(dayOfLastRun, today);
+    public boolean checkFinished(Long waybillId, String licensePlate, LocalDate day) {
+        if (waybillId == null || licensePlate == null || licensePlate.isBlank() || day == null) {
+            return false;
+        }
+        try {
+            if (gateway.lookup(licensePlate, day, waybillId) instanceof WeighingLookup.Found found) {
+                found.weighings().forEach(weighing -> detector.inspect(weighing));
+                return false;
+            }
+            return true;
+        } catch (RuntimeException e) {
+            LOG.errorf(e, "could not check the weighings of finished waybill %d", waybillId);
+            return true;
+        }
+    }
+
+    /** Vuelve a pedir los pesajes que quedaron pendientes. Una lista vacía cierra el pendiente. */
+    public void retryPending() {
+        if (waybills == null) {
+            return;
+        }
+        for (Waybill waybill : waybills.pendingWeighings()) {
+            Vehicle vehicle = waybill.getVehicle();
+            if (vehicle == null || vehicle.getLicensePlate() == null || vehicle.getLicensePlate().isBlank()) {
+                continue;
+            }
+            if (!checkFinished(waybill.getId(), vehicle.getLicensePlate(), waybill.getTripDate())) {
+                waybill.setWeighingPending(false);
+                waybills.update(waybill);
+            }
+        }
     }
 }

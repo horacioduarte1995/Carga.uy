@@ -65,6 +65,18 @@ public class WaybillDaoBean implements WaybillDaoLocal {
     }
 
     @Override
+    public List<Waybill> pendingWeighings() {
+        return em.createQuery("""
+                        SELECT w FROM Waybill w
+                        WHERE w.weighingPending = true
+                          AND w.vehicle IS NOT NULL
+                        ORDER BY w.id
+                        """, Waybill.class)
+                .setMaxResults(10)
+                .getResultList();
+    }
+
+    @Override
     public List<Waybill> listAssignedToDriver(Long driverId) {
         return em.createQuery(
                         "SELECT w FROM Waybill w WHERE w.driver.id = :driverId "

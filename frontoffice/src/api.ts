@@ -16,6 +16,8 @@ import type {
   CompanyDetail,
   CompanyInput,
   InspectionParameters,
+  PeripheralNode,
+  PeripheralNodeKind,
   RouteCollection,
   Session,
   Vehicle,
@@ -148,6 +150,37 @@ export function listOfficials() {
 
 export function assignOfficial(input: { nationalId: string; name: string }) {
   return request<Assignment>('/api/backoffice/officials', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export function listPeripheralNodes() {
+  return request<PeripheralNode[]>('/api/backoffice/peripheral-nodes');
+}
+
+export function createPeripheralNode(input: {
+  kind: PeripheralNodeKind;
+  name: string;
+  baseUrl: string;
+  apiKey: string;
+  enabled: boolean;
+}) {
+  return request<PeripheralNode>('/api/backoffice/peripheral-nodes', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export function updatePeripheralNode(
+  id: number,
+  input: { name: string; baseUrl: string; apiKey: string; enabled: boolean },
+) {
+  return request<PeripheralNode>(`/api/backoffice/peripheral-nodes/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  });
+}
+
+export function deletePeripheralNode(id: number) {
+  return request<void>(`/api/backoffice/peripheral-nodes/${id}`, { method: 'DELETE' });
 }
 
 export function getInspectionParameters() {

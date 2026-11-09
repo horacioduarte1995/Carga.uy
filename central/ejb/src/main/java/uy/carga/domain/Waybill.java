@@ -119,6 +119,13 @@ public class Waybill implements Serializable {
     @Column(name = "in_conflict", nullable = false, columnDefinition = "boolean default false")
     private boolean conflict;
 
+    /**
+     * El viaje terminó y Balanzas no respondió. La regla de exceso queda para cuando vuelva.
+     * El default crea la columna en una base que ya tiene Guías.
+     */
+    @Column(name = "weighing_pending", nullable = false, columnDefinition = "boolean default false")
+    private boolean weighingPending;
+
     public void changedFromFrontOffice() {
         version++;
     }

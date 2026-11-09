@@ -1,20 +1,13 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { backofficeLogin, devLogin, getSession, logout, messageOf } from './api';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { devLogin, getSession, logout, messageOf } from './api';
 import {
   isCitizenHash,
-  readAdminView,
-  readAuthorityView,
   readCitizenView,
   readOfficialView,
-  type AdminView,
-  type AuthorityView,
   type CitizenView,
   type OfficialView,
 } from './navigation';
 import { AssignWaybillScreen } from './screens/AssignWaybillScreen';
-import { AuthorityHomeScreen } from './screens/AuthorityHomeScreen';
-import { BackofficeUsersScreen } from './screens/BackofficeUsersScreen';
-import { InspectionParametersScreen } from './screens/InspectionParametersScreen';
 import { CitizenCaseScreen } from './screens/CitizenCaseScreen';
 import { CitizenCasesScreen } from './screens/CitizenCasesScreen';
 import { DriverScreen } from './screens/DriverScreen';
@@ -23,7 +16,6 @@ import { NewWaybillScreen } from './screens/NewWaybillScreen';
 import { OfficialCaseScreen } from './screens/OfficialCaseScreen';
 import { OfficialCompaniesScreen } from './screens/OfficialCompaniesScreen';
 import { OfficialCompanyScreen } from './screens/OfficialCompanyScreen';
-import { OfficialsScreen } from './screens/OfficialsScreen';
 import { OfficialInboxScreen } from './screens/OfficialInboxScreen';
 import { OfficialRouteScreen } from './screens/OfficialRouteScreen';
 import { VehiclesScreen } from './screens/VehiclesScreen';
@@ -31,6 +23,11 @@ import { WaybillListScreen } from './screens/WaybillListScreen';
 import type { DevProfile, Role, Session } from './types';
 
 const SESSION_KEY = 'carga.session';
+
+// Autoridades y administradores entran por el otro proyecto, en el puerto 5174.
+function isBackofficeRole(rol: Role | null): boolean {
+  return rol === 'ADMIN' || rol === 'AUTHORITY';
+}
 
 function subtitle(session: Session): string {
   const who = session.usuarioId ? ` — ${session.usuarioId}` : '';
@@ -40,11 +37,8 @@ function subtitle(session: Session): string {
   if (session.rol === 'DRIVER') {
     return `Componente móvil (poc)${who}`;
   }
-  if (session.rol === 'ADMIN') {
-    return `Backoffice de administración${who}`;
-  }
-  if (session.rol === 'AUTHORITY') {
-    return `Backoffice de autoridad${who}`;
+  if (isBackofficeRole(session.rol)) {
+    return `Sesión de backoffice${who}`;
   }
   if (session.needsCompany) {
     return `Primera autenticación${who}`;
@@ -56,7 +50,6 @@ function pageTitle(
   session: Session | null,
   official: OfficialView,
   citizen: CitizenView,
-  admin: AdminView,
   closed: boolean,
 ): string {
   if (!session) {
@@ -65,14 +58,8 @@ function pageTitle(
   if (session.rol === 'DRIVER') {
     return 'carga.uy - Chofer';
   }
-  if (session.rol === 'ADMIN') {
-    if (admin.name === 'parametros') {
-      return 'carga.uy - Parámetros';
-    }
-    return admin.name === 'funcionarios' ? 'carga.uy - Funcionarios' : 'carga.uy - Usuarios';
-  }
-  if (session.rol === 'AUTHORITY') {
-    return 'carga.uy - Reportes';
+  if (isBackofficeRole(session.rol)) {
+    return 'carga.uy - Backoffice';
   }
   if (session.needsCompany) {
     return 'carga.uy - Sin empresa';
@@ -118,14 +105,10 @@ export function App() {
   const [closed, setClosed] = useState(false);
   const [official, setOfficial] = useState<OfficialView>(readOfficialView);
   const [citizen, setCitizen] = useState<CitizenView>(readCitizenView);
-  const [admin, setAdmin] = useState<AdminView>(readAdminView);
-  const [authority, setAuthority] = useState<AuthorityView>(readAuthorityView);
 
   function syncHash() {
     setOfficial(readOfficialView());
     setCitizen(readCitizenView());
-    setAdmin(readAdminView());
-    setAuthority(readAuthorityView());
   }
 
   useEffect(() => {
@@ -170,8 +153,8 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    document.title = pageTitle(session, official, citizen, admin, closed);
-  }, [session, official, citizen, admin, closed]);
+    document.title = pageTitle(session, official, citizen, closed);
+  }, [session, official, citizen, closed]);
 
   function applySession(next: Session | null) {
     sessionRef.current = next;
@@ -188,14 +171,6 @@ export function App() {
       window.location.hash = '#/ruta';
       return;
     }
-    if (rol === 'ADMIN') {
-      window.location.hash = '#/usuarios';
-      return;
-    }
-    if (rol === 'AUTHORITY') {
-      window.location.hash = '#/reportes';
-      return;
-    }
     if (rol === 'CITIZEN') {
       if (!isCitizenHash(window.location.hash)) {
         window.location.hash = '#/vehiculos';
@@ -204,30 +179,6 @@ export function App() {
     }
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
     syncHash();
-  }
-
-  async function signInBackoffice(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const data = new FormData(form);
-    const username = String(data.get('username') ?? '').trim();
-    const password = String(data.get('password') ?? '');
-    const passwordInput = form.elements.namedItem('password');
-    if (passwordInput instanceof HTMLInputElement) {
-      passwordInput.value = '';
-    }
-    setError(null);
-    setClosed(false);
-    try {
-      const next = await backofficeLogin(username, password);
-      applySession(next);
-      if (next.rol && !next.needsCompany) {
-        goHome(next.rol);
-      }
-    } catch (err) {
-      applySession(null);
-      setError(messageOf(err, 'No se pudo iniciar sesión.'));
-    }
   }
 
   async function signIn(perfil: DevProfile) {
@@ -298,24 +249,6 @@ export function App() {
               </a>
             </>
           )}
-          {session.rol === 'ADMIN' && (
-            <>
-              <a href="#/usuarios" aria-current={admin.name === 'usuarios' ? 'page' : undefined}>
-                Usuarios
-              </a>
-              <a href="#/funcionarios" aria-current={admin.name === 'funcionarios' ? 'page' : undefined}>
-                Funcionarios
-              </a>
-              <a href="#/parametros" aria-current={admin.name === 'parametros' ? 'page' : undefined}>
-                Parámetros
-              </a>
-            </>
-          )}
-          {session.rol === 'AUTHORITY' && (
-            <a href="#/reportes" aria-current={authority.name === 'reportes' ? 'page' : undefined}>
-              Reportes
-            </a>
-          )}
           {session.rol === 'CITIZEN' && !session.needsCompany && (
             <>
               <a href="#/vehiculos" aria-current={citizenSection === 'vehiculos' ? 'page' : undefined}>
@@ -364,19 +297,19 @@ export function App() {
             <button type="button" onClick={() => void signIn('chofer')}>
               Chofer
             </button>
-            <h3>Acceso interno (autoridades y administradores)</h3>
-            <form onSubmit={(event) => void signInBackoffice(event)}>
-              <label>
-                Usuario
-                <input name="username" autoComplete="username" required />
-              </label>
-              <label>
-                Contraseña
-                <input name="password" type="password" autoComplete="current-password" required />
-              </label>
-              <button type="submit">Ingresar</button>
-            </form>
             {error && <p className="error">{error}</p>}
+            <p className="muted">
+              ¿Sos autoridad o administrador? <a href="http://localhost:5174/">Entrá al backoffice</a>.
+            </p>
+          </section>
+        )}
+        {session && isBackofficeRole(session.rol) && (
+          <section>
+            <h2>Esta sesión es del backoffice</h2>
+            <p>Autoridades y administradores trabajan en el backoffice.</p>
+            <p>
+              <a href="http://localhost:5174/">Ir al backoffice</a>
+            </p>
           </section>
         )}
         {session?.needsCompany && (
@@ -418,14 +351,6 @@ export function App() {
         )}
         {session?.rol === 'OFFICIAL' && official.name === 'caso' && (
           <OfficialCaseScreen caseId={official.id} onSignedOut={signedOut} />
-        )}
-        {session?.rol === 'ADMIN' && admin.name === 'usuarios' && <BackofficeUsersScreen onSignedOut={signedOut} />}
-        {session?.rol === 'ADMIN' && admin.name === 'funcionarios' && <OfficialsScreen onSignedOut={signedOut} />}
-        {session?.rol === 'ADMIN' && admin.name === 'parametros' && (
-          <InspectionParametersScreen onSignedOut={signedOut} />
-        )}
-        {session?.rol === 'AUTHORITY' && authority.name === 'reportes' && (
-          <AuthorityHomeScreen onSignedOut={signedOut} />
         )}
       </main>
     </>

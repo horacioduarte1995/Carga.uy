@@ -1,5 +1,6 @@
 package uy.carga.business;
 
+import java.io.Serializable;
 import java.util.Objects;
 import uy.carga.domain.UserRole;
 
@@ -7,7 +8,9 @@ import uy.carga.domain.UserRole;
  * Quién llama a fiscalización. Lo arma la capa web a partir de la sesión;
  * el servicio lo recibe por parámetro y no lee la sesión HTTP.
  */
-public final class Actor {
+public final class Actor implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     public static final String ATTRIBUTE = "uy.carga.actor";
 

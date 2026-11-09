@@ -4,8 +4,8 @@ import java.net.URI;
 import java.time.Duration;
 
 /**
- * Dónde está el nodo de balanzas y con qué clave se le habla. En el servidor salen de las
- * variables de entorno (WeighingNodeSettingsProducer); en las pruebas se arman a mano.
+ * Dónde está el nodo de balanzas y con qué clave se le habla. Si el administrador cargó
+ * nodos, se usa la balanza habilitada; si no hay ninguna, valen las variables de entorno.
  *
  * requestTimeout es un tope del cliente HTTP por si acaso: el timeout que manda es el de
  * WeighingGateway, que es más corto.

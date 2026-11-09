@@ -11,9 +11,11 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import uy.carga.business.WaybillServiceLocal;
 import uy.carga.business.dto.CreateWaybillRequest;
+import uy.carga.business.exception.AccessDeniedException;
 import uy.carga.business.exception.BusinessException;
 import uy.carga.domain.Waybill;
 import uy.carga.mock.SessionUser;
+import uy.carga.rest.InspectionIdentity;
 
 @WebServlet("/waybills/new")
 public class NewWaybillServlet extends HttpServlet {
@@ -44,7 +46,7 @@ public class NewWaybillServlet extends HttpServlet {
             request.setOriginAddress(req.getParameter("originAddress"));
             request.setDestinationAddress(req.getParameter("destinationAddress"));
 
-            Waybill waybill = waybillService.createWaybill(user.getCompanyId(), user.getName(), request);
+            Waybill waybill = waybillService.createWaybill(InspectionIdentity.from(user), user.getName(), request);
 
             String action = req.getParameter("action");
             if ("assign".equals(action)) {
@@ -52,7 +54,7 @@ public class NewWaybillServlet extends HttpServlet {
             } else {
                 resp.sendRedirect(req.getContextPath() + "/waybills?created=" + waybill.getId());
             }
-        } catch (BusinessException | IllegalArgumentException ex) {
+        } catch (AccessDeniedException | BusinessException | IllegalArgumentException ex) {
             if (request.getVolume() != null) {
                 request.setVolume(request.getVolume().movePointLeft(3));
             }
