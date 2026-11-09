@@ -2,11 +2,15 @@ package uy.carga.business;
 
 import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.logging.Logger;
 import uy.carga.business.dto.CompanyDetailView;
 import uy.carga.business.dto.CompanyView;
+import uy.carga.business.dto.VehiclePermitView;
 import uy.carga.business.exception.AccessDeniedException;
 import uy.carga.business.exception.BusinessException;
 import uy.carga.domain.CitizenProfile;
@@ -15,17 +19,23 @@ import uy.carga.domain.Driver;
 import uy.carga.domain.InspectionCase;
 import uy.carga.domain.UserAssignment;
 import uy.carga.domain.UserRole;
+import uy.carga.domain.Vehicle;
 import uy.carga.persistence.CompanyDaoLocal;
 
 /**
  * El funcionario da de alta empresas transportistas y consulta su información de fiscalización
- * (letra, Funcionalidades Funcionarios, 2; RF-07). La asociación de usuarios por cédula está en
- * UserAssignmentServiceBean.
+ * (letra, Funcionalidades Funcionarios, 2; RF-07), y fiscaliza los permisos y el estado de sus
+ * vehículos (letra, Funcionalidades Funcionarios, 3; RF-08). La asociación de usuarios por
+ * cédula está en UserAssignmentServiceBean.
  */
 @Stateless
 public class CompanyServiceBean implements CompanyServiceLocal {
 
     private static final Logger LOG = Logger.getLogger(CompanyServiceBean.class.getName());
+    private static final ZoneId URUGUAY = ZoneId.of("America/Montevideo");
+    private static final Comparator<VehiclePermitView> BY_COMPANY_AND_PLATE = Comparator
+            .comparing(VehiclePermitView::companyName, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
+            .thenComparing(VehiclePermitView::licensePlate, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER));
 
     @EJB
     private CompanyDaoLocal dao;
@@ -68,10 +78,44 @@ public class CompanyServiceBean implements CompanyServiceLocal {
         List<CompanyDetailView.User> users = new ArrayList<>();
         dao.listCitizens(companyId).forEach(profile -> users.add(user(profile)));
         dao.listPendingUsers(companyId).forEach(assignment -> users.add(pendingUser(assignment)));
+        LocalDate today = today();
         return new CompanyDetailView(view(company), users,
                 dao.listDrivers(companyId).stream().map(CompanyServiceBean::driver).toList(),
-                dao.listVehicles(companyId).stream().map(VehicleServiceBean::view).toList(),
+                dao.listVehicles(companyId).stream().map(vehicle -> permit(vehicle, today)).toList(),
                 dao.listCases(companyId).stream().map(CompanyServiceBean::inspectionCase).toList());
+    }
+
+    @Override
+    public List<VehiclePermitView> vehiclePermits(Actor actor) throws AccessDeniedException {
+        return vehiclePermits(actor, today());
+    }
+
+    // La fecha aparte para que las pruebas no dependan del día en que corren
+    List<VehiclePermitView> vehiclePermits(Actor actor, LocalDate today) throws AccessDeniedException {
+        requireOfficial(actor);
+        return dao.listAllVehicles().stream()
+                .map(vehicle -> permit(vehicle, today))
+                .sorted(BY_COMPANY_AND_PLATE)
+                .toList();
+    }
+
+    private static LocalDate today() {
+        return LocalDate.now(URUGUAY);
+    }
+
+    static VehiclePermitView permit(Vehicle vehicle, LocalDate today) {
+        Company company = vehicle.getCompany();
+        return new VehiclePermitView(vehicle.getId(),
+                company == null ? null : company.getId(),
+                company == null ? null : displayName(company),
+                vehicle.getLicensePlate(), vehicle.getBrand(), vehicle.getModel(), vehicle.getPncNumber(),
+                vehicle.getPncValidUntil(), PermitStatus.of(vehicle.getPncValidUntil(), today),
+                vehicle.getItvValidUntil(), PermitStatus.of(vehicle.getItvValidUntil(), today));
+    }
+
+    private static String displayName(Company company) {
+        String publicName = company.getPublicName();
+        return publicName == null || publicName.isBlank() ? company.getName() : publicName;
     }
 
     /** El RUT uruguayo tiene 12 dígitos; se aceptan con espacios, puntos o guiones. */

@@ -5,13 +5,13 @@ import java.util.List;
 
 /**
  * Lo que el funcionario consulta de una empresa (RF-07): sus usuarios y choferes, sus vehículos
- * con la vigencia del PNC y la ITV, y sus casos de fiscalización.
+ * con la vigencia y el estado del PNC y la ITV (RF-08), y sus casos de fiscalización.
  */
 public record CompanyDetailView(
         CompanyView company,
         List<User> users,
         List<Driver> drivers,
-        List<VehicleView> vehicles,
+        List<VehiclePermitView> vehicles,
         List<Case> cases) {
 
     /**

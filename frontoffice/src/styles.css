@@ -193,3 +193,29 @@ button {
     grid-template-columns: 1fr;
   }
 }
+
+/* Casilla con el texto al lado, no abajo */
+label.check input {
+  display: inline;
+  width: auto;
+  margin: 0 6px 0 0;
+}
+
+/* RF-08: estado del PNC y la ITV */
+.permit {
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.permit-valid {
+  color: #1e6b2e;
+}
+
+.permit-expiring {
+  color: #8a5a00;
+}
+
+.permit-expired,
+.permit-missing {
+  color: #8a1f11;
+}

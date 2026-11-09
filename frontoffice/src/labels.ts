@@ -1,4 +1,4 @@
-import type { CaseStatus, Role, ViolationType, WaybillStatus } from './types';
+import type { CaseStatus, PermitStatus, Role, ViolationType, WaybillStatus } from './types';
 
 const ROLE: Partial<Record<Role, string>> = {
   CITIZEN: 'Ciudadano',
@@ -44,6 +44,20 @@ const WAYBILL_STATUS: Record<WaybillStatus, string> = {
 
 export function waybillStatusLabel(status: string): string {
   return WAYBILL_STATUS[status as WaybillStatus] ?? status;
+}
+
+// El PNC es "el permiso" y la ITV "la inspección": cambia solo "vencido" o "vencida"
+export function permitStatusLabel(status: PermitStatus, feminine = false): string {
+  switch (status) {
+    case 'VALID':
+      return 'Vigente';
+    case 'EXPIRING':
+      return 'Por vencer';
+    case 'EXPIRED':
+      return feminine ? 'Vencida' : 'Vencido';
+    case 'MISSING':
+      return 'Sin dato';
+  }
 }
 
 export function hourInUruguay(iso: string): string {

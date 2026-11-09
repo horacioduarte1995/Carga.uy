@@ -22,6 +22,7 @@ import type {
   Session,
   Vehicle,
   VehicleInput,
+  VehiclePermit,
   Waybill,
   WaybillInput,
 } from './types';
@@ -131,6 +132,11 @@ export function listOfficialCompanies() {
 
 export function createOfficialCompany(input: CompanyInput) {
   return request<Company>('/api/official/companies', { method: 'POST', body: JSON.stringify(input) });
+}
+
+// RF-08: los vehículos de todas las empresas con el estado de su PNC y su ITV
+export function listVehiclePermits() {
+  return request<VehiclePermit[]>('/api/official/vehicles');
 }
 
 export function getOfficialCompany(id: number) {

@@ -17,6 +17,7 @@ import { OfficialCaseScreen } from './screens/OfficialCaseScreen';
 import { OfficialCompaniesScreen } from './screens/OfficialCompaniesScreen';
 import { OfficialCompanyScreen } from './screens/OfficialCompanyScreen';
 import { OfficialInboxScreen } from './screens/OfficialInboxScreen';
+import { OfficialPermitsScreen } from './screens/OfficialPermitsScreen';
 import { OfficialRouteScreen } from './screens/OfficialRouteScreen';
 import { VehiclesScreen } from './screens/VehiclesScreen';
 import { WaybillListScreen } from './screens/WaybillListScreen';
@@ -93,6 +94,9 @@ function pageTitle(
   }
   if (official.name === 'empresa') {
     return 'carga.uy - Empresa';
+  }
+  if (official.name === 'permisos') {
+    return 'carga.uy - Permisos';
   }
   return 'carga.uy - Funcionario';
 }
@@ -247,6 +251,9 @@ export function App() {
               >
                 Empresas
               </a>
+              <a href="#/permisos" aria-current={official.name === 'permisos' ? 'page' : undefined}>
+                Permisos
+              </a>
             </>
           )}
           {session.rol === 'CITIZEN' && !session.needsCompany && (
@@ -345,6 +352,9 @@ export function App() {
         {session?.rol === 'OFFICIAL' && official.name === 'bandeja' && <OfficialInboxScreen onSignedOut={signedOut} />}
         {session?.rol === 'OFFICIAL' && official.name === 'empresas' && (
           <OfficialCompaniesScreen onSignedOut={signedOut} />
+        )}
+        {session?.rol === 'OFFICIAL' && official.name === 'permisos' && (
+          <OfficialPermitsScreen onSignedOut={signedOut} />
         )}
         {session?.rol === 'OFFICIAL' && official.name === 'empresa' && (
           <OfficialCompanyScreen companyId={official.id} onSignedOut={signedOut} />

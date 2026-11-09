@@ -77,6 +77,11 @@ public class CompanyDaoBean implements CompanyDaoLocal {
     }
 
     @Override
+    public List<Vehicle> listAllVehicles() {
+        return em.createQuery("SELECT v FROM Vehicle v JOIN FETCH v.company", Vehicle.class).getResultList();
+    }
+
+    @Override
     public List<InspectionCase> listCases(Long companyId) {
         // Los más nuevos primero: el funcionario busca lo que acaba de pasar
         return em.createQuery("SELECT c FROM InspectionCase c WHERE c.company.id = :companyId ORDER BY c.id DESC",

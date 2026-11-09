@@ -2,25 +2,14 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { assignCompanyUser, getOfficialCompany, messageOf, RequestError } from '../api';
 import { caseStatusLabel, caseTypeLabel, roleLabel } from '../labels';
 import type { CompanyDetail } from '../types';
-
-// Hoy en Uruguay, como YYYY-MM-DD, para comparar con las fechas de vigencia
-function todayInUruguay(): string {
-  return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Montevideo' });
-}
+import { PermitCell } from './OfficialPermitsScreen';
 
 function whenInUruguay(iso: string): string {
   return new Date(iso).toLocaleString('es-UY', { timeZone: 'America/Montevideo', dateStyle: 'short', timeStyle: 'short' });
 }
 
-function validity(date: string | null | undefined, today: string): string {
-  if (!date) {
-    return 'Sin dato';
-  }
-  return date < today ? `${date} (vencido)` : date;
-}
-
 // RF-07: lo que el funcionario consulta de una empresa: sus usuarios y choferes, sus vehículos con
-// la vigencia del PNC y la ITV, y sus casos de fiscalización
+// la vigencia y el estado del PNC y la ITV (RF-08), y sus casos de fiscalización
 export function OfficialCompanyScreen({
   companyId,
   onSignedOut,
@@ -85,8 +74,6 @@ export function OfficialCompanyScreen({
       setSaving(false);
     }
   }
-
-  const today = todayInUruguay();
 
   return (
     <>
@@ -204,11 +191,15 @@ export function OfficialCompanyScreen({
                 </tr>
               )}
               {detail.vehicles.map((vehicle) => (
-                <tr key={vehicle.id}>
+                <tr key={vehicle.vehicleId}>
                   <td>{vehicle.licensePlate}</td>
                   <td>{[vehicle.brand, vehicle.model].filter(Boolean).join(' ')}</td>
-                  <td>{validity(vehicle.pncValidUntil, today)}</td>
-                  <td>{validity(vehicle.itvValidUntil, today)}</td>
+                  <td>
+                    <PermitCell validUntil={vehicle.pncValidUntil} status={vehicle.pncStatus} />
+                  </td>
+                  <td>
+                    <PermitCell validUntil={vehicle.itvValidUntil} status={vehicle.itvStatus} feminine />
+                  </td>
                 </tr>
               ))}
             </tbody>

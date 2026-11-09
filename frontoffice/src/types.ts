@@ -59,8 +59,25 @@ export interface CompanyDetail {
   company: Company;
   users: { id: number | null; name: string | null; nationalId: string | null; role: Role | null; pending: boolean }[];
   drivers: { id: number; name: string; nationalId: string }[];
-  vehicles: Vehicle[];
+  vehicles: VehiclePermit[];
   cases: { id: number; type: string; status: string; licensePlate: string | null; detectedAt: string | null }[];
+}
+
+// RF-08: estado de un PNC o una ITV al día de hoy. Por vencer: vence en los próximos 30 días
+export type PermitStatus = 'VALID' | 'EXPIRING' | 'EXPIRED' | 'MISSING';
+
+export interface VehiclePermit {
+  vehicleId: number;
+  companyId: number;
+  companyName: string;
+  licensePlate: string;
+  brand: string | null;
+  model: string | null;
+  pncNumber: string | null;
+  pncValidUntil: string | null;
+  pncStatus: PermitStatus;
+  itvValidUntil: string | null;
+  itvStatus: PermitStatus;
 }
 
 // RF-14: parámetros de fiscalización que cambia el administrador

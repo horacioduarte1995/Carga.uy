@@ -3,6 +3,7 @@ package uy.carga.business;
 import org.junit.jupiter.api.Test;
 import uy.carga.business.dto.CompanyDetailView;
 import uy.carga.business.dto.CompanyView;
+import uy.carga.business.dto.VehiclePermitView;
 import uy.carga.business.exception.AccessDeniedException;
 import uy.carga.business.exception.BusinessException;
 import uy.carga.domain.CitizenProfile;
@@ -15,6 +16,7 @@ import uy.carga.domain.Vehicle;
 import uy.carga.persistence.CompanyDaoLocal;
 
 import java.lang.reflect.Field;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -41,6 +43,32 @@ class CompanyServiceTest {
                 () -> service.create(CITIZEN, "214567890012", "Transportes S.A.", null, null, null));
         assertThrows(AccessDeniedException.class, () -> service.detail(CITIZEN, 1L));
         assertThrows(AccessDeniedException.class, () -> service.list(null));
+        assertThrows(AccessDeniedException.class, () -> service.vehiclePermits(CITIZEN));
+    }
+
+    @Test
+    void theVehiclesOfAllCompaniesComeWithThePermitStatus() throws Exception {
+        LocalDate today = LocalDate.of(2026, 11, 9);
+        Company north = company(1L, "Transportes del Norte S.A.", null);
+        Company east = company(2L, "Transportes del Este S.A.", "Del Este");
+        dao.vehicle("STP 4521", north, today.plusYears(1), today.minusDays(3));
+        dao.vehicle("ABC 1234", east, null, today.plusDays(10));
+        dao.vehicle("AAA 0001", north, today.plusDays(30), today.plusMonths(6));
+
+        List<VehiclePermitView> permits = service.vehiclePermits(OFFICIAL, today);
+
+        // Por empresa (nombre público si tiene) y después por matrícula
+        assertEquals(List.of("ABC 1234", "AAA 0001", "STP 4521"),
+                permits.stream().map(VehiclePermitView::licensePlate).toList());
+        VehiclePermitView eastTruck = permits.get(0);
+        assertEquals("Del Este", eastTruck.companyName());
+        assertEquals(2L, eastTruck.companyId());
+        assertEquals(PermitStatus.MISSING, eastTruck.pncStatus());
+        assertEquals(PermitStatus.EXPIRING, eastTruck.itvStatus());
+        assertEquals("Transportes del Norte S.A.", permits.get(2).companyName());
+        assertEquals(PermitStatus.VALID, permits.get(2).pncStatus());
+        assertEquals(PermitStatus.EXPIRED, permits.get(2).itvStatus());
+        assertEquals(PermitStatus.EXPIRING, permits.get(1).pncStatus());
     }
 
     @Test
@@ -143,6 +171,14 @@ class CompanyServiceTest {
                 && detail.cases().isEmpty());
     }
 
+    private static Company company(Long id, String name, String publicName) {
+        Company company = new Company();
+        company.setId(id);
+        company.setName(name);
+        company.setPublicName(publicName);
+        return company;
+    }
+
     private static CompanyServiceBean service(CompanyDaoLocal dao) {
         try {
             CompanyServiceBean service = new CompanyServiceBean();
@@ -183,6 +219,15 @@ class CompanyServiceTest {
         void vehicle(String plate) {
             Vehicle vehicle = new Vehicle();
             vehicle.setLicensePlate(plate);
+            vehicles.add(vehicle);
+        }
+
+        void vehicle(String plate, Company company, LocalDate pncValidUntil, LocalDate itvValidUntil) {
+            Vehicle vehicle = new Vehicle();
+            vehicle.setLicensePlate(plate);
+            vehicle.setCompany(company);
+            vehicle.setPncValidUntil(pncValidUntil);
+            vehicle.setItvValidUntil(itvValidUntil);
             vehicles.add(vehicle);
         }
 
@@ -235,6 +280,11 @@ class CompanyServiceTest {
 
         @Override
         public List<Vehicle> listVehicles(Long companyId) {
+            return vehicles;
+        }
+
+        @Override
+        public List<Vehicle> listAllVehicles() {
             return vehicles;
         }
 
