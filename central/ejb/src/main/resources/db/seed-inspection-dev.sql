@@ -97,8 +97,31 @@ WHERE e.rut = '214567890012'
 
 ---
 
-INSERT INTO inspection_case (violation_type, status, version, company_id, vehicle_id, notification_date)
-SELECT 'EXCESO_CARGA', 'DETECTADA', 0, e.id, v.id, NULL
+-- Guías finalizadas de los casos que no son viaje sin guía ni desvío. El desvío ya tiene la suya.
+-- Viaje sin guía no lleva guía. Sin estas, el reporte los cuenta todos como "sin guía asociada".
+INSERT INTO waybill (company_id, industry_id, cargo_type_id, volume, trip_date, origin, destination,
+                     origin_locality_id, destination_locality_id, status, front_office_version, in_conflict,
+                     vehicle_id, created_by, created_at)
+SELECT e.id, i.id, t.id, 15000, (CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 1,
+       'Seed fiscalizacion', 'Seed fiscalizacion',
+       (SELECT min(l.id) FROM locality l), (SELECT max(l.id) FROM locality l),
+       'FINISHED', 0, false, v.id, 'seed-fiscalizacion-exceso-a', CURRENT_TIMESTAMP
+FROM company e
+JOIN vehicle v ON v.company_id = e.id AND v.license_plate = 'FIS-SEED-A'
+CROSS JOIN (SELECT min(id) AS id FROM industry) i
+CROSS JOIN (SELECT min(id) AS id FROM cargo_type) t
+WHERE e.rut = '214567890012'
+  AND i.id IS NOT NULL AND t.id IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM waybill w WHERE w.created_by = 'seed-fiscalizacion-exceso-a');
+
+---
+
+-- detected_at es el mismo día que notification_date, a una hora fija de Uruguay.
+-- El caso detectado y todavía no notificado usa el día anterior a las 08:30.
+INSERT INTO inspection_case (violation_type, status, version, company_id, vehicle_id, notification_date, waybill_id, detected_at)
+SELECT 'EXCESO_CARGA', 'DETECTADA', 0, e.id, v.id, NULL,
+       (SELECT min(w.id) FROM waybill w WHERE w.created_by = 'seed-fiscalizacion-exceso-a'),
+       (((CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 1) + time '08:30') AT TIME ZONE 'America/Montevideo'
 FROM company e
 JOIN vehicle v ON v.company_id = e.id AND v.license_plate = 'FIS-SEED-A'
 WHERE e.rut = '214567890012'
@@ -109,8 +132,28 @@ WHERE e.rut = '214567890012'
 
 ---
 
-INSERT INTO inspection_case (violation_type, status, version, company_id, vehicle_id, notification_date)
-SELECT 'VEHICULO_SIN_HABILITACION', 'NOTIFICADA', 0, e.id, v.id, (CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date
+INSERT INTO waybill (company_id, industry_id, cargo_type_id, volume, trip_date, origin, destination,
+                     origin_locality_id, destination_locality_id, status, front_office_version, in_conflict,
+                     vehicle_id, created_by, created_at)
+SELECT e.id, i.id, t.id, 15000, (CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date,
+       'Seed fiscalizacion', 'Seed fiscalizacion',
+       (SELECT min(l.id) FROM locality l), (SELECT max(l.id) FROM locality l),
+       'FINISHED', 0, false, v.id, 'seed-fiscalizacion-habilitacion-a', CURRENT_TIMESTAMP
+FROM company e
+JOIN vehicle v ON v.company_id = e.id AND v.license_plate = 'FIS-SEED-A'
+CROSS JOIN (SELECT min(id) AS id FROM industry) i
+CROSS JOIN (SELECT min(id) AS id FROM cargo_type) t
+WHERE e.rut = '214567890012'
+  AND i.id IS NOT NULL AND t.id IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM waybill w WHERE w.created_by = 'seed-fiscalizacion-habilitacion-a');
+
+---
+
+INSERT INTO inspection_case (violation_type, status, version, company_id, vehicle_id, notification_date, waybill_id, detected_at)
+SELECT 'VEHICULO_SIN_HABILITACION', 'NOTIFICADA', 0, e.id, v.id,
+       (CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date,
+       (SELECT min(w.id) FROM waybill w WHERE w.created_by = 'seed-fiscalizacion-habilitacion-a'),
+       (((CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date) + time '10:15') AT TIME ZONE 'America/Montevideo'
 FROM company e
 JOIN vehicle v ON v.company_id = e.id AND v.license_plate = 'FIS-SEED-A'
 WHERE e.rut = '214567890012'
@@ -121,8 +164,10 @@ WHERE e.rut = '214567890012'
 
 ---
 
-INSERT INTO inspection_case (violation_type, status, version, company_id, vehicle_id, notification_date)
-SELECT 'VIAJE_SIN_GUIA', 'NOTIFICADA', 0, e.id, v.id, (CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 30
+INSERT INTO inspection_case (violation_type, status, version, company_id, vehicle_id, notification_date, detected_at)
+SELECT 'VIAJE_SIN_GUIA', 'NOTIFICADA', 0, e.id, v.id,
+       (CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 30,
+       (((CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 30) + time '10:15') AT TIME ZONE 'America/Montevideo'
 FROM company e
 JOIN vehicle v ON v.company_id = e.id AND v.license_plate = 'FIS-SEED-A'
 WHERE e.rut = '214567890012'
@@ -133,8 +178,29 @@ WHERE e.rut = '214567890012'
 
 ---
 
-INSERT INTO inspection_case (violation_type, status, version, company_id, vehicle_id, notification_date)
-SELECT 'DESVIO_DE_RUTA', 'EN_DESCARGO', 0, e.id, v.id, (CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 1
+-- Guía del caso de desvío de ruta. Solo se crea si el catálogo de rubros y tipos de carga ya
+-- está cargado; si no, el caso queda sin guía y la próxima corrida la vincula.
+INSERT INTO waybill (company_id, industry_id, cargo_type_id, volume, trip_date, origin, destination,
+                     origin_locality_id, destination_locality_id, status, front_office_version, in_conflict,
+                     vehicle_id, created_by, created_at)
+SELECT e.id, i.id, t.id, 15000, (CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 1,
+       'Seed fiscalizacion', 'Seed fiscalizacion',
+       (SELECT min(l.id) FROM locality l), (SELECT max(l.id) FROM locality l),
+       'ASSIGNED', 0, false, v.id, 'seed-fiscalizacion', CURRENT_TIMESTAMP
+FROM company e
+JOIN vehicle v ON v.company_id = e.id AND v.license_plate = 'FIS-SEED-A'
+CROSS JOIN (SELECT min(id) AS id FROM industry) i
+CROSS JOIN (SELECT min(id) AS id FROM cargo_type) t
+WHERE e.rut = '214567890012'
+  AND i.id IS NOT NULL AND t.id IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM waybill w WHERE w.created_by = 'seed-fiscalizacion');
+
+---
+
+INSERT INTO inspection_case (violation_type, status, version, company_id, vehicle_id, notification_date, waybill_id, detected_at)
+SELECT 'DESVIO_DE_RUTA', 'EN_DESCARGO', 0, e.id, v.id, (CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 1,
+       (SELECT min(w.id) FROM waybill w WHERE w.created_by = 'seed-fiscalizacion'),
+       (((CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 1) + time '11:40') AT TIME ZONE 'America/Montevideo'
 FROM company e
 JOIN vehicle v ON v.company_id = e.id AND v.license_plate = 'FIS-SEED-A'
 WHERE e.rut = '214567890012'
@@ -145,8 +211,40 @@ WHERE e.rut = '214567890012'
 
 ---
 
-INSERT INTO inspection_case (violation_type, status, version, company_id, vehicle_id, notification_date)
-SELECT 'EXCESO_CARGA', 'CONFIRMADA', 0, e.id, v.id, (CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 20
+-- Si el caso se creó antes de que existiera la guía del seed, se vincula ahora
+UPDATE inspection_case c
+SET waybill_id = (SELECT min(w.id) FROM waybill w WHERE w.created_by = 'seed-fiscalizacion')
+FROM company e, vehicle v
+WHERE e.id = c.company_id AND v.id = c.vehicle_id
+  AND e.rut = '214567890012' AND v.license_plate = 'FIS-SEED-A'
+  AND c.status = 'EN_DESCARGO' AND c.violation_type = 'DESVIO_DE_RUTA'
+  AND c.waybill_id IS NULL;
+
+---
+
+-- Una sola guía para los dos casos de la empresa B: el mismo viaje, dos infracciones.
+INSERT INTO waybill (company_id, industry_id, cargo_type_id, volume, trip_date, origin, destination,
+                     origin_locality_id, destination_locality_id, status, front_office_version, in_conflict,
+                     vehicle_id, created_by, created_at)
+SELECT e.id, i.id, t.id, 15000, (CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 20,
+       'Seed fiscalizacion', 'Seed fiscalizacion',
+       (SELECT min(l.id) FROM locality l), (SELECT max(l.id) FROM locality l),
+       'FINISHED', 0, false, v.id, 'seed-fiscalizacion-b', CURRENT_TIMESTAMP
+FROM company e
+JOIN vehicle v ON v.company_id = e.id AND v.license_plate = 'FIS-SEED-B'
+CROSS JOIN (SELECT min(id) AS id FROM industry) i
+CROSS JOIN (SELECT min(id) AS id FROM cargo_type) t
+WHERE e.rut = '219876540013'
+  AND i.id IS NOT NULL AND t.id IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM waybill w WHERE w.created_by = 'seed-fiscalizacion-b');
+
+---
+
+INSERT INTO inspection_case (violation_type, status, version, company_id, vehicle_id, notification_date, waybill_id, detected_at)
+SELECT 'EXCESO_CARGA', 'CONFIRMADA', 0, e.id, v.id,
+       (CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 20,
+       (SELECT min(w.id) FROM waybill w WHERE w.created_by = 'seed-fiscalizacion-b'),
+       (((CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 20) + time '08:30') AT TIME ZONE 'America/Montevideo'
 FROM company e
 JOIN vehicle v ON v.company_id = e.id AND v.license_plate = 'FIS-SEED-B'
 WHERE e.rut = '219876540013'
@@ -157,8 +255,11 @@ WHERE e.rut = '219876540013'
 
 ---
 
-INSERT INTO inspection_case (violation_type, status, version, company_id, vehicle_id, notification_date)
-SELECT 'VEHICULO_SIN_HABILITACION', 'DESESTIMADA', 0, e.id, v.id, (CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 20
+INSERT INTO inspection_case (violation_type, status, version, company_id, vehicle_id, notification_date, waybill_id, detected_at)
+SELECT 'VEHICULO_SIN_HABILITACION', 'DESESTIMADA', 0, e.id, v.id,
+       (CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 20,
+       (SELECT min(w.id) FROM waybill w WHERE w.created_by = 'seed-fiscalizacion-b'),
+       (((CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date - 20) + time '10:15') AT TIME ZONE 'America/Montevideo'
 FROM company e
 JOIN vehicle v ON v.company_id = e.id AND v.license_plate = 'FIS-SEED-B'
 WHERE e.rut = '219876540013'
@@ -166,6 +267,38 @@ WHERE e.rut = '219876540013'
       SELECT 1 FROM inspection_case c
       WHERE c.company_id = e.id AND c.status = 'DESESTIMADA' AND c.violation_type = 'VEHICULO_SIN_HABILITACION'
   );
+
+---
+
+-- Si el caso ya existía, la guía nueva no entra en el INSERT. Se vincula ahora.
+UPDATE inspection_case c
+SET waybill_id = (SELECT min(w.id) FROM waybill w WHERE w.created_by = 'seed-fiscalizacion-exceso-a')
+FROM company e, vehicle v
+WHERE e.id = c.company_id AND v.id = c.vehicle_id
+  AND e.rut = '214567890012' AND v.license_plate = 'FIS-SEED-A'
+  AND c.status = 'DETECTADA' AND c.violation_type = 'EXCESO_CARGA'
+  AND c.waybill_id IS NULL;
+
+---
+
+UPDATE inspection_case c
+SET waybill_id = (SELECT min(w.id) FROM waybill w WHERE w.created_by = 'seed-fiscalizacion-habilitacion-a')
+FROM company e, vehicle v
+WHERE e.id = c.company_id AND v.id = c.vehicle_id
+  AND e.rut = '214567890012' AND v.license_plate = 'FIS-SEED-A'
+  AND c.status = 'NOTIFICADA' AND c.violation_type = 'VEHICULO_SIN_HABILITACION'
+  AND c.waybill_id IS NULL;
+
+---
+
+UPDATE inspection_case c
+SET waybill_id = (SELECT min(w.id) FROM waybill w WHERE w.created_by = 'seed-fiscalizacion-b')
+FROM company e, vehicle v
+WHERE e.id = c.company_id AND v.id = c.vehicle_id
+  AND e.rut = '219876540013' AND v.license_plate = 'FIS-SEED-B'
+  AND ((c.status = 'CONFIRMADA' AND c.violation_type = 'EXCESO_CARGA')
+    OR (c.status = 'DESESTIMADA' AND c.violation_type = 'VEHICULO_SIN_HABILITACION'))
+  AND c.waybill_id IS NULL;
 
 ---
 

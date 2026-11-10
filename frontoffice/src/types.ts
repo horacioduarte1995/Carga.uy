@@ -136,8 +136,29 @@ export interface CaseSummary {
   estado: CaseStatus;
   version: number;
   empresaId: number | null;
+  /** Razón social. Nula si no hay empresa o el nombre viene vacío. */
+  empresa: string | null;
   vehiculoId: number | null;
+  matricula: string | null;
   fechaNotificacion: string | null;
+  /** Última resolución de la auditoría. Nula si el caso sigue abierto. */
+  fechaResolucion: string | null;
+  funcionario: string | null;
+}
+
+export type InboxTab = 'bandeja' | 'resueltos';
+
+export interface InboxQuery {
+  tab: InboxTab;
+  tipo: string;
+  estado: string;
+  empresaId: string;
+}
+
+export interface InboxPage {
+  casos: CaseSummary[];
+  bandeja: number;
+  resueltos: number;
 }
 
 export interface CaseDetail extends CaseSummary {
@@ -213,6 +234,69 @@ export interface AssignableDriver {
   nationalId: string;
 }
 
+export interface CompanyOption {
+  id: number;
+  name: string;
+}
+
+export type Granularity = 'DAY' | 'WEEK' | 'MONTH';
+
+/** Filtros del tablero. Vacío es "todos". vehicleCompanyId solo recorta el listado de vehículos. */
+export interface ReportFilters {
+  cargoTypeId: string;
+  department: string;
+  from: string;
+  to: string;
+  granularity: Granularity;
+  vehicleCompanyId: string;
+}
+
+export interface EnabledCompany {
+  id: number;
+  name: string;
+  vehicles: number;
+}
+
+export interface EnabledVehicle {
+  id: number;
+  companyId: number;
+  licensePlate: string;
+  company: string;
+  pncValidUntil: string;
+  itvValidUntil: string;
+}
+
+export interface ReportTypeCount {
+  type: ViolationType;
+  count: number;
+}
+
+/** rate va de 0 a 1: confirmados sobre detectados. */
+export interface InfractionBlock {
+  byType: ReportTypeCount[];
+  detected: number;
+  confirmed: number;
+  rate: number;
+}
+
+export interface ReportSummary {
+  enabled: {
+    companies: number;
+    vehicles: number;
+    companyRows?: EnabledCompany[];
+    vehicleRows?: EnabledVehicle[];
+  };
+  /** period es el día, el lunes de la semana o el primer día del mes. */
+  trips: { period: string; trips: number }[];
+  /** volume está en kilos, como el de la guía. */
+  volumeByIndustry: { industryId: number; industry: string; volume: number }[];
+  infractions: {
+    withWaybill: InfractionBlock;
+    withoutWaybill: InfractionBlock;
+    /** No viene si hay filtro de carga o de ubicación. */
+    total?: InfractionBlock;
+  };
+}
 
 export interface RouteFeature {
   type: 'Feature';

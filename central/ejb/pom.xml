@@ -13,6 +13,7 @@
     <description>This is the EJB POM file</description>
     <properties>
         <version.lombok>1.18.48</version.lombok>
+        <version.openpdf>3.0.5</version.openpdf>
     </properties>
 
     <dependencies>
@@ -196,6 +197,22 @@
             <groupId>jakarta.json.bind</groupId>
             <artifactId>jakarta.json.bind-api</artifactId>
             <scope>provided</scope>
+        </dependency>
+        <!-- PDF del reporte de indicadores (RF-11). WildFly no la trae: scope compile, y el EAR la
+             empaqueta en lib/. Sus dependencias pesadas (icu4j, BouncyCastle, fop) son optional.
+             brotli4j no lo es, pero solo lo usa BrotliFilter, para leer PDF comprimidos con
+             Brotli; el reporte solo escribe. Además su jar nativo se elige por el SO de quien
+             compila (Windows acá, Linux en el Dockerfile), así que el EAR dependería de dónde se arma -->
+        <dependency>
+            <groupId>com.github.librepdf</groupId>
+            <artifactId>openpdf</artifactId>
+            <version>${version.openpdf}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>com.aayushatharva.brotli4j</groupId>
+                    <artifactId>brotli4j</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
     </dependencies>
 

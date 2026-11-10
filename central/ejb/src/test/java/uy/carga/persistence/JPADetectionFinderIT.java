@@ -94,10 +94,8 @@ class JPADetectionFinderIT {
             Locality paysandu = locality(em, "Paysandú", -32.3214, -58.0756);
             Locality rivera = locality(em, "Rivera", -30.9053, -55.5508);
 
-            Waybill trip = waybill(em, company, industry, cargoType, withSpace, WaybillStatus.ASSIGNED);
-            trip.setOriginLocality(montevideo);
-            trip.setDestinationLocality(paysandu);
-            assigned = trip.getId();
+            // Con ruta prevista: las pruebas de distancia la miden contra la polilínea
+            assigned = trip(em, company, industry, cargoType, withSpace, TRIP_DAY, montevideo, paysandu).getId();
             // Creada antes del catálogo: sin localidades
             inProgress = waybill(em, company, industry, cargoType, handTyped, WaybillStatus.IN_PROGRESS).getId();
             waybill(em, company, industry, cargoType, null, WaybillStatus.PENDING_ASSIGNMENT);

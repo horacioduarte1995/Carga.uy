@@ -1,9 +1,37 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { getCase, messageOf, RequestError, resolveCase } from '../api';
+import { INBOX } from '../inboxCopy';
 import { caseStatusLabel, caseTypeLabel } from '../labels';
-import type { CaseDetail, ResolutionDecision } from '../types';
+import type { CaseDetail, CaseStatus, ResolutionDecision } from '../types';
 
 const RESOLVABLE = new Set(['NOTIFICADA', 'EN_DESCARGO']);
+
+function isResolved(status: CaseStatus): boolean {
+  return status === 'CONFIRMADA' || status === 'DESESTIMADA';
+}
+
+function dayText(iso: string | null): string {
+  if (!iso) {
+    return INBOX.noDate;
+  }
+  const [year, month, day] = iso.split('T')[0].split('-');
+  if (!year || !month || !day) {
+    return iso;
+  }
+  return `${day}/${month}/${year}`;
+}
+
+function whenText(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return iso;
+  }
+  return new Intl.DateTimeFormat('es-UY', {
+    dateStyle: 'short',
+    timeStyle: 'short',
+    timeZone: 'America/Montevideo',
+  }).format(date);
+}
 
 export function OfficialCaseScreen({
   caseId,
@@ -39,10 +67,10 @@ export function OfficialCaseScreen({
           return;
         }
         if (err instanceof RequestError && err.status === 401) {
-          onSignedOut(messageOf(err, 'La sesión venció. Entrá de nuevo.'));
+          onSignedOut(messageOf(err, INBOX.session));
           return;
         }
-        setError(messageOf(err, 'No se pudo cargar el caso.'));
+        setError(messageOf(err, INBOX.caseError));
       })
       .finally(() => {
         if (active) {
@@ -66,20 +94,20 @@ export function OfficialCaseScreen({
       const resolved = await resolveCase(detail.id, decision, fundamento, detail.version);
       setDetail(resolved);
       setFundamento('');
-      setNotice('Resolución registrada.');
+      setNotice(INBOX.resolvedNotice);
     } catch (err) {
       if (err instanceof RequestError && err.status === 401) {
-        onSignedOut(messageOf(err, 'La sesión venció. Entrá de nuevo.'));
+        onSignedOut(messageOf(err, INBOX.session));
         return;
       }
-      setError(messageOf(err, 'No se pudo registrar la resolución.'));
+      setError(messageOf(err, INBOX.resolveError));
     } finally {
       setSaving(false);
     }
   }
 
   if (loading) {
-    return <p>Cargando…</p>;
+    return <p>{INBOX.loading}</p>;
   }
 
   if (!detail) {
@@ -94,43 +122,55 @@ export function OfficialCaseScreen({
   return (
     <>
       <p>
-        <a href="#/bandeja">Volver a la bandeja</a>
+        <a href="#/bandeja">{INBOX.back}</a>
       </p>
       <h2>Caso {detail.id}</h2>
       {notice && <p className="ok">{notice}</p>}
       {error && <p className="error">{error}</p>}
+      {isResolved(detail.estado) && <p className="note">{INBOX.readOnly}</p>}
       <p>Tipo: {caseTypeLabel(detail.tipo)}</p>
-      <p>Estado: {caseStatusLabel(detail.estado)}</p>
       <p>
-        Empresa: {detail.empresaId ?? '—'} · Vehículo: {detail.vehiculoId ?? '—'}
+        Estado: <span className={`badge badge-${detail.estado.toLowerCase().replace(/_/g, '-')}`}>{caseStatusLabel(detail.estado)}</span>
       </p>
-      <p>Notificado: {detail.fechaNotificacion ?? '—'}</p>
-      <h3>Evidencia</h3>
-      <p className="texto">{detail.evidencia?.trim() ? detail.evidencia : 'Sin evidencia cargada.'}</p>
-      <h3>Descargo</h3>
-      <p className="texto">{detail.descargo?.trim() ? detail.descargo : 'La empresa no presentó descargo.'}</p>
+      <p>
+        {INBOX.company}: {detail.empresa?.trim() ? detail.empresa : INBOX.noCompany}
+        {' · '}
+        {INBOX.plate}: {detail.matricula?.trim() ? detail.matricula : INBOX.noVehicle}
+      </p>
+      <p>{INBOX.notified}: {dayText(detail.fechaNotificacion)}</p>
+      {isResolved(detail.estado) && (
+        <p>
+          {INBOX.resolvedAt}: {detail.fechaResolucion ? whenText(detail.fechaResolucion) : INBOX.noAudit}
+          {' · '}
+          {INBOX.official}: {detail.funcionario?.trim() ? detail.funcionario : INBOX.noAudit}
+        </p>
+      )}
+      <h3>{INBOX.evidence}</h3>
+      <p className="texto">{detail.evidencia?.trim() ? detail.evidencia : INBOX.noEvidence}</p>
+      <h3>{INBOX.defense}</h3>
+      <p className="texto">{detail.descargo?.trim() ? detail.descargo : INBOX.noDefense}</p>
       {detail.fundamento?.trim() && (
         <>
-          <h3>Fundamento de la resolución</h3>
+          <h3>{INBOX.grounds}</h3>
           <p className="texto">{detail.fundamento}</p>
         </>
       )}
       {RESOLVABLE.has(detail.estado) && (
         <form onSubmit={(event) => void submit(event)}>
           <label>
-            Decisión
+            {INBOX.decision}
             <select value={decision} onChange={(event) => setDecision(event.target.value as ResolutionDecision)} required>
-              <option value="CONFIRMAR">Confirmar la infracción</option>
-              <option value="DESESTIMAR">Desestimar la infracción</option>
+              <option value="CONFIRMAR">{INBOX.confirm}</option>
+              <option value="DESESTIMAR">{INBOX.dismiss}</option>
             </select>
           </label>
           <label>
-            Fundamento
+            {INBOX.groundsLabel}
             <textarea value={fundamento} onChange={(event) => setFundamento(event.target.value)} required minLength={10} maxLength={2000} />
           </label>
           <div className="actions">
             <button type="submit" disabled={saving}>
-              Resolver
+              {INBOX.resolve}
             </button>
           </div>
         </form>

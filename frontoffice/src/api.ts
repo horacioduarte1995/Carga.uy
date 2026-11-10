@@ -2,13 +2,18 @@ import type {
   ApiError,
   CaseDetail,
   CaseSummary,
+  InboxPage,
+  InboxQuery,
   DevProfile,
   ResolutionDecision,
   AssignableDriver,
   AssignableVehicle,
+  CompanyOption,
   AddressMatch,
   Locality,
   NamedRef,
+  ReportFilters,
+  ReportSummary,
   Role,
   Assignment,
   BackofficeUser,
@@ -283,8 +288,31 @@ export function listDrivers() {
   return request<AssignableDriver[]>('/api/waybills/catalogs/drivers');
 }
 
-export function listInbox() {
-  return request<CaseSummary[]>('/api/inspection/inbox');
+export function loadCompanies() {
+  return request<CompanyOption[]>('/api/companies');
+}
+
+export async function linkCompany(companyId: number, role: Role) {
+  return asSession(
+    await request<SessionBody>('/api/profile/company', {
+      method: 'POST',
+      body: JSON.stringify({ companyId, role }),
+    }),
+  );
+}
+
+export function listInbox(query: InboxQuery) {
+  const params = new URLSearchParams({ tab: query.tab });
+  if (query.tipo) {
+    params.set('tipo', query.tipo);
+  }
+  if (query.estado) {
+    params.set('estado', query.estado);
+  }
+  if (query.empresaId) {
+    params.set('empresaId', query.empresaId);
+  }
+  return request<InboxPage>(`/api/inspection/inbox?${params}`);
 }
 
 export function getCase(id: number) {
@@ -296,6 +324,61 @@ export function resolveCase(id: number, decision: ResolutionDecision, fundamento
     method: 'POST',
     body: JSON.stringify({ decision, fundamento, version }),
   });
+}
+
+// Los mismos parámetros para el tablero y para la exportación
+function reportParams(filters: ReportFilters): URLSearchParams {
+  const params = new URLSearchParams({ granularity: filters.granularity });
+  if (filters.cargoTypeId) {
+    params.set('cargoTypeId', filters.cargoTypeId);
+  }
+  if (filters.department) {
+    params.set('department', filters.department);
+  }
+  if (filters.from) {
+    params.set('from', filters.from);
+  }
+  if (filters.to) {
+    params.set('to', filters.to);
+  }
+  if (filters.vehicleCompanyId) {
+    params.set('vehicleCompanyId', filters.vehicleCompanyId);
+  }
+  return params;
+}
+
+export function getReportSummary(filters: ReportFilters) {
+  return request<ReportSummary>(`/api/reports/summary?${reportParams(filters)}`);
+}
+
+export type ReportFormat = 'csv' | 'pdf';
+
+/** El archivo del reporte con los filtros dados, y el nombre que le puso el servidor. */
+export async function downloadReport(
+  filters: ReportFilters,
+  format: ReportFormat,
+  section?: 'companies' | 'vehicles',
+): Promise<{ blob: Blob; fileName: string }> {
+  const params = reportParams(section === 'vehicles' ? filters : { ...filters, vehicleCompanyId: '' });
+  params.set('format', format);
+  if (section) {
+    params.set('section', section);
+  }
+  const response = await fetch(`/api/reports/export?${params}`, { headers: { Accept: '*/*' } });
+  if (!response.ok) {
+    // Los errores vienen como JSON, igual que en el resto de la API
+    const text = await response.text();
+    let body: ApiError | undefined;
+    try {
+      body = text ? (JSON.parse(text) as ApiError) : undefined;
+    } catch {
+      body = undefined;
+    }
+    throw new RequestError(response.status, body?.mensaje || body?.error || 'No se pudo descargar el reporte.');
+  }
+  const disposition = response.headers.get('Content-Disposition') ?? '';
+  const fileName = /filename="([^"]+)"/.exec(disposition)?.[1] ?? `indicadores.${format}`;
+  return { blob: await response.blob(), fileName };
 }
 
 export async function getRoute(id: string): Promise<RouteCollection> {

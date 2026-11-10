@@ -51,6 +51,14 @@ public class InspectionCase implements Serializable {
     @JoinColumn(name = "vehicle_id", nullable = false)
     private Vehicle vehicle;
 
+    /**
+     * Guía del viaje que originó el caso, si se la pudo determinar. Nula en VIAJE_SIN_GUIA, cuando
+     * la guía no se encontró o era ambigua, y en los casos anteriores a esta columna.
+     */
+    @ManyToOne
+    @JoinColumn(name = "waybill_id")
+    private Waybill waybill;
+
     @Column(name = "notification_date")
     private LocalDate notificationDate;
 
@@ -112,6 +120,14 @@ public class InspectionCase implements Serializable {
 
     public void setVehicle(Vehicle vehicle) {
         this.vehicle = vehicle;
+    }
+
+    public Waybill getWaybill() {
+        return waybill;
+    }
+
+    public void setWaybill(Waybill waybill) {
+        this.waybill = waybill;
     }
 
     public void setNotificationDate(LocalDate notificationDate) {
