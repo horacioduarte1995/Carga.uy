@@ -24,6 +24,7 @@ import { WaybillListScreen } from './screens/WaybillListScreen';
 import type { DevProfile, Role, Session } from './types';
 
 const SESSION_KEY = 'carga.session';
+const BACKOFFICE_URL = import.meta.env.PROD ? '/backoffice/' : 'http://localhost:5174/';
 
 // Autoridades y administradores entran por el otro proyecto, en el puerto 5174.
 function isBackofficeRole(rol: Role | null): boolean {
@@ -306,7 +307,7 @@ export function App() {
             </button>
             {error && <p className="error">{error}</p>}
             <p className="muted">
-              ¿Sos autoridad o administrador? <a href="http://localhost:5174/">Entrá al backoffice</a>.
+              ¿Sos autoridad o administrador? <a href={BACKOFFICE_URL}>Entrá al backoffice</a>.
             </p>
           </section>
         )}
@@ -315,7 +316,7 @@ export function App() {
             <h2>Esta sesión es del backoffice</h2>
             <p>Autoridades y administradores trabajan en el backoffice.</p>
             <p>
-              <a href="http://localhost:5174/">Ir al backoffice</a>
+              <a href={BACKOFFICE_URL}>Ir al backoffice</a>
             </p>
           </section>
         )}

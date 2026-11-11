@@ -8,6 +8,8 @@ import { PeripheralNodesScreen } from '../../frontoffice/src/screens/PeripheralN
 import { OfficialsScreen } from '../../frontoffice/src/screens/OfficialsScreen';
 import type { Role, Session } from '../../frontoffice/src/types';
 
+const FRONT_URL = import.meta.env.PROD ? '/' : 'http://localhost:5173/';
+
 // Autoridades y administradores. Ciudadanos, funcionarios y choferes usan el frontoffice.
 function isBackofficeRole(rol: Role | null): boolean {
   return rol === 'ADMIN' || rol === 'AUTHORITY';
@@ -199,7 +201,7 @@ export function BackofficeApp() {
             </form>
             {error && <p className="error">{error}</p>}
             <p>
-              <a href="http://localhost:5173/">Ir al frontoffice</a>
+              <a href={FRONT_URL}>Ir al frontoffice</a>
             </p>
           </section>
         )}
@@ -208,7 +210,7 @@ export function BackofficeApp() {
             <h2>Esta sesión es del frontoffice</h2>
             <p>El backoffice es solo para autoridades y administradores.</p>
             <p>
-              <a href="http://localhost:5173/">Ir al frontoffice</a>
+              <a href={FRONT_URL}>Ir al frontoffice</a>
             </p>
           </section>
         )}
