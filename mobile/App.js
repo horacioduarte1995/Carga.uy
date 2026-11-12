@@ -9,6 +9,7 @@ import {
   FlatList,
   Pressable,
   RefreshControl,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -42,6 +43,7 @@ export default function App() {
   const [loggingIn, setLoggingIn] = useState(false);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
+  const [eventTripId, setEventTripId] = useState(null);
 
   const runSync = useCallback(async (currentToken) => {
     const queue = await loadQueue();
@@ -164,6 +166,22 @@ export default function App() {
     }
   }
 
+  const eventTrip = trips.find((trip) => String(trip.tripId) === String(eventTripId)) ?? null;
+
+  function openEvent(trip) {
+    setError(null);
+    setNotice(null);
+    setEventTripId(trip.tripId);
+  }
+
+  async function registerFromScreen(trip, type, description, photoUri) {
+    const result = await register(trip, type, description, photoUri);
+    if (result?.result && result.result !== 'REJECTED') {
+      setEventTripId(null);
+    }
+    return result;
+  }
+
   if (!ready) {
     return (
       <View style={styles.screen}>
@@ -172,24 +190,38 @@ export default function App() {
     );
   }
 
+  let content = <Login busy={loggingIn} error={error} notice={notice} onLogin={enter} />;
+  if (token && eventTrip) {
+    content = (
+      <AddEventScreen
+        trip={eventTrip}
+        sending={sending}
+        error={error}
+        notice={notice}
+        onBack={() => setEventTripId(null)}
+        onRegister={registerFromScreen}
+      />
+    );
+  } else if (token) {
+    content = (
+      <TripList
+        trips={trips}
+        queueCount={queueCount}
+        loading={loading}
+        refreshing={refreshing}
+        sending={sending}
+        error={error}
+        notice={notice}
+        onRefresh={() => refresh(token)}
+        onAddEvent={openEvent}
+      />
+    );
+  }
+
   return (
     <View style={styles.screen}>
       <StatusBar style="dark" />
-      {token ? (
-        <TripList
-          trips={trips}
-          queueCount={queueCount}
-          loading={loading}
-          refreshing={refreshing}
-          sending={sending}
-          error={error}
-          notice={notice}
-          onRefresh={() => refresh(token)}
-          onRegister={register}
-        />
-      ) : (
-        <Login busy={loggingIn} error={error} notice={notice} onLogin={enter} />
-      )}
+      {content}
     </View>
   );
 }
@@ -216,7 +248,7 @@ function Login({ busy, error, notice, onLogin }) {
   );
 }
 
-function TripList({ trips, queueCount, loading, refreshing, sending, error, notice, onRefresh, onRegister }) {
+function TripList({ trips, queueCount, loading, refreshing, sending, error, notice, onRefresh, onAddEvent }) {
   const pending = queueCount === 1 ? '1 evento pendiente de enviar' : `${queueCount} eventos pendientes de enviar`;
   return (
     <View style={styles.listScreen}>
@@ -238,17 +270,39 @@ function TripList({ trips, queueCount, loading, refreshing, sending, error, noti
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
           contentContainerStyle={trips.length === 0 ? styles.emptyWrap : styles.list}
           ListEmptyComponent={<Text style={styles.empty}>No tenés viajes asignados ni en curso.</Text>}
-          renderItem={({ item }) => <TripCard trip={item} sending={sending} onRegister={onRegister} />}
+          renderItem={({ item }) => <TripCard trip={item} sending={sending} onAddEvent={onAddEvent} />}
         />
       )}
     </View>
   );
 }
 
-function TripCard({ trip, sending, onRegister }) {
+function TripCard({ trip, sending, onAddEvent }) {
+  return (
+    <View style={styles.card}>
+      <Text style={styles.route}>
+        {trip.origin} → {trip.destination}
+      </Text>
+      <Text style={styles.status}>{STATUS[trip.status] || trip.status}</Text>
+      <Text style={styles.meta}>Fecha {trip.scheduledDate}</Text>
+      <Text style={styles.meta}>
+        {trip.cargoType} · {trip.cargoVolume} · {trip.clientIndustry}
+      </Text>
+      <Text style={styles.meta}>
+        Vehículo {trip.vehicle?.licensePlate || 'sin matrícula'} · versión {trip.version}
+      </Text>
+      <Pressable style={styles.button} disabled={sending} onPress={() => onAddEvent(trip)}>
+        <Text style={styles.buttonText}>Agregar evento</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+function AddEventScreen({ trip, sending, error, notice, onBack, onRegister }) {
   const [incident, setIncident] = useState('');
   const [photoUri, setPhotoUri] = useState(null);
   const [incidentMessage, setIncidentMessage] = useState(null);
+  const assigned = trip.status === 'ASSIGNED';
   const inProgress = trip.status === 'IN_PROGRESS';
 
   async function choosePhoto() {
@@ -275,60 +329,65 @@ function TripCard({ trip, sending, onRegister }) {
   async function registerIncident() {
     setIncidentMessage(null);
     const text = incident.trim() || 'Incidente en ruta';
-    const result = await onRegister(trip, 'INCIDENT', text, photoUri);
-    if (result?.result && result.result !== 'REJECTED') {
-      setIncident('');
-      setPhotoUri(null);
-      setIncidentMessage('Incidente registrado');
-    }
+    await onRegister(trip, 'INCIDENT', text, photoUri);
   }
 
   return (
-    <View style={styles.card}>
-      <Text style={styles.route}>
-        {trip.origin} → {trip.destination}
-      </Text>
-      <Text style={styles.status}>{STATUS[trip.status] || trip.status}</Text>
-      <Text style={styles.meta}>Fecha {trip.scheduledDate}</Text>
-      <Text style={styles.meta}>
-        {trip.cargoType} · {trip.cargoVolume} · {trip.clientIndustry}
-      </Text>
-      <Text style={styles.meta}>
-        Vehículo {trip.vehicle?.licensePlate || 'sin matrícula'} · versión {trip.version}
-      </Text>
-      {trip.status === 'ASSIGNED' ? (
-        <Pressable style={styles.button} disabled={sending} onPress={() => onRegister(trip, 'TRIP_STARTED')}>
-          <Text style={styles.buttonText}>Iniciar viaje</Text>
-        </Pressable>
-      ) : null}
-      {inProgress ? (
-        <View style={styles.actions}>
-          <Pressable style={styles.button} disabled={sending} onPress={() => onRegister(trip, 'PARTIAL_LOAD')}>
-            <Text style={styles.buttonText}>Carga parcial</Text>
+    <View style={styles.listScreen}>
+      <View style={styles.header}>
+        <View style={styles.headerText}>
+          <Pressable onPress={onBack} disabled={sending} hitSlop={8}>
+            <Text style={styles.back}>Volver</Text>
           </Pressable>
-          <Pressable style={styles.button} disabled={sending} onPress={() => onRegister(trip, 'PARTIAL_UNLOAD')}>
-            <Text style={styles.buttonText}>Descarga parcial</Text>
-          </Pressable>
-          <TextInput
-            style={styles.input}
-            value={incident}
-            onChangeText={setIncident}
-            placeholder="Qué pasó???"
-            placeholderTextColor="#8a8378"
-          />
-          <Pressable style={styles.button} disabled={sending} onPress={choosePhoto}>
-            <Text style={styles.buttonText}>{photoUri ? 'Cambiar foto' : 'Elegir foto'}</Text>
-          </Pressable>
-          {photoUri ? <Text style={styles.meta}>Foto lista para enviar</Text> : null}
-          <Pressable style={styles.button} disabled={sending} onPress={registerIncident}>
-            <Text style={styles.buttonText}>Registrar incidente</Text>
-          </Pressable>
-          {incidentMessage ? <Text style={styles.incidentMessage}>{incidentMessage}</Text> : null}
-          <Pressable style={styles.button} disabled={sending} onPress={() => onRegister(trip, 'TRIP_FINISHED')}>
-            <Text style={styles.buttonText}>Finalizar viaje</Text>
-          </Pressable>
+          <Text style={styles.title}>Agregar evento</Text>
+          <Text style={styles.route}>
+            {trip.origin} → {trip.destination}
+          </Text>
+          <Text style={styles.status}>{STATUS[trip.status] || trip.status}</Text>
         </View>
-      ) : null}
+      </View>
+      {error ? <Text style={[styles.error, styles.errorInset]}>{error}</Text> : null}
+      {notice ? <Text style={[styles.notice, styles.errorInset]}>{notice}</Text> : null}
+      <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
+        {assigned ? (
+          <Pressable style={styles.button} disabled={sending} onPress={() => onRegister(trip, 'TRIP_STARTED')}>
+            <Text style={styles.buttonText}>{sending ? 'Guardando…' : 'Iniciar viaje'}</Text>
+          </Pressable>
+        ) : null}
+        {inProgress ? (
+          <View>
+            <Pressable style={styles.button} disabled={sending} onPress={() => onRegister(trip, 'PARTIAL_LOAD')}>
+              <Text style={styles.buttonText}>Carga parcial</Text>
+            </Pressable>
+            <Pressable style={styles.button} disabled={sending} onPress={() => onRegister(trip, 'PARTIAL_UNLOAD')}>
+              <Text style={styles.buttonText}>Descarga parcial</Text>
+            </Pressable>
+            <Text style={styles.section}>Incidente</Text>
+            <TextInput
+              style={styles.input}
+              value={incident}
+              onChangeText={setIncident}
+              placeholder="Qué pasó"
+              placeholderTextColor="#8a8378"
+              editable={!sending}
+            />
+            <Pressable style={styles.button} disabled={sending} onPress={choosePhoto}>
+              <Text style={styles.buttonText}>{photoUri ? 'Cambiar foto' : 'Elegir foto'}</Text>
+            </Pressable>
+            {photoUri ? <Text style={styles.meta}>Foto lista para enviar</Text> : null}
+            <Pressable style={styles.button} disabled={sending} onPress={registerIncident}>
+              <Text style={styles.buttonText}>Registrar incidente</Text>
+            </Pressable>
+            {incidentMessage ? <Text style={styles.incidentMessage}>{incidentMessage}</Text> : null}
+            <Pressable style={styles.button} disabled={sending} onPress={() => onRegister(trip, 'TRIP_FINISHED')}>
+              <Text style={styles.buttonText}>Finalizar viaje</Text>
+            </Pressable>
+          </View>
+        ) : null}
+        {!assigned && !inProgress ? (
+          <Text style={styles.empty}>Este viaje no admite eventos.</Text>
+        ) : null}
+      </ScrollView>
     </View>
   );
 }
@@ -373,6 +432,20 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     paddingHorizontal: 20,
     paddingBottom: 12,
+  },
+  headerText: {
+    flex: 1,
+  },
+  back: {
+    color: '#0f6e56',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  section: {
+    color: '#1c1915',
+    fontSize: 16,
+    fontWeight: '700',
+    marginTop: 16,
   },
   brand: {
     color: '#0f6e56',
