@@ -108,6 +108,10 @@
     {
       "key": "cedulaFuncionario",
       "value": ""
+    },
+    {
+      "key": "permitCompanyId",
+      "value": ""
     }
   ],
   "item": [
@@ -2655,6 +2659,202 @@
               "mode": "raw",
               "raw": "{\"nationalId\": \"{{cedulaFuncionario}}\", \"name\": \"x\"}"
             }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. Permisos y vehículos (RF-08)",
+      "description": "El funcionario fiscaliza los permisos y el estado de los vehículos de todas las empresas: cada vehículo trae la vigencia de su PNC y su ITV y un estado calculado por el central (VALID, EXPIRING si vence en los próximos 30 días, EXPIRED o MISSING si no tiene fecha). La ficha de cada empresa usa los mismos estados. Solo lo ve un funcionario.",
+      "item": [
+        {
+          "name": "Login funcionario",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const cookie = pm.response.headers.get(\"Set-Cookie\") || \"\";",
+                  "const sid = /JSESSIONID=([^;]+)/.exec(cookie);",
+                  "if (sid) pm.collectionVariables.set(\"jsessionid\", sid[1]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{central}}/dev/login?perfil=funcionario",
+            "description": "Reemplaza la sesión por la del funcionario."
+          }
+        },
+        {
+          "name": "Vehículos con el estado de sus permisos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const vehicles = pm.response.json();",
+                  "const STATUSES = [\"VALID\", \"EXPIRING\", \"EXPIRED\", \"MISSING\"];",
+                  "pm.test(\"Trae los vehículos con su empresa y el estado del PNC y la ITV\", () => {",
+                  "    pm.expect(vehicles).to.be.an(\"array\").that.is.not.empty;",
+                  "    vehicles.forEach(v => {",
+                  "        pm.expect(v.companyId, v.licensePlate).to.be.a(\"number\");",
+                  "        pm.expect(v.companyName, v.licensePlate).to.be.a(\"string\");",
+                  "        pm.expect(STATUSES, v.licensePlate).to.include(v.pncStatus);",
+                  "        pm.expect(STATUSES, v.licensePlate).to.include(v.itvStatus);",
+                  "    });",
+                  "});",
+                  "pm.test(\"Vienen agrupados por empresa\", () => {",
+                  "    const names = vehicles.map(v => v.companyName.toLowerCase());",
+                  "    names.slice(1).forEach((name, i) => pm.expect(name >= names[i], name).to.be.true);",
+                  "});",
+                  "// Lejos de los bordes para no depender de la hora ni del huso horario",
+                  "const day = offset => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);",
+                  "pm.test(\"El estado coincide con la fecha de vigencia\", () => {",
+                  "    vehicles.forEach(v => {",
+                  "        [[\"pnc\", v.pncValidUntil, v.pncStatus], [\"itv\", v.itvValidUntil, v.itvStatus]].forEach(([doc, date, status]) => {",
+                  "            const label = v.licensePlate + \" \" + doc;",
+                  "            if (date === null) pm.expect(status, label).to.equal(\"MISSING\");",
+                  "            else if (date < day(-2)) pm.expect(status, label).to.equal(\"EXPIRED\");",
+                  "            else if (date > day(32)) pm.expect(status, label).to.equal(\"VALID\");",
+                  "        });",
+                  "    });",
+                  "});",
+                  "pm.collectionVariables.set(\"permitCompanyId\", vehicles[0].companyId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/official/vehicles",
+            "description": "Los vehículos de todas las empresas, ordenados por empresa y matrícula, con el estado del PNC y la ITV."
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Ficha de empresa con el estado de sus vehículos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Sus vehículos traen el estado del PNC y la ITV\", () => {",
+                  "    const vehicles = pm.response.json().vehicles;",
+                  "    pm.expect(vehicles).to.be.an(\"array\").that.is.not.empty;",
+                  "    vehicles.forEach(v => {",
+                  "        pm.expect(v.pncStatus, v.licensePlate).to.be.a(\"string\");",
+                  "        pm.expect(v.itvStatus, v.licensePlate).to.be.a(\"string\");",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/official/companies/{{permitCompanyId}}",
+            "description": "La ficha de la empresa (RF-07) trae sus vehículos con los mismos estados."
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Login ciudadano a",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const cookie = pm.response.headers.get(\"Set-Cookie\") || \"\";",
+                  "const sid = /JSESSIONID=([^;]+)/.exec(cookie);",
+                  "if (sid) pm.collectionVariables.set(\"jsessionid\", sid[1]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{central}}/dev/login?perfil=ciudadano-a",
+            "description": "Reemplaza la sesión por la de un ciudadano de una empresa."
+          }
+        },
+        {
+          "name": "Un ciudadano no los ve",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Error NO_AUTORIZADO\", () => pm.expect(pm.response.json().codigo).to.equal(\"NO_AUTORIZADO\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/official/vehicles",
+            "description": "La fiscalización de permisos es solo para funcionarios."
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Sin sesión",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{central}}/api/official/vehicles",
+            "description": "Sin cookie de sesión no hay acceso."
           },
           "protocolProfileBehavior": {
             "disableCookies": true

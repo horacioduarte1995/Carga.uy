@@ -24,7 +24,9 @@ import uy.carga.domain.InspectionCaseStatus;
 import uy.carga.domain.TransitionHistory;
 import uy.carga.domain.Vehicle;
 import uy.carga.domain.ViolationType;
+import uy.carga.domain.Waybill;
 import uy.carga.persistence.TransitionHistoryDaoLocal;
+import uy.carga.persistence.WaybillFinder;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -65,6 +67,9 @@ public class CaseOpenerBean implements CaseOpener {
     @Inject
     private CompanyNotifier notifier;
 
+    @Inject
+    private WaybillFinder waybillFinder;
+
     @Override
     @TransactionAttribute(TransactionAttributeType.REQUIRES_NEW)
     public void open(Detection detection, Fact fact, Vehicle vehicle) {
@@ -73,8 +78,10 @@ public class CaseOpenerBean implements CaseOpener {
             InspectionCase inspectionCase = findByKey(detection.key().value());
             if (inspectionCase == null) {
                 // Referencias y no las entidades que llegan: vienen de otra transacción
+                Long waybillId = waybillIdFor(detection, fact, waybillFinder);
                 inspectionCase = newCase(detection, fact, em.getReference(Vehicle.class, vehicle.getId()),
-                        em.getReference(Company.class, vehicle.getCompany().getId()));
+                        em.getReference(Company.class, vehicle.getCompany().getId()),
+                        waybillId == null ? null : em.getReference(Waybill.class, waybillId));
                 em.persist(inspectionCase);
                 MDC.put("caseId", String.valueOf(inspectionCase.getId()));
                 LOG.info("inspection case detected");
@@ -107,8 +114,20 @@ public class CaseOpenerBean implements CaseOpener {
         return found.isEmpty() ? null : found.get(0);
     }
 
-    static InspectionCase newCase(Detection detection, Fact fact, Vehicle vehicle, Company company) {
+    // La Guía del caso. Desvío de ruta la trae la detección. Exceso de carga y habilitación la buscan
+    // por vehículo y día, y sin una sola Guía quedan en null. Viaje sin guía no tiene.
+    static Long waybillIdFor(Detection detection, Fact fact, WaybillFinder waybillFinder) {
+        return switch (detection.rule()) {
+            case RouteDeviationRule.RULE -> detection.waybillId();
+            case ExcessWeightRule.RULE, UnauthorizedVehicleRule.RULE ->
+                    waybillFinder.findWaybillAt(fact.licensePlate(), fact.measuredAt()).orElse(null);
+            default -> null;
+        };
+    }
+
+    static InspectionCase newCase(Detection detection, Fact fact, Vehicle vehicle, Company company, Waybill waybill) {
         InspectionCase inspectionCase = new InspectionCase();
+        inspectionCase.setWaybill(waybill);
         inspectionCase.setType(violationType(detection.rule()));
         inspectionCase.setStatus(InspectionCaseStatus.DETECTADA);
         inspectionCase.setVehicle(vehicle);

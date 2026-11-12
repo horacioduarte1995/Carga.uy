@@ -5,7 +5,8 @@ export type OfficialView =
   | { name: 'bandeja' }
   | { name: 'caso'; id: number }
   | { name: 'empresas' }
-  | { name: 'empresa'; id: number };
+  | { name: 'empresa'; id: number }
+  | { name: 'permisos' };
 
 export type CitizenView =
   | { name: 'vehiculos' }
@@ -57,6 +58,9 @@ export function readOfficialView(): OfficialView {
   }
   if (parts[0] === 'empresas') {
     return { name: 'empresas' };
+  }
+  if (parts[0] === 'permisos') {
+    return { name: 'permisos' };
   }
   const waybillId = new URLSearchParams(query).get('waybillId');
   return {

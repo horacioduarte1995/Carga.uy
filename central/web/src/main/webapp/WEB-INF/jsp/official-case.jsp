@@ -28,7 +28,8 @@
         <c:if test="${error != null}"><p class="error"><c:out value="${error}"/></p></c:if>
         <p>Tipo: <c:set var="type" value="${detail.type}"/><%@ include file="case-type.jspf" %></p>
         <p>Estado: <c:set var="status" value="${detail.status}"/><%@ include file="case-status.jspf" %></p>
-        <p>Empresa: ${detail.companyId} · Vehículo: ${detail.vehicleId}</p>
+        <p>Empresa: <c:out value="${empty detail.companyName ? 'Sin empresa asociada' : detail.companyName}"/>
+            · Vehículo: <c:out value="${empty detail.licensePlate ? 'Sin vehículo asociado' : detail.licensePlate}"/></p>
         <p>Notificado: ${detail.notificationDate}</p>
         <h3>Evidencia</h3>
         <p class="texto"><c:out value="${empty detail.evidence ? 'Sin evidencia cargada.' : detail.evidence}"/></p>

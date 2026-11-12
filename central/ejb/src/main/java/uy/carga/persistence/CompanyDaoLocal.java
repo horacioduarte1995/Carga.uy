@@ -33,5 +33,8 @@ public interface CompanyDaoLocal {
 
     List<Vehicle> listVehicles(Long companyId);
 
+    /** Los vehículos de todas las empresas, con su empresa ya cargada (RF-08). */
+    List<Vehicle> listAllVehicles();
+
     List<InspectionCase> listCases(Long companyId);
 }

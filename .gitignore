@@ -36,6 +36,12 @@ build/
 .vscode/
 node_modules/
 frontoffice/dist/
+backoffice/dist/
+backoffice/package-lock.json
+
+# Notas e imágenes locales, y el script para levantar el entorno en esta máquina
+Claude outputs/
+levantar.ps1
 
 ### Mac OS ###
 .DS_Store

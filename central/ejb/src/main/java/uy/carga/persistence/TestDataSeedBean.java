@@ -425,6 +425,7 @@ public class TestDataSeedBean {
             Instant detectedAt = day.atTime(EXCESS_TIMES[slot]).atZone(URUGUAY).toInstant();
             String weighingId = weighingId(n);
             InspectionCase inspectionCase = baseCase(vehicle, ViolationType.EXCESO_CARGA, statusAt(index), detectedAt);
+            inspectionCase.setWaybill(finishedWaybillOn(vehicle, day));
             inspectionCase.setDetectionKey(excessDetectionKey(weighingId));
             inspectionCase.setEvidence("Vehículo " + vehicle.getLicensePlate() + " pesó 22000 kg el "
                     + day + " a las " + EXCESS_TIMES[slot] + " (pesaje " + weighingId
@@ -446,6 +447,11 @@ public class TestDataSeedBean {
             LocalDate day = today.minusDays(50 + index);
             Instant detectedAt = day.atTime(10, 15).atZone(URUGUAY).toInstant();
             InspectionCase inspectionCase = baseCase(vehicle, type, statusAt(index), detectedAt);
+            // Viaje sin guía no tiene guía por definición. El resto queda ligado a un viaje
+            // finalizado de ese vehículo ese día, para que el reporte pueda filtrarlo.
+            if (type != ViolationType.VIAJE_SIN_GUIA) {
+                inspectionCase.setWaybill(finishedWaybillOn(vehicle, day));
+            }
             inspectionCase.setDetectionKey(
                     DetectionKey.perVehicleAndDay(rule, vehicle.getLicensePlate(), day).value());
             inspectionCase.setEvidence(evidence(type, vehicle, day));
@@ -465,6 +471,7 @@ public class TestDataSeedBean {
             Instant detectedAt = day.atTime(11, 40).atZone(URUGUAY).toInstant();
             InspectionCase inspectionCase = baseCase(waybill.getVehicle(), ViolationType.DESVIO_DE_RUTA,
                     statusAt(index), detectedAt);
+            inspectionCase.setWaybill(waybill);
             inspectionCase.setDetectionKey(DetectionKey.perTrip(RouteDeviationRule.RULE, waybill.getId()).value());
             inspectionCase.setEvidence("Vehículo " + waybill.getVehicle().getLicensePlate()
                     + " se apartó de la ruta prevista de la guía " + waybill.getId()
@@ -475,6 +482,61 @@ public class TestDataSeedBean {
             }
             index++;
         }
+    }
+
+    // El reporte separa las infracciones con guía de las que no la tienen. Exceso y habilitación
+    // usan un viaje finalizado del vehículo en el día de la detección. Si ese día no hay uno, se
+    // crea: copiando rubro, carga y localidades de otra guía de la empresa. No es de hoy ni queda
+    // ASSIGNED o IN_PROGRESS, así que el poller no lo vuelve a abrir. Viaje sin guía no pasa por acá.
+    private Waybill finishedWaybillOn(Vehicle vehicle, LocalDate day) {
+        List<Waybill> found = em.createQuery("""
+                        select w from Waybill w
+                        where w.vehicle = :vehicle and w.tripDate = :day and w.status = :status
+                        order by w.id
+                        """, Waybill.class)
+                .setParameter("vehicle", vehicle)
+                .setParameter("day", day)
+                .setParameter("status", WaybillStatus.FINISHED)
+                .setMaxResults(1)
+                .getResultList();
+        if (!found.isEmpty()) {
+            return found.get(0);
+        }
+        Waybill sample = em.createQuery("""
+                        select w from Waybill w
+                        where w.company = :company and w.originLocality is not null
+                        order by w.id
+                        """, Waybill.class)
+                .setParameter("company", vehicle.getCompany())
+                .setMaxResults(1)
+                .getSingleResult();
+        Waybill waybill = new Waybill();
+        waybill.setCompany(vehicle.getCompany());
+        waybill.setVehicle(vehicle);
+        waybill.setIndustry(sample.getIndustry());
+        waybill.setCargoType(sample.getCargoType());
+        waybill.setVolume(new BigDecimal("15000.00"));
+        waybill.setTripDate(day);
+        waybill.setOrigin(sample.getOrigin());
+        waybill.setDestination(sample.getDestination());
+        waybill.setOriginLocality(sample.getOriginLocality());
+        waybill.setDestinationLocality(sample.getDestinationLocality());
+        waybill.setOriginLatitude(sample.getOriginLatitude());
+        waybill.setOriginLongitude(sample.getOriginLongitude());
+        waybill.setDestinationLatitude(sample.getDestinationLatitude());
+        waybill.setDestinationLongitude(sample.getDestinationLongitude());
+        if (sample.getOriginLatitude() != null && sample.getOriginLongitude() != null
+                && sample.getDestinationLatitude() != null && sample.getDestinationLongitude() != null) {
+            waybill.setPlannedRoute(GEOMETRY.createLineString(new Coordinate[] {
+                    new Coordinate(sample.getOriginLongitude(), sample.getOriginLatitude()),
+                    new Coordinate(sample.getDestinationLongitude(), sample.getDestinationLatitude())
+            }));
+        }
+        waybill.setStatus(WaybillStatus.FINISHED);
+        waybill.setCreatedBy("seed-case");
+        waybill.setCreatedAt(day.atTime(8, 0));
+        em.persist(waybill);
+        return waybill;
     }
 
     private void positions(List<Waybill> todayTrips) {

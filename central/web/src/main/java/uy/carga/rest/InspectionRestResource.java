@@ -9,12 +9,18 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import java.util.Locale;
 import uy.carga.business.Actor;
+import uy.carga.business.InboxCriteria;
+import uy.carga.business.InboxTab;
 import uy.carga.business.InspectionServiceLocal;
 import uy.carga.business.CurrentIdentity;
+import uy.carga.domain.InspectionCaseStatus;
 import uy.carga.domain.ResolutionDecision;
+import uy.carga.domain.ViolationType;
 import uy.carga.domain.InspectionException;
 
 @RequestScoped
@@ -56,8 +62,14 @@ public class InspectionRestResource {
 
     @GET
     @Path("/inbox")
-    public Response getInbox() {
-        return execute(() -> Response.ok(inspection.getInbox(actor())).build());
+    public Response getInbox(
+            @QueryParam("tab") String tab,
+            @QueryParam("tipo") String tipo,
+            @QueryParam("estado") String estado,
+            @QueryParam("empresaId") String empresaId) {
+        return execute(() -> Response.ok(inspection.getInbox(
+                        actor(), new InboxCriteria(tab(tab), violation(tipo), status(estado), company(empresaId))))
+                .build());
     }
 
     @GET
@@ -88,6 +100,50 @@ public class InspectionRestResource {
             return llamada.respond();
         } catch (InspectionException ex) {
             return InspectionResponse.error(ex);
+        }
+    }
+
+    static InboxTab tab(String value) throws InspectionException {
+        if (value == null || value.isBlank()) {
+            return InboxTab.BANDEJA;
+        }
+        return switch (value.trim().toLowerCase(Locale.ROOT)) {
+            case "bandeja" -> InboxTab.BANDEJA;
+            case "resueltos" -> InboxTab.RESUELTOS;
+            default -> throw InspectionException.invalidData("La pestaña tiene que ser bandeja o resueltos.");
+        };
+    }
+
+    static ViolationType violation(String value) throws InspectionException {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        try {
+            return ViolationType.valueOf(value.trim());
+        } catch (IllegalArgumentException ex) {
+            throw InspectionException.invalidData("El tipo de infracción no es válido.");
+        }
+    }
+
+    static InspectionCaseStatus status(String value) throws InspectionException {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        try {
+            return InspectionCaseStatus.valueOf(value.trim());
+        } catch (IllegalArgumentException ex) {
+            throw InspectionException.invalidData("El estado no es válido.");
+        }
+    }
+
+    static Long company(String value) throws InspectionException {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        try {
+            return Long.valueOf(value.trim());
+        } catch (NumberFormatException ex) {
+            throw InspectionException.invalidData("La empresa no es válida.");
         }
     }
 

@@ -9,10 +9,14 @@ import org.jboss.weld.junit5.WeldInitiator;
 import org.jboss.weld.junit5.WeldSetup;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import uy.carga.business.Actor;
+import uy.carga.business.PeripheralNodeServiceLocal;
+import uy.carga.business.dto.PeripheralNodeView;
 import uy.carga.config.GeneralConfig;
 
 import java.time.Duration;
 import java.time.LocalDate;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -43,7 +47,8 @@ class WeighingGatewayTest {
                     .addBeanClasses(WeighingGateway.class, WeighingNodeClient.class, WeighingUnavailableFallback.class,
                             GeneralConfig.class))
             .addBeans(MockBean.of(new WeighingNodeSettings(node.url(), "test-key", Duration.ofSeconds(10)),
-                    WeighingNodeSettings.class))
+                    WeighingNodeSettings.class),
+                    MockBean.of(new NoNodesLoaded(), PeripheralNodeServiceLocal.class))
             .build();
 
     @Inject
@@ -144,5 +149,36 @@ class WeighingGatewayTest {
 
     private WeighingLookup lookup() {
         return gateway.lookup("STP 9999", DAY, 42L);
+    }
+
+    // El administrador todavía no cargó nodos (RF-13): el cliente usa la dirección de la prueba
+    private static final class NoNodesLoaded implements PeripheralNodeServiceLocal {
+
+        @Override
+        public WeighingNodeSettings weighingSettings() {
+            return null;
+        }
+
+        @Override
+        public List<PeripheralNodeView> list(Actor actor) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public PeripheralNodeView create(Actor actor, String kind, String name, String baseUrl, String apiKey,
+                                         boolean enabled) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public PeripheralNodeView update(Actor actor, Long id, String name, String baseUrl, String apiKey,
+                                         boolean enabled) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void delete(Actor actor, Long id) {
+            throw new UnsupportedOperationException();
+        }
     }
 }

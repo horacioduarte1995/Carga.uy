@@ -17,12 +17,14 @@ import { OfficialCaseScreen } from './screens/OfficialCaseScreen';
 import { OfficialCompaniesScreen } from './screens/OfficialCompaniesScreen';
 import { OfficialCompanyScreen } from './screens/OfficialCompanyScreen';
 import { OfficialInboxScreen } from './screens/OfficialInboxScreen';
+import { OfficialPermitsScreen } from './screens/OfficialPermitsScreen';
 import { OfficialRouteScreen } from './screens/OfficialRouteScreen';
 import { VehiclesScreen } from './screens/VehiclesScreen';
 import { WaybillListScreen } from './screens/WaybillListScreen';
 import type { DevProfile, Role, Session } from './types';
 
 const SESSION_KEY = 'carga.session';
+const BACKOFFICE_URL = import.meta.env.PROD ? '/backoffice/' : 'http://localhost:5174/';
 
 // Autoridades y administradores entran por el otro proyecto, en el puerto 5174.
 function isBackofficeRole(rol: Role | null): boolean {
@@ -93,6 +95,9 @@ function pageTitle(
   }
   if (official.name === 'empresa') {
     return 'carga.uy - Empresa';
+  }
+  if (official.name === 'permisos') {
+    return 'carga.uy - Permisos';
   }
   return 'carga.uy - Funcionario';
 }
@@ -247,6 +252,9 @@ export function App() {
               >
                 Empresas
               </a>
+              <a href="#/permisos" aria-current={official.name === 'permisos' ? 'page' : undefined}>
+                Permisos
+              </a>
             </>
           )}
           {session.rol === 'CITIZEN' && !session.needsCompany && (
@@ -299,7 +307,7 @@ export function App() {
             </button>
             {error && <p className="error">{error}</p>}
             <p className="muted">
-              ¿Sos autoridad o administrador? <a href="http://localhost:5174/">Entrá al backoffice</a>.
+              ¿Sos autoridad o administrador? <a href={BACKOFFICE_URL}>Entrá al backoffice</a>.
             </p>
           </section>
         )}
@@ -308,7 +316,7 @@ export function App() {
             <h2>Esta sesión es del backoffice</h2>
             <p>Autoridades y administradores trabajan en el backoffice.</p>
             <p>
-              <a href="http://localhost:5174/">Ir al backoffice</a>
+              <a href={BACKOFFICE_URL}>Ir al backoffice</a>
             </p>
           </section>
         )}
@@ -345,6 +353,9 @@ export function App() {
         {session?.rol === 'OFFICIAL' && official.name === 'bandeja' && <OfficialInboxScreen onSignedOut={signedOut} />}
         {session?.rol === 'OFFICIAL' && official.name === 'empresas' && (
           <OfficialCompaniesScreen onSignedOut={signedOut} />
+        )}
+        {session?.rol === 'OFFICIAL' && official.name === 'permisos' && (
+          <OfficialPermitsScreen onSignedOut={signedOut} />
         )}
         {session?.rol === 'OFFICIAL' && official.name === 'empresa' && (
           <OfficialCompanyScreen companyId={official.id} onSignedOut={signedOut} />
