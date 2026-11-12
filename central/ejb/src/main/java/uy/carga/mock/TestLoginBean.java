@@ -70,6 +70,11 @@ public class TestLoginBean implements TestLoginLocal {
         perfil.setEmail(pedido.getUid() + "@prueba.local");
         perfil.setRole(pedido.getRole());
         perfil.setCompany(company);
+        // La cédula de Juan Perez (InitialDataBean), chofer del STP 4521. El login de prueba
+        // del móvil la usa para emitir el token; gub.uy no entrega una cédula en este ambiente.
+        if (pedido == TestProfile.CHOFER) {
+            perfil.setNationalId("12345678");
+        }
         if (perfil.getId() == null) {
             em.persist(perfil);
             em.flush();

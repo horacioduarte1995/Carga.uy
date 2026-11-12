@@ -1,10 +1,11 @@
 import { File } from 'expo-file-system';
-import * as Linking from 'expo-linking';
-import * as WebBrowser from 'expo-web-browser';
+// gub.uy rechaza el cliente de prueba. Se vuelve a conectar cuando ID Uruguay lo acepte.
+// import * as Linking from 'expo-linking';
+// import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
 import { toPayload } from './queue';
 
-WebBrowser.maybeCompleteAuthSession();
+// WebBrowser.maybeCompleteAuthSession();
 
 const host = Platform.OS === 'android' ? '10.0.2.2' : 'localhost';
 
@@ -20,22 +21,32 @@ export class ApiError extends Error {
   }
 }
 
-export async function loginWithGubuy() {
-  const returnUrl = Linking.createURL('auth');
-  const start = `${LOGIN_ROOT}/login/gubuy?client=mobile&return=${encodeURIComponent(returnUrl)}`;
-  const result = await WebBrowser.openAuthSessionAsync(start, returnUrl);
-  if (result.type !== 'success' || !result.url) {
-    throw new Error('No se completó el ingreso.');
+// export async function loginWithGubuy() {
+//   const returnUrl = Linking.createURL('auth');
+//   const start = `${LOGIN_ROOT}/login/gubuy?client=mobile&return=${encodeURIComponent(returnUrl)}`;
+//   const result = await WebBrowser.openAuthSessionAsync(start, returnUrl);
+//   if (result.type !== 'success' || !result.url) {
+//     throw new Error('No se completó el ingreso.');
+//   }
+//   const error = queryValue(result.url, 'error');
+//   if (error) {
+//     throw new Error(error);
+//   }
+//   const token = queryValue(result.url, 'token');
+//   if (!token) {
+//     throw new Error('gub.uy no devolvió el token.');
+//   }
+//   return token;
+// }
+
+// Juan Perez, cédula 12345678, chofer del STP 4521. El central le emite el token de la API móvil.
+export async function loginWithMock() {
+  const response = await fetch(`${API_ROOT}/dev/login?perfil=chofer`, { method: 'POST' });
+  const body = await readJson(response);
+  if (!response.ok || !body.token) {
+    throw new ApiError(body.mensaje || 'No se pudo ingresar con el chofer de prueba.', response.status);
   }
-  const error = queryValue(result.url, 'error');
-  if (error) {
-    throw new Error(error);
-  }
-  const token = queryValue(result.url, 'token');
-  if (!token) {
-    throw new Error('gub.uy no devolvió el token.');
-  }
-  return token;
+  return body.token;
 }
 
 export async function listAssignedTrips(token) {

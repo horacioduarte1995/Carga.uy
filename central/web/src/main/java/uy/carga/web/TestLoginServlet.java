@@ -7,7 +7,10 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
+import java.time.Instant;
+import uy.carga.business.DriverAccessServiceLocal;
 import uy.carga.business.exception.BusinessException;
 import uy.carga.domain.InspectionErrorCode;
 import uy.carga.mock.SessionUser;
@@ -25,6 +28,9 @@ public class TestLoginServlet extends HttpServlet {
     @EJB
     private TestLoginLocal testLogin;
 
+    @EJB
+    private DriverAccessServiceLocal driverAccess;
+
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         signIn(req, resp);
@@ -39,12 +45,21 @@ public class TestLoginServlet extends HttpServlet {
         try {
             SessionUser usuario = testLogin.signIn(req.getParameter("perfil"));
             WebSession.start(req, usuario, null);
+            HttpSession session = req.getSession(false);
+            String sessionToken = (String) session.getAttribute(WebSession.SESSION_TOKEN);
+            if ("DRIVER".equals(usuario.getRole()) && usuario.getNationalId() != null) {
+                String expires = (String) session.getAttribute(WebSession.SESSION_TOKEN_EXPIRES);
+                driverAccess.issue(sessionToken, usuario.getNationalId(), Instant.parse(expires));
+            }
             resp.setStatus(HttpServletResponse.SC_OK);
             resp.setContentType("application/json");
             resp.setCharacterEncoding("UTF-8");
             JsonObjectBuilder cuerpo = Json.createObjectBuilder()
                     .add("usuarioId", usuario.getUid())
                     .add("rol", usuario.getRole());
+            if ("DRIVER".equals(usuario.getRole())) {
+                cuerpo.add("token", sessionToken);
+            }
             if (usuario.getCompanyId() == null) {
                 cuerpo.addNull("empresaId");
             } else {
