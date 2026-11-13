@@ -1,0 +1,49 @@
+﻿# Uso: .\deploy\deploy.ps1 -Que central|front|broker|todo
+param(
+    [ValidateSet('central', 'front', 'broker', 'todo')][string]$Que = 'todo'
+)
+$ErrorActionPreference = 'Stop'
+$hub  = 'randomone777'
+$root = Split-Path $PSScriptRoot -Parent
+Set-Location $root
+
+function Exec([scriptblock]$cmd) {
+    & $cmd
+    if ($LASTEXITCODE -ne 0) { throw "Fallo el comando: $cmd" }
+}
+
+if (git status --porcelain --untracked-files=no) {
+    throw 'Hay cambios sin confirmar. Haga commit (o git stash) antes de desplegar.'
+}
+$version = (git rev-parse --short HEAD).Trim()
+$proj = ((Split-Path $root -Leaf).ToLower() -replace '[^a-z0-9_-]', '')
+
+function Publicar-Servicio([string]$servicio) {
+    Exec { docker compose build $servicio }
+    Exec { docker tag "$proj-$servicio" "$hub/carga-${servicio}:$version" }
+    Exec { docker push "$hub/carga-${servicio}:$version" }
+}
+
+function Publicar-Front {
+    foreach ($app in 'backoffice', 'frontoffice') {
+        Push-Location (Join-Path $root $app)
+        try { Exec { npm ci }; Exec { npm run build } } finally { Pop-Location }
+    }
+    $ctx = Join-Path $env:TEMP 'carga-front-ctx'
+    Remove-Item -Recurse -Force $ctx -ErrorAction SilentlyContinue
+    New-Item -ItemType Directory $ctx | Out-Null
+    Copy-Item "$root\deploy\front\Dockerfile", "$root\deploy\front\default.conf" $ctx
+    Copy-Item -Recurse "$root\frontoffice\dist" "$ctx\dist"
+    Copy-Item -Recurse "$root\backoffice\dist" "$ctx\backoffice-dist"
+    Exec { docker build -t "$hub/carga-front:$version" $ctx }
+    Exec { docker push "$hub/carga-front:$version" }
+}
+
+$servicios = if ($Que -eq 'todo') { @('central', 'front') } else { @($Que) }
+foreach ($s in $servicios) {
+    if ($s -eq 'front') { Publicar-Front } else { Publicar-Servicio $s }
+}
+
+Write-Host ''
+Write-Host 'Listo. En el nodo ejecute:'
+Write-Host "  ./deploy.sh $version $($servicios -join ' ')"
