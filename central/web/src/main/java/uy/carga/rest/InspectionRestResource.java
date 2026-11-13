@@ -14,6 +14,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import java.util.Locale;
 import uy.carga.business.Actor;
+import uy.carga.business.CompanyNotificationServiceLocal;
 import uy.carga.business.InboxCriteria;
 import uy.carga.business.InboxTab;
 import uy.carga.business.InspectionServiceLocal;
@@ -32,6 +33,9 @@ public class InspectionRestResource {
     @EJB
     private InspectionServiceLocal inspection;
 
+    @EJB
+    private CompanyNotificationServiceLocal companyNotifications;
+
     @Inject
     private CurrentIdentity identity;
 
@@ -46,6 +50,24 @@ public class InspectionRestResource {
                     .entity(inspection.registerDefense(actor(), id, pedido.getTexto()))
                     .build();
         });
+    }
+
+    @GET
+    @Path("/notifications")
+    public Response listNotifications() {
+        return execute(() -> Response.ok(companyNotifications.list(actor())).build());
+    }
+
+    @GET
+    @Path("/notifications/unread")
+    public Response unreadNotifications() {
+        return execute(() -> Response.ok(companyNotifications.unread(actor())).build());
+    }
+
+    @POST
+    @Path("/notifications/{id}/read")
+    public Response markNotificationRead(@PathParam("id") Long id) {
+        return execute(() -> Response.ok(companyNotifications.markRead(actor(), id)).build());
     }
 
     @GET

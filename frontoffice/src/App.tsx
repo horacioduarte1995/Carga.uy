@@ -10,6 +10,7 @@ import {
 import { AssignWaybillScreen } from './screens/AssignWaybillScreen';
 import { CitizenCaseScreen } from './screens/CitizenCaseScreen';
 import { CitizenCasesScreen } from './screens/CitizenCasesScreen';
+import { CompanyNoticesScreen } from './screens/CompanyNoticesScreen';
 import { DriverScreen } from './screens/DriverScreen';
 import { NoCompanyScreen } from './screens/NoCompanyScreen';
 import { NewWaybillScreen } from './screens/NewWaybillScreen';
@@ -81,6 +82,9 @@ function pageTitle(
     }
     if (citizen.name === 'caso') {
       return 'carga.uy - Caso';
+    }
+    if (citizen.name === 'avisos') {
+      return 'carga.uy - Avisos';
     }
     return 'carga.uy — Vehículos';
   }
@@ -227,7 +231,9 @@ export function App() {
       ? 'guias'
       : citizen.name === 'casos' || citizen.name === 'caso'
         ? 'casos'
-        : 'vehiculos';
+        : citizen.name === 'avisos'
+          ? 'avisos'
+          : 'vehiculos';
 
   return (
     <>
@@ -270,6 +276,9 @@ export function App() {
               </a>
               <a href="#/casos" aria-current={citizenSection === 'casos' ? 'page' : undefined}>
                 Casos
+              </a>
+              <a href="#/avisos" aria-current={citizenSection === 'avisos' ? 'page' : undefined}>
+                Avisos
               </a>
             </>
           )}
@@ -345,6 +354,9 @@ export function App() {
         )}
         {session?.rol === 'CITIZEN' && !session.needsCompany && citizen.name === 'caso' && (
           <CitizenCaseScreen caseId={citizen.id} onSignedOut={signedOut} />
+        )}
+        {session?.rol === 'CITIZEN' && !session.needsCompany && citizen.name === 'avisos' && (
+          <CompanyNoticesScreen onSignedOut={signedOut} />
         )}
         {session?.rol === 'DRIVER' && <DriverScreen />}
         {session?.rol === 'OFFICIAL' && official.name === 'ruta' && (

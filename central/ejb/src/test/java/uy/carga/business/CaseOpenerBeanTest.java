@@ -1,6 +1,7 @@
 package uy.carga.business;
 
 import org.junit.jupiter.api.Test;
+import uy.carga.business.detection.CompanyNotifier;
 import uy.carga.business.detection.Detection;
 import uy.carga.business.detection.DetectionKey;
 import uy.carga.business.detection.Fact;
@@ -21,6 +22,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -143,5 +145,20 @@ class CaseOpenerBeanTest {
         assertEquals(InspectionCaseStatus.NOTIFICADA, history.getNewStatus());
         assertEquals(now, history.getOccurredAt());
         assertEquals("sistema", history.getActor());
+    }
+
+    @Test
+    void aFailedNoticeLeavesTheCaseDetectedAndDoesNotSetTheNotificationDate() {
+        InspectionCase inspectionCase = new InspectionCase();
+        inspectionCase.setStatus(InspectionCaseStatus.DETECTADA);
+        CompanyNotifier fails = ignored -> {
+            throw new IllegalStateException("bandeja");
+        };
+
+        RuntimeException failure = CaseOpenerBean.notificationFailure(fails, inspectionCase);
+
+        assertNotNull(failure);
+        assertEquals(InspectionCaseStatus.DETECTADA, inspectionCase.getStatus());
+        assertNull(CaseNotificationDate.from(inspectionCase));
     }
 }

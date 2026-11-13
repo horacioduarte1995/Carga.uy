@@ -2,6 +2,8 @@ import type {
   ApiError,
   CaseDetail,
   CaseSummary,
+  CompanyNotification,
+  UnreadNotifications,
   InboxPage,
   InboxQuery,
   DevProfile,
@@ -231,6 +233,18 @@ export async function getSession(): Promise<Session | null> {
 
 export function listMyCases() {
   return request<CaseSummary[]>('/api/inspection/my-cases');
+}
+
+export function listCompanyNotifications() {
+  return request<CompanyNotification[]>('/api/inspection/notifications');
+}
+
+export function unreadCompanyNotifications() {
+  return request<UnreadNotifications>('/api/inspection/notifications/unread');
+}
+
+export function markCompanyNotificationRead(id: number) {
+  return request<CompanyNotification>(`/api/inspection/notifications/${id}/read`, { method: 'POST' });
 }
 
 export function getMyCase(id: number) {

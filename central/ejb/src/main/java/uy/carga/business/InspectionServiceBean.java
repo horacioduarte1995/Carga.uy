@@ -29,8 +29,11 @@ import uy.carga.domain.DefenseDeadline;
 import uy.carga.domain.InspectionTexts;
 import uy.carga.domain.CaseTransition;
 import uy.carga.domain.Company;
+import uy.carga.domain.CompanyNotification;
+import uy.carga.domain.CompanyNotificationType;
 import uy.carga.domain.Vehicle;
 import uy.carga.persistence.CatalogDaoLocal;
+import uy.carga.persistence.CompanyNotificationDaoLocal;
 import uy.carga.persistence.InspectionAuditDaoLocal;
 import uy.carga.persistence.InspectionCaseDaoLocal;
 import uy.carga.persistence.DefenseDaoLocal;
@@ -62,6 +65,9 @@ public class InspectionServiceBean implements InspectionServiceLocal {
 
     @EJB
     private CatalogDaoLocal catalog;
+
+    @EJB
+    private CompanyNotificationDaoLocal notificationDao;
 
     public static final String EMPRESA_INEXISTENTE = "La empresa no existe.";
     public static final String ESTADO_DE_OTRA_PESTANA = "El estado no corresponde a esta pestaña.";
@@ -183,6 +189,11 @@ public class InspectionServiceBean implements InspectionServiceLocal {
             }
             historyDao.save(history);
             auditDao.save(audit);
+            // Misma transacción que el historial y la auditoría. Si la bandeja falla, esta
+            // excepción sale y la resolución no se confirma.
+            if (nuevo == InspectionCaseStatus.CONFIRMADA || nuevo == InspectionCaseStatus.DESESTIMADA) {
+                notificationDao.saveResolution(resolvedNotice(inspectionCase, grounds, ahora));
+            }
         } catch (OptimisticLockException ex) {
             throw raiseVersionConflict();
         } catch (EJBException ex) {
@@ -191,6 +202,16 @@ public class InspectionServiceBean implements InspectionServiceLocal {
             }
             throw ex;
         }
+    }
+
+    private static CompanyNotification resolvedNotice(InspectionCase inspectionCase, String grounds, Instant now) {
+        CompanyNotification notification = new CompanyNotification();
+        notification.setCompany(inspectionCase.getCompany());
+        notification.setInspectionCase(inspectionCase);
+        notification.setType(CompanyNotificationType.CASO_RESUELTO);
+        notification.setMessage(CompanyNotificationText.resolved(inspectionCase.getStatus(), grounds));
+        notification.setCreatedAt(now);
+        return notification;
     }
 
     private InspectionException raiseVersionConflict() {

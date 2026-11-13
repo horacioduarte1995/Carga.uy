@@ -1,15 +1,19 @@
 package uy.carga.business.detection;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Alternative;
 import org.jboss.logging.Logger;
 import org.jboss.logging.MDC;
 import uy.carga.domain.InspectionCase;
 
 /**
- * Notificación simulada: la letra no define el canal (correo, mensaje, bandeja) y el prototipo
- * no tiene servidor de correo. Deja el aviso en el log con lo que diría el mensaje; la empresa
- * ve el caso en "mis casos" de CU_03.
+ * Aviso solo en el log, para desarrollo. No está activo: {@link InboxCompanyNotifier} es la
+ * implementación. El módulo ejb no tiene {@code beans.xml} y el del web
+ * ({@code bean-discovery-mode="annotated"}) no selecciona esta alternativa. Para usarla en
+ * desarrollo hay que declararla como alternativa en un {@code beans.xml}; no dejarla seleccionada
+ * fuera de ese entorno.
  */
+@Alternative
 @ApplicationScoped
 public class LoggingCompanyNotifier implements CompanyNotifier {
 
