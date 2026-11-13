@@ -146,6 +146,21 @@ export interface CaseSummary {
   funcionario: string | null;
 }
 
+export type CompanyNotificationType = 'CASO_GENERADO' | 'CASO_RESUELTO';
+
+export interface CompanyNotification {
+  id: number;
+  casoId: number;
+  tipo: CompanyNotificationType;
+  mensaje: string;
+  creada: string;
+  fechaLectura: string | null;
+}
+
+export interface UnreadNotifications {
+  noLeidas: number;
+}
+
 export type InboxTab = 'bandeja' | 'resueltos';
 
 export interface InboxQuery {

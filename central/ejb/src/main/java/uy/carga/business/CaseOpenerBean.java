@@ -97,13 +97,24 @@ public class CaseOpenerBean implements CaseOpener {
     }
 
     private void notifyCompany(InspectionCase inspectionCase) {
-        try {
-            notifier.notifyCompany(inspectionCase);
-        } catch (RuntimeException e) {
-            LOG.warn("company notification failed: the case stays detected", e);
+        // Si el aviso lanza, no se relanza: el caso sigue DETECTADA, sin notificationDate, y el
+        // resto de las infracciones del mismo hecho no se pierde. El mismo hecho se vuelve a avisar
+        // al reprocesarlo. El caso pasa a NOTIFICADA solo cuando el aviso se guardó.
+        RuntimeException failure = notificationFailure(notifier, inspectionCase);
+        if (failure != null) {
+            LOG.warn("company notification failed: the case stays detected", failure);
             return;
         }
         historyDao.save(markNotified(inspectionCase, LocalDate.now(URUGUAY), Instant.now()));
+    }
+
+    static RuntimeException notificationFailure(CompanyNotifier notifier, InspectionCase inspectionCase) {
+        try {
+            notifier.notifyCompany(inspectionCase);
+            return null;
+        } catch (RuntimeException ex) {
+            return ex;
+        }
     }
 
     private InspectionCase findByKey(String detectionKey) {
