@@ -315,9 +315,6 @@ export function App() {
               Chofer
             </button>
             {error && <p className="error">{error}</p>}
-            <p className="muted">
-              ¿Sos autoridad o administrador? <a href={BACKOFFICE_URL}>Entrá al backoffice</a>.
-            </p>
           </section>
         )}
         {session && isBackofficeRole(session.rol) && (
