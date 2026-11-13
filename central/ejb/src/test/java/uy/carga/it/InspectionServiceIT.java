@@ -36,6 +36,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Corre en WildFly con el datasource CargaDS.
  * {@code mvn verify -Parq-remote} o {@code -Parq-managed}, desde {@code central/}.
+ * Sin uno de esos perfiles el adaptador no está en el classpath y failsafe no la ejecuta.
  */
 @ExtendWith(ArquillianExtension.class)
 class InspectionServiceIT {
