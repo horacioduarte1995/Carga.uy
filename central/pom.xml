@@ -41,6 +41,9 @@
 
         <!-- maven-compiler-plugin -->
         <maven.compiler.release>17</maven.compiler.release>
+        <!-- InspectionServiceIT necesita el adaptador de Arquillian, que solo entra con
+             -Parq-managed o -Parq-remote. Sin el perfil, failsafe no la ejecuta. -->
+        <it.arquillian.exclude>**/InspectionServiceIT.java</it.arquillian.exclude>
     </properties>
 
     <!--
@@ -195,6 +198,9 @@
                  This profile will start a new WildFly / JBoss EAP instance, and execute the test, shutting it down when done.
                  Run with: mvn clean verify -Parq-managed -->
             <id>arq-managed</id>
+            <properties>
+                <it.arquillian.exclude>none</it.arquillian.exclude>
+            </properties>
             <dependencies>
                 <dependency>
                     <groupId>org.wildfly.arquillian</groupId>
@@ -232,6 +238,9 @@
             <!-- An optional Arquillian testing profile that executes tests in a remote WildFly / JBoss EAP instance.
                  Run with: mvn clean verify -Parq-remote -->
             <id>arq-remote</id>
+            <properties>
+                <it.arquillian.exclude>none</it.arquillian.exclude>
+            </properties>
             <dependencies>
                 <dependency>
                     <groupId>org.wildfly.arquillian</groupId>

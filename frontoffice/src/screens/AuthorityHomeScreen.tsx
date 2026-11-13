@@ -4,7 +4,6 @@ import {
   getReportSummary,
   listCargoTypes,
   listLocalities,
-  loadCompanies,
   messageOf,
   RequestError,
   type ReportFormat,
@@ -145,7 +144,6 @@ export function AuthorityHomeScreen({ onSignedOut }: { onSignedOut: (message?: s
   const [applied, setApplied] = useState<ReportFilters>(INITIAL);
   const [summary, setSummary] = useState<ReportSummary | null>(null);
   const [cargoTypes, setCargoTypes] = useState<NamedRef[]>([]);
-  const [companies, setCompanies] = useState<CompanyOption[]>([]);
   const [departments, setDepartments] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -157,25 +155,34 @@ export function AuthorityHomeScreen({ onSignedOut }: { onSignedOut: (message?: s
     new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Montevideo' }).format(new Date()),
   );
 
+  const companies = useMemo(() => {
+    const rows = summary?.enabled.companyRows ?? [];
+    return rows
+      .map(({ id, name }) => ({ id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  }, [summary]);
+  const rangeInverted = Boolean(draft.from && draft.to && draft.from > draft.to);
+
   useEffect(() => {
     let active = true;
-    Promise.all([listCargoTypes(), listLocalities(), loadCompanies()])
-      .then(([types, localities, companyOptions]) => {
-        if (active) {
-          setCargoTypes(types);
-          setCompanies([...companyOptions].sort((a, b) => a.name.localeCompare(b.name, 'es')));
-          setDepartments([...new Set(localities.map((locality) => locality.department))].sort((a, b) => a.localeCompare(b, 'es')));
+    Promise.all([listCargoTypes(), listLocalities()])
+      .then(([types, localities]) => {
+        if (!active) {
+          return;
         }
+        setCargoTypes(types);
+        setDepartments([...new Set(localities.map((locality) => locality.department))].sort((a, b) => a.localeCompare(b, 'es')));
+        setError((current) => (current === REPORT.optionsError ? null : current));
       })
       .catch((err: unknown) => {
         if (active) {
-          setError(messageOf(err, REPORT.optionsError));
+          setError((current) => (current === REPORT.rangeError ? current : messageOf(err, REPORT.optionsError)));
         }
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [attempt]);
 
   useEffect(() => {
     if (draft.from && draft.to && draft.from > draft.to) {
@@ -196,7 +203,9 @@ export function AuthorityHomeScreen({ onSignedOut }: { onSignedOut: (message?: s
       .then((report) => {
         if (active) {
           setSummary(report);
-          setError((current) => (current === REPORT.rangeError ? current : null));
+          setError((current) => (
+            current === REPORT.rangeError || current === REPORT.optionsError ? current : null
+          ));
         }
       })
       .catch((err: unknown) => {
@@ -229,6 +238,9 @@ export function AuthorityHomeScreen({ onSignedOut }: { onSignedOut: (message?: s
   }
 
   async function exportReport(format: ReportFormat, section?: 'companies' | 'vehicles') {
+    if (draft.from && draft.to && draft.from > draft.to) {
+      return;
+    }
     const key = section ? `${section}-${format}` : format;
     setExporting(key);
     try {
@@ -255,11 +267,11 @@ export function AuthorityHomeScreen({ onSignedOut }: { onSignedOut: (message?: s
         <div className="report-exports">
           <p>{REPORT.complete}</p>
           <div>
-            <button type="button" disabled={loading || exporting !== null} onClick={() => void exportReport('csv')}>
+            <button type="button" disabled={loading || exporting !== null || rangeInverted} onClick={() => void exportReport('csv')}>
               <DownloadIcon />
               {exporting === 'csv' ? REPORT.generating : REPORT.exportCsv}
             </button>
-            <button type="button" disabled={loading || exporting !== null} onClick={() => void exportReport('pdf')}>
+            <button type="button" disabled={loading || exporting !== null || rangeInverted} onClick={() => void exportReport('pdf')}>
               <DownloadIcon />
               {exporting === 'pdf' ? REPORT.generating : REPORT.exportPdf}
             </button>
@@ -346,6 +358,7 @@ export function AuthorityHomeScreen({ onSignedOut }: { onSignedOut: (message?: s
           tab={tab}
           detailRef={detailRef}
           exporting={exporting}
+          exportsLocked={rangeInverted}
           onOpen={openDetail}
           onTab={setTab}
           onCompany={(vehicleCompanyId) => setDraft({ ...draft, vehicleCompanyId })}
@@ -377,6 +390,7 @@ function ReportBody({
   tab,
   detailRef,
   exporting,
+  exportsLocked,
   onOpen,
   onTab,
   onCompany,
@@ -390,6 +404,7 @@ function ReportBody({
   tab: DetailTab;
   detailRef: RefObject<HTMLElement | null>;
   exporting: string | null;
+  exportsLocked: boolean;
   onOpen: (tab: DetailTab) => void;
   onTab: (tab: DetailTab) => void;
   onCompany: (companyId: string) => void;
@@ -495,6 +510,7 @@ function ReportBody({
           <CompanyTable
             rows={summary.enabled.companyRows ?? []}
             exporting={exporting}
+            exportsLocked={exportsLocked}
             onExport={onExport}
           />
         )}
@@ -504,6 +520,7 @@ function ReportBody({
             companies={companies}
             companyId={filters.vehicleCompanyId}
             exporting={exporting}
+            exportsLocked={exportsLocked}
             onCompany={onCompany}
             onExport={onExport}
           />
@@ -700,10 +717,12 @@ function SimpleTable({ headers, rows }: { headers: string[]; rows: string[][] })
 function CompanyTable({
   rows,
   exporting,
+  exportsLocked,
   onExport,
 }: {
   rows: EnabledCompany[];
   exporting: string | null;
+  exportsLocked: boolean;
   onExport: (format: ReportFormat, section?: 'companies' | 'vehicles') => void;
 }) {
   const [sort, setSort] = useState<SortDir>('asc');
@@ -713,7 +732,7 @@ function CompanyTable({
   );
   return (
     <>
-      <ListExports section="companies" exporting={exporting} onExport={onExport} />
+      <ListExports section="companies" exporting={exporting} exportsLocked={exportsLocked} onExport={onExport} />
       <SortedTable
         headers={[{ key: 'name', label: REPORT.company }]}
         sortKey="name"
@@ -734,6 +753,7 @@ function VehicleTable({
   companies,
   companyId,
   exporting,
+  exportsLocked,
   onCompany,
   onExport,
 }: {
@@ -741,6 +761,7 @@ function VehicleTable({
   companies: CompanyOption[];
   companyId: string;
   exporting: string | null;
+  exportsLocked: boolean;
   onCompany: (companyId: string) => void;
   onExport: (format: ReportFormat, section?: 'companies' | 'vehicles') => void;
 }) {
@@ -782,7 +803,7 @@ function VehicleTable({
             ))}
           </select>
         </label>
-        <ListExports section="vehicles" exporting={exporting} onExport={onExport} />
+        <ListExports section="vehicles" exporting={exporting} exportsLocked={exportsLocked} onExport={onExport} />
       </div>
       <SortedTable
         headers={[
@@ -812,19 +833,22 @@ function VehicleTable({
 function ListExports({
   section,
   exporting,
+  exportsLocked,
   onExport,
 }: {
   section: 'companies' | 'vehicles';
   exporting: string | null;
+  exportsLocked: boolean;
   onExport: (format: ReportFormat, section?: 'companies' | 'vehicles') => void;
 }) {
+  const disabled = exporting !== null || exportsLocked;
   return (
     <div className="report-exports">
-      <button type="button" disabled={exporting !== null} onClick={() => onExport('csv', section)}>
+      <button type="button" disabled={disabled} onClick={() => onExport('csv', section)}>
         <DownloadIcon />
         {exporting === `${section}-csv` ? REPORT.generating : REPORT.exportCsv}
       </button>
-      <button type="button" disabled={exporting !== null} onClick={() => onExport('pdf', section)}>
+      <button type="button" disabled={disabled} onClick={() => onExport('pdf', section)}>
         <DownloadIcon />
         {exporting === `${section}-pdf` ? REPORT.generating : REPORT.exportPdf}
       </button>
