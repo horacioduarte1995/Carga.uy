@@ -1,5 +1,6 @@
 package uy.carga.business;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import jakarta.inject.Inject;
@@ -39,8 +40,26 @@ public class TripEventServiceBean implements TripEventServiceLocal {
     @Inject
     private WeighingInspector weighings;
 
+    // Null en las pruebas que arman el bean a mano
+    @Inject
+    private MeterRegistry metrics;
+
     @Override
     public TripEventOutcome apply(TripEventCommand command) {
+        long start = System.nanoTime();
+        try {
+            TripEventOutcome outcome = store(command);
+            EventMetrics.processed(metrics, "trip_events", outcome.result().name().toLowerCase());
+            return outcome;
+        } catch (RuntimeException e) {
+            EventMetrics.error(metrics, "trip_events", e.getClass().getSimpleName());
+            throw e;
+        } finally {
+            EventMetrics.processing(metrics, "trip_events", start);
+        }
+    }
+
+    private TripEventOutcome store(TripEventCommand command) {
         String invalid = invalid(command);
         if (invalid != null) {
             return reject(command, invalid);

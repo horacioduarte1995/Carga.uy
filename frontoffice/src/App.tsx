@@ -4,8 +4,10 @@ import {
   isCitizenHash,
   readCitizenView,
   readOfficialView,
+  readPublicView,
   type CitizenView,
   type OfficialView,
+  type PublicView,
 } from './navigation';
 import { AssignWaybillScreen } from './screens/AssignWaybillScreen';
 import { CitizenCaseScreen } from './screens/CitizenCaseScreen';
@@ -20,6 +22,8 @@ import { OfficialCompaniesScreen } from './screens/OfficialCompaniesScreen';
 import { OfficialCompanyScreen } from './screens/OfficialCompanyScreen';
 import { OfficialInboxScreen } from './screens/OfficialInboxScreen';
 import { OfficialPermitsScreen } from './screens/OfficialPermitsScreen';
+import { PublicPermitScreen } from './screens/PublicPermitScreen';
+import { PublicStatisticsScreen } from './screens/PublicStatisticsScreen';
 import { OfficialRouteScreen } from './screens/OfficialRouteScreen';
 import { VehiclesScreen } from './screens/VehiclesScreen';
 import { WaybillListScreen } from './screens/WaybillListScreen';
@@ -55,7 +59,14 @@ function pageTitle(
   official: OfficialView,
   citizen: CitizenView,
   closed: boolean,
+  publicView: PublicView | null,
 ): string {
+  if (publicView?.name === 'estadisticas') {
+    return 'carga.uy - Información pública';
+  }
+  if (publicView?.name === 'validar') {
+    return 'carga.uy - Validar permisos';
+  }
   if (!session) {
     return closed ? 'carga.uy - Sesión cerrada' : 'carga.uy - Iniciar sesión';
   }
@@ -118,10 +129,12 @@ export function App() {
   const [closed, setClosed] = useState(false);
   const [official, setOfficial] = useState<OfficialView>(readOfficialView);
   const [citizen, setCitizen] = useState<CitizenView>(readCitizenView);
+  const [publicView, setPublicView] = useState<PublicView | null>(readPublicView);
 
   function syncHash() {
     setOfficial(readOfficialView());
     setCitizen(readCitizenView());
+    setPublicView(readPublicView());
   }
 
   useEffect(() => {
@@ -166,8 +179,8 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    document.title = pageTitle(session, official, citizen, closed);
-  }, [session, official, citizen, closed]);
+    document.title = pageTitle(session, official, citizen, closed, publicView);
+  }, [session, official, citizen, closed, publicView]);
 
   function applySession(next: Session | null) {
     sessionRef.current = next;
@@ -245,9 +258,22 @@ export function App() {
     <>
       <header>
         <h1>carga.uy</h1>
-        <p className="muted">{session ? subtitle(session) : 'Frontoffice'}</p>
+        <p className="muted">{session ? subtitle(session) : publicView ? 'Consulta pública' : 'Frontoffice'}</p>
         {session?.aviso && <p className="error">{session.aviso}</p>}
       </header>
+      {!session && (
+        <nav>
+          <a href="#/" aria-current={publicView ? undefined : 'page'}>
+            Ingresar
+          </a>
+          <a href="#/validar" aria-current={publicView?.name === 'validar' ? 'page' : undefined}>
+            Validar permisos
+          </a>
+          <a href="#/estadisticas" aria-current={publicView?.name === 'estadisticas' ? 'page' : undefined}>
+            Información pública
+          </a>
+        </nav>
+      )}
       {session && (
         <nav>
           {session.rol === 'OFFICIAL' && !session.needsCompany && (
@@ -297,8 +323,10 @@ export function App() {
         </nav>
       )}
       <main>
-        {!ready && !session && <p>Cargando…</p>}
-        {ready && !session && (
+        {publicView?.name === 'validar' && <PublicPermitScreen />}
+        {publicView?.name === 'estadisticas' && <PublicStatisticsScreen />}
+        {!publicView && !ready && !session && <p>Cargando…</p>}
+        {!publicView && ready && !session && (
           <section>
             {closed && (
               <>
@@ -326,7 +354,7 @@ export function App() {
             {error && <p className="error">{error}</p>}
           </section>
         )}
-        {session && isBackofficeRole(session.rol) && (
+        {!publicView && session && isBackofficeRole(session.rol) && (
           <section>
             <h2>Esta sesión es del backoffice</h2>
             <p>Autoridades y administradores trabajan en el backoffice.</p>
@@ -335,16 +363,16 @@ export function App() {
             </p>
           </section>
         )}
-        {session?.needsCompany && (
+        {!publicView && session?.needsCompany && (
           <NoCompanyScreen cedula={session.cedula ?? null} />
         )}
-        {session?.rol === 'CITIZEN' && !session.needsCompany && citizen.name === 'vehiculos' && (
+        {!publicView && session?.rol === 'CITIZEN' && !session.needsCompany && citizen.name === 'vehiculos' && (
           <VehiclesScreen onSignedOut={signedOut} />
         )}
-        {session?.rol === 'CITIZEN' && !session.needsCompany && citizen.name === 'empresa' && (
+        {!publicView && session?.rol === 'CITIZEN' && !session.needsCompany && citizen.name === 'empresa' && (
           <CompanyProfileScreen onSignedOut={signedOut} />
         )}
-        {session?.rol === 'CITIZEN' && !session.needsCompany && citizen.name === 'guias' && (
+        {!publicView && session?.rol === 'CITIZEN' && !session.needsCompany && citizen.name === 'guias' && (
           <WaybillListScreen
             created={citizen.created}
             assigned={citizen.assigned}
@@ -352,36 +380,38 @@ export function App() {
             onSignedOut={signedOut}
           />
         )}
-        {session?.rol === 'CITIZEN' && !session.needsCompany && citizen.name === 'nueva' && (
+        {!publicView && session?.rol === 'CITIZEN' && !session.needsCompany && citizen.name === 'nueva' && (
           <NewWaybillScreen onSignedOut={signedOut} />
         )}
-        {session?.rol === 'CITIZEN' && !session.needsCompany && citizen.name === 'asignar' && (
+        {!publicView && session?.rol === 'CITIZEN' && !session.needsCompany && citizen.name === 'asignar' && (
           <AssignWaybillScreen waybillId={citizen.id} onSignedOut={signedOut} />
         )}
-        {session?.rol === 'CITIZEN' && !session.needsCompany && citizen.name === 'casos' && (
+        {!publicView && session?.rol === 'CITIZEN' && !session.needsCompany && citizen.name === 'casos' && (
           <CitizenCasesScreen onSignedOut={signedOut} />
         )}
-        {session?.rol === 'CITIZEN' && !session.needsCompany && citizen.name === 'caso' && (
+        {!publicView && session?.rol === 'CITIZEN' && !session.needsCompany && citizen.name === 'caso' && (
           <CitizenCaseScreen caseId={citizen.id} onSignedOut={signedOut} />
         )}
-        {session?.rol === 'CITIZEN' && !session.needsCompany && citizen.name === 'avisos' && (
+        {!publicView && session?.rol === 'CITIZEN' && !session.needsCompany && citizen.name === 'avisos' && (
           <CompanyNoticesScreen onSignedOut={signedOut} />
         )}
-        {session?.rol === 'DRIVER' && <DriverScreen />}
-        {session?.rol === 'OFFICIAL' && official.name === 'ruta' && (
+        {!publicView && session?.rol === 'DRIVER' && <DriverScreen />}
+        {!publicView && session?.rol === 'OFFICIAL' && official.name === 'ruta' && (
           <OfficialRouteScreen waybillId={official.waybillId} onSignedOut={signedOut} />
         )}
-        {session?.rol === 'OFFICIAL' && official.name === 'bandeja' && <OfficialInboxScreen onSignedOut={signedOut} />}
-        {session?.rol === 'OFFICIAL' && official.name === 'empresas' && (
+        {!publicView && session?.rol === 'OFFICIAL' && official.name === 'bandeja' && (
+          <OfficialInboxScreen onSignedOut={signedOut} />
+        )}
+        {!publicView && session?.rol === 'OFFICIAL' && official.name === 'empresas' && (
           <OfficialCompaniesScreen onSignedOut={signedOut} />
         )}
-        {session?.rol === 'OFFICIAL' && official.name === 'permisos' && (
+        {!publicView && session?.rol === 'OFFICIAL' && official.name === 'permisos' && (
           <OfficialPermitsScreen onSignedOut={signedOut} />
         )}
-        {session?.rol === 'OFFICIAL' && official.name === 'empresa' && (
+        {!publicView && session?.rol === 'OFFICIAL' && official.name === 'empresa' && (
           <OfficialCompanyScreen companyId={official.id} onSignedOut={signedOut} />
         )}
-        {session?.rol === 'OFFICIAL' && official.name === 'caso' && (
+        {!publicView && session?.rol === 'OFFICIAL' && official.name === 'caso' && (
           <OfficialCaseScreen caseId={official.id} onSignedOut={signedOut} />
         )}
       </main>

@@ -3,6 +3,7 @@ package uy.carga.business;
 import org.junit.jupiter.api.Test;
 import uy.carga.business.dto.CompanyDetailView;
 import uy.carga.business.dto.CompanyView;
+import uy.carga.business.dto.PublicPermitView;
 import uy.carga.business.dto.VehiclePermitView;
 import uy.carga.business.exception.AccessDeniedException;
 import uy.carga.business.exception.BusinessException;
@@ -21,6 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -162,6 +164,56 @@ class CompanyServiceTest {
     }
 
     @Test
+    void anyoneCanCheckPermitsByRutOrRegistrationNumber() throws Exception {
+        LocalDate today = LocalDate.of(2026, 11, 14);
+        CompanyView created = service.create(OFFICIAL, "21.456.789-0012", "Transportes del Litoral S.A.",
+                "Litoral", "12345", null);
+        Company company = dao.find(created.id());
+        dao.vehicle("STP 4521", company, today.plusDays(10), today.plusYears(1));
+        dao.vehicle("AAA 0001", company, today.plusYears(1), today.minusDays(1));
+
+        PublicPermitView byRut = service.publicPermit("214567890012", today);
+
+        assertEquals("214567890012", byRut.rut());
+        assertEquals("Transportes del Litoral S.A.", byRut.name());
+        assertEquals("Litoral", byRut.publicName());
+        assertEquals("12345", byRut.registrationNumber());
+        assertFalse(byRut.permitsCurrent());
+        assertEquals(List.of("AAA 0001", "STP 4521"),
+                byRut.vehicles().stream().map(VehiclePermitView::licensePlate).toList());
+        assertEquals(byRut.rut(), service.publicPermit("  12345  ", today).rut());
+    }
+
+    @Test
+    void aPermitAboutToExpireStillCountsAsCurrent() throws Exception {
+        LocalDate today = LocalDate.of(2026, 11, 14);
+        CompanyView created = service.create(OFFICIAL, "214567890012", "Transportes S.A.", null, "RF15-001", null);
+        dao.vehicle("STP 4521", dao.find(created.id()), today.plusDays(30), today);
+
+        assertTrue(service.publicPermit("rf15-001", today).permitsCurrent());
+    }
+
+    @Test
+    void aCompanyWithoutVehiclesIsNotCurrent() throws Exception {
+        service.create(OFFICIAL, "214567890012", "Transportes S.A.", null, "R-1", null);
+
+        PublicPermitView view = service.publicPermit("R-1", LocalDate.of(2026, 11, 14));
+
+        assertFalse(view.permitsCurrent());
+        assertTrue(view.vehicles().isEmpty());
+    }
+
+    @Test
+    void anUnknownCompanyOrABlankQueryFails() {
+        LocalDate today = LocalDate.of(2026, 11, 14);
+        BusinessException blank = assertThrows(BusinessException.class, () -> service.publicPermit("  ", today));
+        BusinessException unknown = assertThrows(BusinessException.class, () -> service.publicPermit("999", today));
+
+        assertEquals("Indicá el RUT o el Nro. de empresa.", blank.getMessage());
+        assertEquals("No hay una empresa transportista con ese dato.", unknown.getMessage());
+    }
+
+    @Test
     void anEmptyCompanyHasEmptyLists() throws Exception {
         CompanyView company = service.create(OFFICIAL, "214567890012", "Transportes S.A.", null, null, null);
 
@@ -254,6 +306,19 @@ class CompanyServiceTest {
         @Override
         public Company findByRut(String rut) {
             return companies.stream().filter(company -> company.getRut().equals(rut)).findFirst().orElse(null);
+        }
+
+        @Override
+        public Company findByRegistrationNumber(String registrationNumber) {
+            if (registrationNumber == null) {
+                return null;
+            }
+            String wanted = registrationNumber.trim();
+            return companies.stream()
+                    .filter(company -> company.getRegistrationNumber() != null
+                            && company.getRegistrationNumber().equalsIgnoreCase(wanted))
+                    .findFirst()
+                    .orElse(null);
         }
 
         @Override

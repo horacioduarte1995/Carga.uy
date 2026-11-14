@@ -22,6 +22,9 @@ public interface CompanyDaoLocal {
     /** La empresa con ese RUT, o null. */
     Company findByRut(String rut);
 
+    /** La empresa con ese Nro. de empresa, o null. La comparación no distingue mayúsculas. */
+    Company findByRegistrationNumber(String registrationNumber);
+
     Company save(Company company);
 
     List<CitizenProfile> listCitizens(Long companyId);

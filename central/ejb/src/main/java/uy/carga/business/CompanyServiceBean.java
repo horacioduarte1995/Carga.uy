@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.logging.Logger;
 import uy.carga.business.dto.CompanyDetailView;
 import uy.carga.business.dto.CompanyView;
+import uy.carga.business.dto.PublicPermitView;
 import uy.carga.business.dto.VehiclePermitView;
 import uy.carga.business.exception.AccessDeniedException;
 import uy.carga.business.exception.BusinessException;
@@ -97,6 +98,46 @@ public class CompanyServiceBean implements CompanyServiceLocal {
                 .map(vehicle -> permit(vehicle, today))
                 .sorted(BY_COMPANY_AND_PLATE)
                 .toList();
+    }
+
+    @Override
+    public PublicPermitView publicPermit(String query) throws BusinessException {
+        return publicPermit(query, today());
+    }
+
+    // Sin actor: la consulta es pública. La fecha aparte para las pruebas.
+    PublicPermitView publicPermit(String query, LocalDate today) throws BusinessException {
+        String trimmed = query == null ? "" : query.trim();
+        if (trimmed.isEmpty()) {
+            throw new BusinessException("Indicá el RUT o el Nro. de empresa.");
+        }
+        Company company = findPublic(trimmed);
+        if (company == null) {
+            throw new BusinessException("No hay una empresa transportista con ese dato.");
+        }
+        List<VehiclePermitView> vehicles = dao.listVehicles(company.getId()).stream()
+                .filter(vehicle -> vehicle.getCompany() != null && company.getId().equals(vehicle.getCompany().getId()))
+                .map(vehicle -> permit(vehicle, today))
+                .sorted(Comparator.comparing(VehiclePermitView::licensePlate,
+                        Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
+                .toList();
+        boolean current = !vehicles.isEmpty() && vehicles.stream()
+                .allMatch(vehicle -> inForce(vehicle.pncStatus()) && inForce(vehicle.itvStatus()));
+        return new PublicPermitView(company.getRut(), company.getName(), company.getPublicName(),
+                company.getRegistrationNumber(), current, vehicles);
+    }
+
+    private Company findPublic(String query) {
+        String digits = query.replaceAll("[\\s.-]", "");
+        Company byRut = digits.matches("\\d{12}") ? dao.findByRut(digits) : null;
+        if (byRut != null) {
+            return byRut;
+        }
+        return dao.findByRegistrationNumber(query);
+    }
+
+    private static boolean inForce(PermitStatus status) {
+        return status == PermitStatus.VALID || status == PermitStatus.EXPIRING;
     }
 
     private static LocalDate today() {

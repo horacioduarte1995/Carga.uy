@@ -4,6 +4,7 @@ import jakarta.ejb.Local;
 import java.util.List;
 import uy.carga.business.dto.CompanyDetailView;
 import uy.carga.business.dto.CompanyView;
+import uy.carga.business.dto.PublicPermitView;
 import uy.carga.business.dto.VehiclePermitView;
 import uy.carga.business.exception.AccessDeniedException;
 import uy.carga.business.exception.BusinessException;
@@ -29,4 +30,10 @@ public interface CompanyServiceLocal {
      * ordenados por empresa y matrícula.
      */
     List<VehiclePermitView> vehiclePermits(Actor actor) throws AccessDeniedException;
+
+    /**
+     * Consulta pública: el permiso y la ITV de una transportista y sus vehículos, sin sesión.
+     * El dato es el RUT (12 dígitos) o el Nro. de empresa.
+     */
+    PublicPermitView publicPermit(String query) throws BusinessException;
 }

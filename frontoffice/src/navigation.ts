@@ -46,6 +46,20 @@ export function readAuthorityView(): AuthorityView {
   return { name: 'reportes' };
 }
 
+export type PublicView = { name: 'validar' } | { name: 'estadisticas' };
+
+export function readPublicView(): PublicView | null {
+  const [path] = hashParts();
+  const parts = path.split('/').filter(Boolean);
+  if (parts[0] === 'validar') {
+    return { name: 'validar' };
+  }
+  if (parts[0] === 'estadisticas') {
+    return { name: 'estadisticas' };
+  }
+  return null;
+}
+
 export function readOfficialView(): OfficialView {
   const [path, query = ''] = hashParts();
   const parts = path.split('/').filter(Boolean);
