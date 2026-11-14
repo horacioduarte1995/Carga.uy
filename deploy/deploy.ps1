@@ -25,9 +25,16 @@ function Publicar-Servicio([string]$servicio) {
 }
 
 function Publicar-Front {
-    foreach ($app in 'backoffice', 'frontoffice') {
+    # El backoffice importa pantallas del frontoffice, y esas pantallas
+    # resuelven react desde frontoffice/node_modules. Hay que instalar
+    # las dos apps antes de compilar, y compilar el frontoffice primero.
+    foreach ($app in 'frontoffice', 'backoffice') {
         Push-Location (Join-Path $root $app)
-        try { Exec { npm ci }; Exec { npm run build } } finally { Pop-Location }
+        try { Exec { npm ci } } finally { Pop-Location }
+    }
+    foreach ($app in 'frontoffice', 'backoffice') {
+        Push-Location (Join-Path $root $app)
+        try { Exec { npm run build } } finally { Pop-Location }
     }
     $ctx = Join-Path $env:TEMP 'carga-front-ctx'
     Remove-Item -Recurse -Force $ctx -ErrorAction SilentlyContinue
