@@ -2668,7 +2668,7 @@
     },
     {
       "name": "11. Permisos y vehículos (RF-08)",
-      "description": "El funcionario fiscaliza los permisos y el estado de los vehículos de todas las empresas: cada vehículo trae la vigencia de su PNC y su ITV y un estado calculado por el central (VALID, EXPIRING si vence en los próximos 30 días, EXPIRED o MISSING si no tiene fecha). La ficha de cada empresa usa los mismos estados. Solo lo ve un funcionario.",
+      "description": "El funcionario ve cuántos vehículos tienen el PNC o la ITV vencidos o sin fecha (withProblems) o por vencer en los próximos 30 días (expiring), en total y por empresa. Las empresas vienen de a 20, por nombre (page empieza en 0), y q busca por nombre, RUT, Nro. de empresa o matrícula. Las cuentas las hace la base, así que no se traen los vehículos. El detalle de cada vehículo, con su estado, está en la ficha de la empresa. Solo lo ve un funcionario.",
       "item": [
         {
           "name": "Login funcionario",
@@ -2694,7 +2694,7 @@
           }
         },
         {
-          "name": "Vehículos con el estado de sus permisos",
+          "name": "Panorama de permisos",
           "event": [
             {
               "listen": "test",
@@ -2702,34 +2702,31 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"200\", () => pm.response.to.have.status(200));",
-                  "const vehicles = pm.response.json();",
-                  "const STATUSES = [\"VALID\", \"EXPIRING\", \"EXPIRED\", \"MISSING\"];",
-                  "pm.test(\"Trae los vehículos con su empresa y el estado del PNC y la ITV\", () => {",
-                  "    pm.expect(vehicles).to.be.an(\"array\").that.is.not.empty;",
-                  "    vehicles.forEach(v => {",
-                  "        pm.expect(v.companyId, v.licensePlate).to.be.a(\"number\");",
-                  "        pm.expect(v.companyName, v.licensePlate).to.be.a(\"string\");",
-                  "        pm.expect(STATUSES, v.licensePlate).to.include(v.pncStatus);",
-                  "        pm.expect(STATUSES, v.licensePlate).to.include(v.itvStatus);",
+                  "const body = pm.response.json();",
+                  "// Cada vehículo cuenta una vez, por su peor documento",
+                  "const addsUp = (c, label) => {",
+                  "    [\"vehicles\", \"upToDate\", \"expiring\", \"withProblems\"].forEach(k => pm.expect(c[k], label + \" \" + k).to.be.a(\"number\"));",
+                  "    pm.expect(c.upToDate + c.expiring + c.withProblems, label).to.equal(c.vehicles);",
+                  "};",
+                  "pm.test(\"Los totales suman\", () => addsUp(body.totals, \"totales\"));",
+                  "pm.test(\"Trae una página de empresas con sus cuentas\", () => {",
+                  "    pm.expect(body.page).to.equal(0);",
+                  "    pm.expect(body.pageSize).to.equal(20);",
+                  "    pm.expect(body.companies).to.be.an(\"array\").that.is.not.empty;",
+                  "    pm.expect(body.companies.length).to.be.at.most(body.pageSize);",
+                  "    pm.expect(body.matchingCompanies).to.be.at.least(body.companies.length);",
+                  "    body.companies.forEach(c => {",
+                  "        pm.expect(c.companyId, c.name).to.be.a(\"number\");",
+                  "        pm.expect(c.rut, c.name).to.match(/^\\d{12}$/);",
+                  "        addsUp(c.counts, c.name);",
                   "    });",
                   "});",
-                  "pm.test(\"Vienen agrupados por empresa\", () => {",
-                  "    const names = vehicles.map(v => v.companyName.toLowerCase());",
-                  "    names.slice(1).forEach((name, i) => pm.expect(name >= names[i], name).to.be.true);",
+                  "pm.test(\"Las cuentas por empresa no superan los totales\", () => {",
+                  "    const problems = body.companies.reduce((sum, c) => sum + c.counts.withProblems, 0);",
+                  "    pm.expect(problems).to.be.at.most(body.totals.withProblems);",
                   "});",
-                  "// Lejos de los bordes para no depender de la hora ni del huso horario",
-                  "const day = offset => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);",
-                  "pm.test(\"El estado coincide con la fecha de vigencia\", () => {",
-                  "    vehicles.forEach(v => {",
-                  "        [[\"pnc\", v.pncValidUntil, v.pncStatus], [\"itv\", v.itvValidUntil, v.itvStatus]].forEach(([doc, date, status]) => {",
-                  "            const label = v.licensePlate + \" \" + doc;",
-                  "            if (date === null) pm.expect(status, label).to.equal(\"MISSING\");",
-                  "            else if (date < day(-2)) pm.expect(status, label).to.equal(\"EXPIRED\");",
-                  "            else if (date > day(32)) pm.expect(status, label).to.equal(\"VALID\");",
-                  "        });",
-                  "    });",
-                  "});",
-                  "pm.collectionVariables.set(\"permitCompanyId\", vehicles[0].companyId);"
+                  "const withVehicles = body.companies.find(c => c.counts.vehicles > 0) || body.companies[0];",
+                  "pm.collectionVariables.set(\"permitCompanyId\", withVehicles.companyId);"
                 ]
               }
             }
@@ -2742,8 +2739,104 @@
                 "value": "JSESSIONID={{jsessionid}}"
               }
             ],
-            "url": "{{central}}/api/official/vehicles",
-            "description": "Los vehículos de todas las empresas, ordenados por empresa y matrícula, con el estado del PNC y la ITV."
+            "url": "{{central}}/api/official/permits",
+            "description": "Los totales y la primera página de empresas con sus cuentas."
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Buscar la empresa de una matrícula",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Encuentra una sola empresa, con todos sus vehículos en las cuentas\", () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.matchingCompanies).to.equal(1);",
+                  "    pm.expect(body.companies[0].counts.vehicles).to.be.at.least(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/official/permits?q={{plate}}",
+            "description": "Busca por la matrícula de la colección; también encuentra sin espacio ni guion."
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Búsqueda sin resultados",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Sin empresas\", () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.matchingCompanies).to.equal(0);",
+                  "    pm.expect(body.companies).to.be.empty;",
+                  "    pm.expect(body.totals.vehicles).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/official/permits?q=no-existe-esta-empresa",
+            "description": "Sin coincidencias la página viene vacía; los totales siguen siendo de todos los vehículos."
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Página inválida",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error DATO_INVALIDO\", () => pm.expect(pm.response.json().codigo).to.equal(\"DATO_INVALIDO\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": "{{central}}/api/official/permits?page=abc",
+            "description": "La página tiene que ser un número desde 0."
           },
           "protocolProfileBehavior": {
             "disableCookies": true
@@ -2758,12 +2851,13 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const STATUSES = [\"VALID\", \"EXPIRING\", \"EXPIRED\", \"MISSING\"];",
                   "pm.test(\"Sus vehículos traen el estado del PNC y la ITV\", () => {",
                   "    const vehicles = pm.response.json().vehicles;",
                   "    pm.expect(vehicles).to.be.an(\"array\").that.is.not.empty;",
                   "    vehicles.forEach(v => {",
-                  "        pm.expect(v.pncStatus, v.licensePlate).to.be.a(\"string\");",
-                  "        pm.expect(v.itvStatus, v.licensePlate).to.be.a(\"string\");",
+                  "        pm.expect(STATUSES, v.licensePlate).to.include(v.pncStatus);",
+                  "        pm.expect(STATUSES, v.licensePlate).to.include(v.itvStatus);",
                   "    });",
                   "});"
                 ]
@@ -2779,7 +2873,7 @@
               }
             ],
             "url": "{{central}}/api/official/companies/{{permitCompanyId}}",
-            "description": "La ficha de la empresa (RF-07) trae sus vehículos con los mismos estados."
+            "description": "La ficha de la empresa (RF-07) trae cada vehículo con el estado de su PNC y su ITV."
           },
           "protocolProfileBehavior": {
             "disableCookies": true
@@ -2809,7 +2903,7 @@
           }
         },
         {
-          "name": "Un ciudadano no los ve",
+          "name": "Un ciudadano no lo ve",
           "event": [
             {
               "listen": "test",
@@ -2830,7 +2924,7 @@
                 "value": "JSESSIONID={{jsessionid}}"
               }
             ],
-            "url": "{{central}}/api/official/vehicles",
+            "url": "{{central}}/api/official/permits",
             "description": "La fiscalización de permisos es solo para funcionarios."
           },
           "protocolProfileBehavior": {
@@ -2853,7 +2947,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{central}}/api/official/vehicles",
+            "url": "{{central}}/api/official/permits",
             "description": "Sin cookie de sesión no hay acceso."
           },
           "protocolProfileBehavior": {
