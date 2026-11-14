@@ -30,6 +30,8 @@ import type {
   Session,
   Vehicle,
   VehicleInput,
+  PublicPermit,
+  PublicStatistics,
   VehiclePermit,
   Waybill,
   WaybillInput,
@@ -153,6 +155,25 @@ export function createOfficialCompany(input: CompanyInput) {
 // RF-08: los vehículos de todas las empresas con el estado de su PNC y su ITV
 export function listVehiclePermits() {
   return request<VehiclePermit[]>('/api/official/vehicles');
+}
+
+// Consulta pública, sin sesión: RUT o Nro. de empresa
+export function lookupPublicPermits(query: string) {
+  const params = new URLSearchParams({ q: query });
+  return request<PublicPermit>(`/api/public/permits?${params}`);
+}
+
+// Listado público, sin sesión. industry y cargoType vacíos no filtran.
+export function publicStatistics(industry: string, cargoType: string) {
+  const params = new URLSearchParams();
+  if (industry) {
+    params.set('industry', industry);
+  }
+  if (cargoType) {
+    params.set('cargoType', cargoType);
+  }
+  const query = params.toString();
+  return request<PublicStatistics>(`/api/public/statistics${query ? `?${query}` : ''}`);
 }
 
 export function getOfficialCompany(id: number) {

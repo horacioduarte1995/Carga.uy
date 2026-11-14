@@ -1,5 +1,6 @@
 package uy.carga.business;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.jboss.logging.Logger;
@@ -36,6 +37,10 @@ public class WeighingInspector {
     @Inject
     private WaybillDaoLocal waybills;
 
+    // Null en las pruebas que arman el inspector a mano
+    @Inject
+    private MeterRegistry metrics;
+
     // Para el proxy de CDI
     protected WeighingInspector() {
     }
@@ -51,7 +56,7 @@ public class WeighingInspector {
         List<Detection> detections = new ArrayList<>();
         for (ActiveTrip trip : finder.activeTripsOn(day)) {
             try {
-                if (gateway.lookup(trip.licensePlate(), day, trip.waybillId()) instanceof WeighingLookup.Found found) {
+                if (lookup(trip.licensePlate(), day, trip.waybillId()) instanceof WeighingLookup.Found found) {
                     found.weighings().forEach(weighing -> detections.addAll(detector.inspect(weighing)));
                 }
             } catch (RuntimeException e) {
@@ -71,7 +76,7 @@ public class WeighingInspector {
             return false;
         }
         try {
-            if (gateway.lookup(licensePlate, day, waybillId) instanceof WeighingLookup.Found found) {
+            if (lookup(licensePlate, day, waybillId) instanceof WeighingLookup.Found found) {
                 found.weighings().forEach(weighing -> detector.inspect(weighing));
                 return false;
             }
@@ -96,6 +101,22 @@ public class WeighingInspector {
                 waybill.setWeighingPending(false);
                 waybills.update(waybill);
             }
+        }
+    }
+
+    /** Una consulta a Balanzas: procesada si hubo respuesta, error si no se pudo pedir. */
+    private WeighingLookup lookup(String licensePlate, LocalDate day, Long waybillId) {
+        long start = System.nanoTime();
+        try {
+            WeighingLookup result = gateway.lookup(licensePlate, day, waybillId);
+            String outcome = result instanceof WeighingLookup.Found ? "found" : "unavailable";
+            EventMetrics.processed(metrics, "weighings", outcome);
+            return result;
+        } catch (RuntimeException e) {
+            EventMetrics.error(metrics, "weighings", e.getClass().getSimpleName());
+            throw e;
+        } finally {
+            EventMetrics.processing(metrics, "weighings", start);
         }
     }
 }

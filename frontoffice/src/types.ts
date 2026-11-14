@@ -74,6 +74,35 @@ export interface CompanyDetail {
 // RF-08: estado de un PNC o una ITV al día de hoy. Por vencer: vence en los próximos 30 días
 export type PermitStatus = 'VALID' | 'EXPIRING' | 'EXPIRED' | 'MISSING';
 
+// Listado público (AC020). Cada fila junta al menos `threshold` empresas y no identifica a ninguna.
+export interface PublicStatisticRow {
+  label: string;
+  companies: number;
+  trips: number;
+  volumeKg: number;
+}
+
+export interface PublicStatistics {
+  threshold: number;
+  industry: string | null;
+  cargoType: string | null;
+  published: boolean;
+  byIndustry: PublicStatisticRow[];
+  byCargo: PublicStatisticRow[];
+  industries: string[];
+  cargoTypes: string[];
+}
+
+// Consulta pública: una transportista y la vigencia del PNC y la ITV de sus vehículos
+export interface PublicPermit {
+  rut: string;
+  name: string;
+  publicName: string | null;
+  registrationNumber: string | null;
+  permitsCurrent: boolean;
+  vehicles: VehiclePermit[];
+}
+
 export interface VehiclePermit {
   vehicleId: number;
   companyId: number;

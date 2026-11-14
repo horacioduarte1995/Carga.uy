@@ -37,6 +37,16 @@ public class CompanyDaoBean implements CompanyDaoLocal {
     }
 
     @Override
+    public Company findByRegistrationNumber(String registrationNumber) {
+        return em.createQuery(
+                        "SELECT c FROM Company c WHERE LOWER(c.registrationNumber) = LOWER(:number)", Company.class)
+                .setParameter("number", registrationNumber)
+                .getResultStream()
+                .findFirst()
+                .orElse(null);
+    }
+
+    @Override
     public Company save(Company company) {
         if (company.getId() == null) {
             em.persist(company);
