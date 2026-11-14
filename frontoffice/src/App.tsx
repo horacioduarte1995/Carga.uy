@@ -11,6 +11,7 @@ import { AssignWaybillScreen } from './screens/AssignWaybillScreen';
 import { CitizenCaseScreen } from './screens/CitizenCaseScreen';
 import { CitizenCasesScreen } from './screens/CitizenCasesScreen';
 import { CompanyNoticesScreen } from './screens/CompanyNoticesScreen';
+import { CompanyProfileScreen } from './screens/CompanyProfileScreen';
 import { DriverScreen } from './screens/DriverScreen';
 import { NoCompanyScreen } from './screens/NoCompanyScreen';
 import { NewWaybillScreen } from './screens/NewWaybillScreen';
@@ -85,6 +86,9 @@ function pageTitle(
     }
     if (citizen.name === 'avisos') {
       return 'carga.uy - Avisos';
+    }
+    if (citizen.name === 'empresa') {
+      return 'carga.uy - Perfil de la empresa';
     }
     return 'carga.uy — Vehículos';
   }
@@ -233,7 +237,9 @@ export function App() {
         ? 'casos'
         : citizen.name === 'avisos'
           ? 'avisos'
-          : 'vehiculos';
+          : citizen.name === 'empresa'
+            ? 'empresa'
+            : 'vehiculos';
 
   return (
     <>
@@ -267,6 +273,9 @@ export function App() {
             <>
               <a href="#/vehiculos" aria-current={citizenSection === 'vehiculos' ? 'page' : undefined}>
                 Vehículos
+              </a>
+              <a href="#/empresa" aria-current={citizenSection === 'empresa' ? 'page' : undefined}>
+                Empresa
               </a>
               <a href="#/guias" aria-current={citizen.name === 'guias' ? 'page' : undefined}>
                 Listado de guías
@@ -331,6 +340,9 @@ export function App() {
         )}
         {session?.rol === 'CITIZEN' && !session.needsCompany && citizen.name === 'vehiculos' && (
           <VehiclesScreen onSignedOut={signedOut} />
+        )}
+        {session?.rol === 'CITIZEN' && !session.needsCompany && citizen.name === 'empresa' && (
+          <CompanyProfileScreen onSignedOut={signedOut} />
         )}
         {session?.rol === 'CITIZEN' && !session.needsCompany && citizen.name === 'guias' && (
           <WaybillListScreen

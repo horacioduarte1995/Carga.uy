@@ -106,6 +106,11 @@ class VehicleServiceTest {
         }
 
         @Override
+        public Company save(Company company) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public Vehicle findVehicle(Long id) {
             return vehicles.stream().filter(vehicle -> id.equals(vehicle.getId())).findFirst().orElse(null);
         }

@@ -260,6 +260,11 @@ class InspectionServiceBeanTest {
         }
 
         @Override
+        public Company save(Company company) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public uy.carga.domain.Industry findIndustry(Long id) {
             throw new UnsupportedOperationException();
         }

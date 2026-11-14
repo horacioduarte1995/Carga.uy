@@ -45,6 +45,14 @@ export interface CompanyInput {
   address: string;
 }
 
+/** Lo que envía el ciudadano al editar su empresa. Sin RUT: el servidor no lo cambia. */
+export interface CompanyProfileInput {
+  name: string;
+  publicName: string;
+  registrationNumber: string;
+  address: string;
+}
+
 // Usuario asociado por cédula. pending: todavía no entró con gub.uy
 export interface Assignment {
   // Vacía en un funcionario cargado sin cédula, como el de las pruebas

@@ -10,6 +10,7 @@ export type OfficialView =
 
 export type CitizenView =
   | { name: 'vehiculos' }
+  | { name: 'empresa' }
   | { name: 'guias'; created: string | null; assigned: string | null; error: string | null }
   | { name: 'nueva' }
   | { name: 'asignar'; id: number }
@@ -100,11 +101,16 @@ export function readCitizenView(): CitizenView {
   if (parts[0] === 'avisos') {
     return { name: 'avisos' };
   }
+  if (parts[0] === 'empresa') {
+    return { name: 'empresa' };
+  }
   return { name: 'vehiculos' };
 }
 
 export function isCitizenHash(hash: string): boolean {
-  return hash.startsWith('#/vehiculos') || hash.startsWith('#/guias') || hash.startsWith('#/casos') || hash.startsWith('#/avisos');
+  const path = hash.replace(/^#/, '').split('?')[0];
+  return path.startsWith('/vehiculos') || path.startsWith('/guias') || path.startsWith('/casos') || path.startsWith('/avisos')
+    || path === '/empresa' || path.startsWith('/empresa/');
 }
 
 function hashParts(): [string, string] {
