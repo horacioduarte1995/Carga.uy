@@ -131,6 +131,11 @@ class WaybillFrontOfficeVersionTest {
             }
 
             @Override
+            public Company save(Company company) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
             public Industry findIndustry(Long id) {
                 Industry industry = new Industry();
                 industry.setId(id);

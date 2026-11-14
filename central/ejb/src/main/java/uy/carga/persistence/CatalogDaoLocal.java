@@ -14,6 +14,8 @@ public interface CatalogDaoLocal {
 
     Company findCompany(Long id);
 
+    Company save(Company company);
+
     Industry findIndustry(Long id);
 
     CargoType findCargoType(Long id);

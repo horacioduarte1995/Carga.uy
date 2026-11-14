@@ -23,6 +23,15 @@ public class CatalogDaoBean implements CatalogDaoLocal {
     }
 
     @Override
+    public Company save(Company company) {
+        if (company.getId() == null) {
+            em.persist(company);
+            return company;
+        }
+        return em.merge(company);
+    }
+
+    @Override
     public Industry findIndustry(Long id) {
         return em.find(Industry.class, id);
     }

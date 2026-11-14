@@ -330,6 +330,11 @@ class ReportServiceBeanTest {
         }
 
         @Override
+        public Company save(Company company) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public Industry findIndustry(Long id) {
             throw new UnsupportedOperationException();
         }

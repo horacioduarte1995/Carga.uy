@@ -22,6 +22,7 @@ import type {
   Company,
   CompanyDetail,
   CompanyInput,
+  CompanyProfileInput,
   InspectionParameters,
   PeripheralNode,
   PeripheralNodeKind,
@@ -81,6 +82,14 @@ export function updateVehicle(id: number, input: VehicleInput) {
 
 export function deleteVehicle(id: number) {
   return request<void>(`/api/vehicles/${id}`, { method: 'DELETE' });
+}
+
+export function getMyCompany() {
+  return request<Company>('/api/company');
+}
+
+export function updateMyCompany(input: CompanyProfileInput) {
+  return request<Company>('/api/company', { method: 'PUT', body: JSON.stringify(input) });
 }
 
 export async function backofficeLogin(username: string, password: string): Promise<Session> {
