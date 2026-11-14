@@ -280,25 +280,27 @@ export function OfficialInboxScreen({ onSignedOut }: { onSignedOut: (message?: s
           </select>
         </label>
         <div className="inbox-company">
-          <label htmlFor={companyListId}>{INBOX.company}</label>
-          <input
-            id={companyListId}
-            role="combobox"
-            aria-expanded={companyOpen}
-            aria-controls={`${companyListId}-list`}
-            aria-autocomplete="list"
-            placeholder={INBOX.companySearch}
-            value={companyQuery}
-            onFocus={() => setCompanyOpen(true)}
-            onBlur={() => setCompanyOpen(false)}
-            onChange={(event) => {
-              const text = event.target.value;
-              setCompanyQuery(text);
-              setCompanyOpen(true);
-              const match = companies.find((company) => company.name.toLowerCase() === text.trim().toLowerCase());
-              setDraft((current) => ({ ...current, empresaId: match ? String(match.id) : '' }));
-            }}
-          />
+          <label htmlFor={companyListId}>
+            {INBOX.company}
+            <input
+              id={companyListId}
+              role="combobox"
+              aria-expanded={companyOpen}
+              aria-controls={`${companyListId}-list`}
+              aria-autocomplete="list"
+              placeholder={INBOX.companySearch}
+              value={companyQuery}
+              onFocus={() => setCompanyOpen(true)}
+              onBlur={() => setCompanyOpen(false)}
+              onChange={(event) => {
+                const text = event.target.value;
+                setCompanyQuery(text);
+                setCompanyOpen(true);
+                const match = companies.find((company) => company.name.toLowerCase() === text.trim().toLowerCase());
+                setDraft((current) => ({ ...current, empresaId: match ? String(match.id) : '' }));
+              }}
+            />
+          </label>
           {companyOpen && (
             <ul id={`${companyListId}-list`} role="listbox">
               <li>

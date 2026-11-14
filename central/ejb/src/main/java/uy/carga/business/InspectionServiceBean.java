@@ -32,6 +32,7 @@ import uy.carga.domain.Company;
 import uy.carga.domain.CompanyNotification;
 import uy.carga.domain.CompanyNotificationType;
 import uy.carga.domain.Vehicle;
+import uy.carga.domain.Waybill;
 import uy.carga.persistence.CatalogDaoLocal;
 import uy.carga.persistence.CompanyNotificationDaoLocal;
 import uy.carga.persistence.InspectionAuditDaoLocal;
@@ -89,7 +90,7 @@ public class InspectionServiceBean implements InspectionServiceLocal {
         defense.setInspectionCase(inspectionCase);
         defense.setText(normalizado);
         save(defense, inspectionCase, anterior, nuevo, actor, AuditAction.PRESENTAR_DESCARGO, normalizado);
-        return toDetail(inspectionCase, normalizado, null, null, null);
+        return toDetail(inspectionCase, normalizado, null, null, null, loadDeadline());
     }
 
     @Override
@@ -98,7 +99,10 @@ public class InspectionServiceBean implements InspectionServiceLocal {
         if (actor.getCompanyId() == null) {
             throw InspectionException.unauthorized();
         }
-        return caseDao.listByCompany(actor.getCompanyId()).stream().map(this::toSummary).toList();
+        Deadline plazo = loadDeadline();
+        return caseDao.listByCompany(actor.getCompanyId()).stream()
+                .map(inspectionCase -> toSummary(inspectionCase, null, plazo))
+                .toList();
     }
 
     @Override
@@ -126,8 +130,11 @@ public class InspectionServiceBean implements InspectionServiceLocal {
         Map<Long, ResolutionStamp> resolutions = resolutions(cases);
         long bandeja = caseDao.countForInbox(InboxTab.BANDEJA.statuses(), pedido.type(), pedido.companyId());
         long resueltos = caseDao.countForInbox(InboxTab.RESUELTOS.statuses(), pedido.type(), pedido.companyId());
+        Deadline plazo = loadDeadline();
         return new InboxPage(
-                cases.stream().map(inspectionCase -> toSummary(inspectionCase, resolutions.get(inspectionCase.getId()))).toList(),
+                cases.stream()
+                        .map(inspectionCase -> toSummary(inspectionCase, resolutions.get(inspectionCase.getId()), plazo))
+                        .toList(),
                 bandeja,
                 resueltos);
     }
@@ -191,6 +198,9 @@ public class InspectionServiceBean implements InspectionServiceLocal {
             auditDao.save(audit);
             // Misma transacción que el historial y la auditoría. Si la bandeja falla, esta
             // excepción sale y la resolución no se confirma.
+            if (nuevo == InspectionCaseStatus.EN_DESCARGO) {
+                notificationDao.saveGenerated(defenseNotice(inspectionCase, grounds, ahora));
+            }
             if (nuevo == InspectionCaseStatus.CONFIRMADA || nuevo == InspectionCaseStatus.DESESTIMADA) {
                 notificationDao.saveResolution(resolvedNotice(inspectionCase, grounds, ahora));
             }
@@ -202,6 +212,16 @@ public class InspectionServiceBean implements InspectionServiceLocal {
             }
             throw ex;
         }
+    }
+
+    private static CompanyNotification defenseNotice(InspectionCase inspectionCase, String text, Instant now) {
+        CompanyNotification notification = new CompanyNotification();
+        notification.setCompany(inspectionCase.getCompany());
+        notification.setInspectionCase(inspectionCase);
+        notification.setType(CompanyNotificationType.DESCARGO_PRESENTADO);
+        notification.setMessage(CompanyNotificationText.defense(inspectionCase.getType(), text));
+        notification.setCreatedAt(now);
+        return notification;
     }
 
     private static CompanyNotification resolvedNotice(InspectionCase inspectionCase, String grounds, Instant now) {
@@ -261,6 +281,10 @@ public class InspectionServiceBean implements InspectionServiceLocal {
     }
 
     private CaseDetail toDetail(InspectionCase inspectionCase) {
+        return toDetail(inspectionCase, loadDeadline());
+    }
+
+    private CaseDetail toDetail(InspectionCase inspectionCase, Deadline plazo) {
         Defense defense = defenseDao.findByCase(inspectionCase.getId());
         ResolutionView resolution = resolutionOf(inspectionCase);
         return toDetail(
@@ -268,7 +292,8 @@ public class InspectionServiceBean implements InspectionServiceLocal {
                 defense == null ? null : defense.getText(),
                 resolution == null ? null : resolution.grounds(),
                 resolution == null ? null : resolution.occurredAt(),
-                resolution == null ? null : resolution.username());
+                resolution == null ? null : resolution.username(),
+                plazo);
     }
 
     /** Última acción RESOLVER de la auditoría. No se lee si el caso sigue abierto. */
@@ -286,7 +311,13 @@ public class InspectionServiceBean implements InspectionServiceLocal {
     }
 
     private CaseDetail toDetail(
-            InspectionCase inspectionCase, String defenseText, String grounds, Instant resolvedAt, String resolvedBy) {
+            InspectionCase inspectionCase,
+            String defenseText,
+            String grounds,
+            Instant resolvedAt,
+            String resolvedBy,
+            Deadline plazo) {
+        LocalDate notificacion = CaseNotificationDate.from(inspectionCase);
         return new CaseDetail(
                 inspectionCase.getId(),
                 inspectionCase.getType(),
@@ -296,19 +327,19 @@ public class InspectionServiceBean implements InspectionServiceLocal {
                 companyName(inspectionCase),
                 vehicleId(inspectionCase),
                 licensePlate(inspectionCase),
-                CaseNotificationDate.from(inspectionCase),
+                notificacion,
                 inspectionCase.getEvidence(),
                 defenseText,
                 grounds,
                 resolvedAt,
-                resolvedBy);
+                resolvedBy,
+                waybillId(inspectionCase),
+                plazo.until(notificacion),
+                plazo.open(inspectionCase.getStatus(), notificacion));
     }
 
-    private CaseSummary toSummary(InspectionCase inspectionCase) {
-        return toSummary(inspectionCase, null);
-    }
-
-    private CaseSummary toSummary(InspectionCase inspectionCase, ResolutionStamp resolution) {
+    private CaseSummary toSummary(InspectionCase inspectionCase, ResolutionStamp resolution, Deadline plazo) {
+        LocalDate notificacion = CaseNotificationDate.from(inspectionCase);
         return new CaseSummary(
                 inspectionCase.getId(),
                 inspectionCase.getType(),
@@ -318,9 +349,29 @@ public class InspectionServiceBean implements InspectionServiceLocal {
                 companyName(inspectionCase),
                 vehicleId(inspectionCase),
                 licensePlate(inspectionCase),
-                CaseNotificationDate.from(inspectionCase),
+                notificacion,
                 resolution == null ? null : resolution.occurredAt(),
-                resolution == null ? null : resolution.username());
+                resolution == null ? null : resolution.username(),
+                waybillId(inspectionCase),
+                plazo.until(notificacion),
+                plazo.open(inspectionCase.getStatus(), notificacion));
+    }
+
+    /** Una sola lectura del parámetro para todos los casos de la respuesta. */
+    private Deadline loadDeadline() {
+        return new Deadline(deadlineDays(), LocalDate.now());
+    }
+
+    private record Deadline(int days, LocalDate today) {
+        LocalDate until(LocalDate notificationDate) {
+            return notificationDate == null ? null : notificationDate.plusDays(days);
+        }
+
+        boolean open(InspectionCaseStatus status, LocalDate notificationDate) {
+            return status == InspectionCaseStatus.NOTIFICADA
+                    && notificationDate != null
+                    && DefenseDeadline.isOpen(notificationDate, days, today);
+        }
     }
 
     /** Una consulta para todos los casos resueltos de la página. La más nueva pisa a la anterior. */
@@ -364,5 +415,10 @@ public class InspectionServiceBean implements InspectionServiceLocal {
             return null;
         }
         return vehicle.getLicensePlate().strip();
+    }
+
+    private static Long waybillId(InspectionCase inspectionCase) {
+        Waybill waybill = inspectionCase.getWaybill();
+        return waybill == null ? null : waybill.getId();
     }
 }

@@ -49,6 +49,14 @@ class CompanyNotificationTextTest {
     }
 
     @Test
+    void aDefenseNoticeNamesTheViolationAndTheText() {
+        String message = CompanyNotificationText.defense(ViolationType.DESVIO_DE_RUTA, "El camión siguió la ruta.");
+
+        assertTrue(message.contains("desvío de ruta"));
+        assertTrue(message.contains("El camión siguió la ruta."));
+    }
+
+    @Test
     void resolvingWritesTheDecisionAndTheGrounds() {
         assertEquals(
                 "La infracción fue confirmada. Fundamento: hay evidencia.",

@@ -39,6 +39,10 @@ public final class CompanyNotificationText {
                 + " días corridos desde el " + DAY.format(today) + ", inclusive hasta el " + DAY.format(limit) + ".";
     }
 
+    public static String defense(ViolationType type, String text) {
+        return "Se presentó el descargo del caso por " + label(type) + ". Descargo: " + summary(text);
+    }
+
     public static String resolved(InspectionCaseStatus status, String grounds) {
         if (status != InspectionCaseStatus.CONFIRMADA && status != InspectionCaseStatus.DESESTIMADA) {
             throw new IllegalArgumentException("Una resolución inválida no genera notificación.");

@@ -35,6 +35,32 @@ export function caseStatusLabel(status: string): string {
   return CASE_STATUS[status as CaseStatus] ?? status;
 }
 
+function calendarDay(iso: string): string {
+  const [year, month, day] = iso.split('T')[0].split('-');
+  if (!year || !month || !day) {
+    return iso;
+  }
+  return `${day}/${month}/${year}`;
+}
+
+/** El plazo lo calcula el servicio. Acá solo se elige el texto. */
+export function caseDeadlineLabel(
+  status: string,
+  open: boolean,
+  until: string | null,
+): { text: string; tone: 'open' | 'expired' | 'plain' } {
+  if (status === 'NOTIFICADA' && open && until) {
+    return { text: `Vigente hasta ${calendarDay(until)}`, tone: 'open' };
+  }
+  if (status === 'NOTIFICADA') {
+    return { text: 'Vencido', tone: 'expired' };
+  }
+  if (until) {
+    return { text: `Hasta ${calendarDay(until)}`, tone: 'plain' };
+  }
+  return { text: '—', tone: 'plain' };
+}
+
 const WAYBILL_STATUS: Record<WaybillStatus, string> = {
   PENDING_ASSIGNMENT: 'Pendiente de asignación',
   ASSIGNED: 'Asignada',

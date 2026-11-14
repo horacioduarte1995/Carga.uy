@@ -24,6 +24,7 @@ public class InspectionCaseDaoBean implements InspectionCaseDaoLocal {
     public List<InspectionCase> listByCompany(Long companyId) {
         return em.createQuery(
                         "select c from InspectionCase c join fetch c.company join fetch c.vehicle"
+                                + " left join fetch c.waybill"
                                 + " where c.company.id = :companyId order by c.id",
                         InspectionCase.class)
                 .setParameter("companyId", companyId)
@@ -47,7 +48,8 @@ public class InspectionCaseDaoBean implements InspectionCaseDaoLocal {
             return List.of();
         }
         StringBuilder jpql = new StringBuilder(
-                "select c from InspectionCase c join fetch c.company join fetch c.vehicle where c.status in :statuses");
+                "select c from InspectionCase c join fetch c.company join fetch c.vehicle"
+                        + " left join fetch c.waybill where c.status in :statuses");
         filters(jpql, type, companyId);
         jpql.append(" order by c.notificationDate asc nulls last, c.id asc");
         var query = em.createQuery(jpql.toString(), InspectionCase.class);

@@ -152,9 +152,15 @@ export interface CaseSummary {
   /** Última resolución de la auditoría. Nula si el caso sigue abierto. */
   fechaResolucion: string | null;
   funcionario: string | null;
+  /** Guía del viaje. Nula si el caso no tiene viaje. */
+  guiaId: number | null;
+  /** Último día inclusive del plazo, yyyy-MM-dd. Nulo sin fecha de notificación. */
+  plazoHasta: string | null;
+  /** Verdadero solo si está notificada y el plazo sigue abierto. */
+  plazoVigente: boolean;
 }
 
-export type CompanyNotificationType = 'CASO_GENERADO' | 'CASO_RESUELTO';
+export type CompanyNotificationType = 'CASO_GENERADO' | 'DESCARGO_PRESENTADO' | 'CASO_RESUELTO';
 
 export interface CompanyNotification {
   id: number;

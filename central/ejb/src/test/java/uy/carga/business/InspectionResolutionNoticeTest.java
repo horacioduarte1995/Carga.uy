@@ -62,6 +62,23 @@ class InspectionResolutionNoticeTest {
     }
 
     @Test
+    void presentingADefenseStoresOneNotice() throws Exception {
+        InspectionCase inspectionCase = notifiedCase();
+        inspectionCase.setNotificationDate(LocalDate.now());
+        Notices notices = new Notices();
+        Actor citizen = new Actor("ciudadano", UserRole.CITIZEN, 7L);
+
+        new Servicio(inspectionCase, notices, days(10)).defend(citizen, "El pesaje no corresponde.");
+
+        assertEquals(1, notices.rows.size());
+        CompanyNotification notice = notices.rows.get(0);
+        assertEquals(CompanyNotificationType.DESCARGO_PRESENTADO, notice.getType());
+        assertTrue(notice.getMessage().contains("exceso de carga"));
+        assertTrue(notice.getMessage().contains("El pesaje no corresponde."));
+        assertEquals(InspectionCaseStatus.EN_DESCARGO, inspectionCase.getStatus());
+    }
+
+    @Test
     void aFailedInboxLeavesTheResolutionUnconfirmed() throws Exception {
         InspectionCase inspectionCase = notifiedCase();
         Notices notices = new Notices();
@@ -187,6 +204,10 @@ class InspectionResolutionNoticeTest {
             bean.resolveCase(actor, 4L, decision, grounds, 1L);
         }
 
+        void defend(Actor actor, String text) throws InspectionException {
+            bean.registerDefense(actor, 4L, text);
+        }
+
         private void inject(String name, Object value) throws ReflectiveOperationException {
             Field field = InspectionServiceBean.class.getDeclaredField(name);
             field.setAccessible(true);
@@ -201,7 +222,7 @@ class InspectionResolutionNoticeTest {
 
         @Override
         public void saveGenerated(CompanyNotification notification) {
-            throw new UnsupportedOperationException();
+            rows.add(notification);
         }
 
         @Override

@@ -25,6 +25,9 @@ public class CaseDetail {
     private final String grounds;
     private final Instant resolvedAt;
     private final String resolvedBy;
+    private final Long waybillId;
+    private final LocalDate deadlineDate;
+    private final boolean deadlineOpen;
 
     public CaseDetail(
             Long id,
@@ -40,7 +43,10 @@ public class CaseDetail {
             String defense,
             String grounds,
             Instant resolvedAt,
-            String resolvedBy) {
+            String resolvedBy,
+            Long waybillId,
+            LocalDate deadlineDate,
+            boolean deadlineOpen) {
         this.id = id;
         this.type = type;
         this.status = status;
@@ -55,6 +61,9 @@ public class CaseDetail {
         this.grounds = grounds;
         this.resolvedAt = resolvedAt;
         this.resolvedBy = resolvedBy;
+        this.waybillId = waybillId;
+        this.deadlineDate = deadlineDate;
+        this.deadlineOpen = deadlineOpen;
     }
 
     public Long getId() {
@@ -123,5 +132,20 @@ public class CaseDetail {
     @JsonbProperty("funcionario")
     public String getResolvedBy() {
         return resolvedBy;
+    }
+
+    @JsonbProperty("guiaId")
+    public Long getWaybillId() {
+        return waybillId;
+    }
+
+    @JsonbProperty("plazoHasta")
+    public LocalDate getDeadlineDate() {
+        return deadlineDate;
+    }
+
+    @JsonbProperty("plazoVigente")
+    public boolean isDeadlineOpen() {
+        return deadlineOpen;
     }
 }

@@ -149,17 +149,19 @@ WHERE e.rut = '214567890012'
 
 ---
 
-INSERT INTO inspection_case (violation_type, status, version, company_id, vehicle_id, notification_date, waybill_id, detected_at)
+INSERT INTO inspection_case (violation_type, status, version, company_id, vehicle_id, notification_date, waybill_id, detected_at, detection_key, evidence)
 SELECT 'VEHICULO_SIN_HABILITACION', 'NOTIFICADA', 0, e.id, v.id,
        (CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date,
        (SELECT min(w.id) FROM waybill w WHERE w.created_by = 'seed-fiscalizacion-habilitacion-a'),
-       (((CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date) + time '10:15') AT TIME ZONE 'America/Montevideo'
+       (((CURRENT_TIMESTAMP AT TIME ZONE 'America/Montevideo')::date) + time '10:15') AT TIME ZONE 'America/Montevideo',
+       'seed-fiscalizacion-habilitacion-vigente',
+       'Vehículo FIS-SEED-A con actividad hoy: PNC vencido.'
 FROM company e
 JOIN vehicle v ON v.company_id = e.id AND v.license_plate = 'FIS-SEED-A'
 WHERE e.rut = '214567890012'
   AND NOT EXISTS (
       SELECT 1 FROM inspection_case c
-      WHERE c.company_id = e.id AND c.status = 'NOTIFICADA' AND c.violation_type = 'VEHICULO_SIN_HABILITACION'
+      WHERE c.detection_key = 'seed-fiscalizacion-habilitacion-vigente'
   );
 
 ---
@@ -312,3 +314,77 @@ WHERE e.rut = '214567890012'
   AND c.status = 'EN_DESCARGO'
   AND c.violation_type = 'DESVIO_DE_RUTA'
   AND NOT EXISTS (SELECT 1 FROM defense d WHERE d.case_id = c.id);
+
+---
+
+-- Los casos de este seed se insertan directo, sin pasar por el notificador.
+-- Sin estas filas, Avisos queda vacío aunque el caso ya esté notificado.
+ALTER TABLE company_notification DROP CONSTRAINT IF EXISTS company_notification_notification_type_check;
+
+---
+
+ALTER TABLE company_notification ADD CONSTRAINT company_notification_notification_type_check
+    CHECK (notification_type IN ('CASO_GENERADO', 'DESCARGO_PRESENTADO', 'CASO_RESUELTO'));
+
+---
+
+UPDATE inspection_case c
+SET evidence = CASE c.violation_type
+        WHEN 'EXCESO_CARGA' THEN 'Vehículo ' || v.license_plate || ' pesó por encima de la capacidad declarada.'
+        WHEN 'VEHICULO_SIN_HABILITACION' THEN 'Vehículo ' || v.license_plate || ' circuló con el PNC o la ITV vencidos.'
+        WHEN 'VIAJE_SIN_GUIA' THEN 'Vehículo ' || v.license_plate || ' registró actividad sin un viaje asignado y en curso.'
+        WHEN 'DESVIO_DE_RUTA' THEN 'Vehículo ' || v.license_plate || ' se apartó de la ruta prevista.'
+        ELSE c.evidence
+    END
+FROM vehicle v
+WHERE v.id = c.vehicle_id
+  AND v.license_plate IN ('FIS-SEED-A', 'FIS-SEED-B')
+  AND c.evidence IS NULL;
+
+---
+
+INSERT INTO company_notification (company_id, case_id, notification_type, message, created_at)
+SELECT c.company_id, c.id, 'CASO_GENERADO',
+       'Se generó un caso por ' || CASE c.violation_type
+           WHEN 'EXCESO_CARGA' THEN 'exceso de carga'
+           WHEN 'VEHICULO_SIN_HABILITACION' THEN 'vehículo sin habilitación'
+           WHEN 'VIAJE_SIN_GUIA' THEN 'viaje sin guía'
+           WHEN 'DESVIO_DE_RUTA' THEN 'desvío de ruta'
+           ELSE 'infracción'
+       END || '.',
+       COALESCE(c.detected_at, CURRENT_TIMESTAMP)
+FROM inspection_case c
+WHERE c.status <> 'DETECTADA'
+  AND NOT EXISTS (
+      SELECT 1 FROM company_notification n
+      WHERE n.case_id = c.id AND n.notification_type = 'CASO_GENERADO'
+  );
+
+---
+
+INSERT INTO company_notification (company_id, case_id, notification_type, message, created_at)
+SELECT c.company_id, c.id, 'DESCARGO_PRESENTADO',
+       'Se presentó el descargo del caso.',
+       COALESCE(c.detected_at, CURRENT_TIMESTAMP)
+FROM inspection_case c
+WHERE c.status = 'EN_DESCARGO'
+  AND NOT EXISTS (
+      SELECT 1 FROM company_notification n
+      WHERE n.case_id = c.id AND n.notification_type = 'DESCARGO_PRESENTADO'
+  );
+
+---
+
+INSERT INTO company_notification (company_id, case_id, notification_type, message, created_at)
+SELECT c.company_id, c.id, 'CASO_RESUELTO',
+       'La infracción fue ' || CASE c.status
+           WHEN 'CONFIRMADA' THEN 'confirmada'
+           ELSE 'desestimada'
+       END || '.',
+       COALESCE(c.detected_at, CURRENT_TIMESTAMP)
+FROM inspection_case c
+WHERE c.status IN ('CONFIRMADA', 'DESESTIMADA')
+  AND NOT EXISTS (
+      SELECT 1 FROM company_notification n
+      WHERE n.case_id = c.id AND n.notification_type = 'CASO_RESUELTO'
+  );
