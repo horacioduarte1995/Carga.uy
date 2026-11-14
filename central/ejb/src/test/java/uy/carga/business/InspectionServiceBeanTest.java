@@ -1,12 +1,14 @@
 package uy.carga.business;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Field;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -21,8 +23,10 @@ import uy.carga.domain.ResolutionDecision;
 import uy.carga.domain.UserRole;
 import uy.carga.domain.Vehicle;
 import uy.carga.domain.ViolationType;
+import uy.carga.domain.Waybill;
 import uy.carga.persistence.InspectionAuditDaoLocal;
 import uy.carga.persistence.InspectionCaseDaoLocal;
+import uy.carga.persistence.InspectionParameterDaoLocal;
 import uy.carga.persistence.ResolutionStamp;
 
 /** Filtros, pestañas y autorización de la bandeja, sin base. */
@@ -121,6 +125,43 @@ class InspectionServiceBeanTest {
     }
 
     @Test
+    void elListadoDeLaEmpresaTraeGuiaYPlazoCalculadoConElParametro() throws Exception {
+        LocalDate hoy = LocalDate.now();
+        Casos casos = new Casos();
+        InspectionCase vigente = caso(1, InspectionCaseStatus.NOTIFICADA, "Transportes del Litoral S.A.", "AAA 0001");
+        vigente.setNotificationDate(hoy);
+        vigente.setWaybill(guia(15L));
+        InspectionCase vencido = caso(2, InspectionCaseStatus.NOTIFICADA, "Transportes del Litoral S.A.", "BBB 0002");
+        vencido.setNotificationDate(hoy.minusDays(11));
+        InspectionCase enDescargo = caso(3, InspectionCaseStatus.EN_DESCARGO, "Transportes del Litoral S.A.", "CCC 0003");
+        enDescargo.setNotificationDate(hoy);
+        enDescargo.setWaybill(guia(16L));
+        casos.rows = List.of(vigente, vencido, enDescargo);
+
+        List<CaseSummary> listado = servicio(casos, new Auditoria()).listMyCases(CIUDADANO);
+
+        assertEquals(List.of("company 7"), casos.calls);
+        assertEquals(15L, listado.get(0).getWaybillId());
+        assertEquals(hoy.plusDays(10), listado.get(0).getDeadlineDate());
+        assertTrue(listado.get(0).isDeadlineOpen());
+        assertEquals(hoy.minusDays(1), listado.get(1).getDeadlineDate());
+        assertFalse(listado.get(1).isDeadlineOpen());
+        assertFalse(listado.get(2).isDeadlineOpen());
+        assertEquals(16L, listado.get(2).getWaybillId());
+    }
+
+    @Test
+    void unCiudadanoSinEmpresaNoListaCasos() {
+        Casos casos = new Casos();
+
+        InspectionException error = assertThrows(InspectionException.class,
+                () -> servicio(casos, new Auditoria()).listMyCases(new Actor("sin-empresa", UserRole.CITIZEN, null)));
+
+        assertEquals(InspectionErrorCode.NO_AUTORIZADO, error.getCode());
+        assertTrue(casos.calls.isEmpty());
+    }
+
+    @Test
     void unCiudadanoNoEntraALaBandeja() {
         Casos casos = new Casos();
 
@@ -152,6 +193,7 @@ class InspectionServiceBeanTest {
             inject(bean, "caseDao", casos);
             inject(bean, "auditDao", auditoria);
             inject(bean, "catalog", new Catalogo(7L));
+            inject(bean, "parameterDao", new Parametros());
             return bean;
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
@@ -181,6 +223,12 @@ class InspectionServiceBeanTest {
         return inspectionCase;
     }
 
+    private static Waybill guia(long id) {
+        Waybill waybill = new Waybill();
+        waybill.setId(id);
+        return waybill;
+    }
+
     private static final class Casos implements InspectionCaseDaoLocal {
 
         final List<String> calls = new ArrayList<>();
@@ -195,7 +243,8 @@ class InspectionServiceBeanTest {
 
         @Override
         public List<InspectionCase> listByCompany(Long companyId) {
-            throw new UnsupportedOperationException();
+            calls.add("company " + companyId);
+            return rows;
         }
 
         @Override
@@ -237,6 +286,24 @@ class InspectionServiceBeanTest {
         public List<ResolutionStamp> listResolutions(List<Long> caseIds) {
             calls.add("resolutions " + caseIds);
             return stamps;
+        }
+    }
+
+    private static final class Parametros implements InspectionParameterDaoLocal {
+
+        @Override
+        public Integer defenseDeadlineDays() {
+            return 10;
+        }
+
+        @Override
+        public uy.carga.domain.InspectionParameter find() {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public uy.carga.domain.InspectionParameter save(uy.carga.domain.InspectionParameter parameter) {
+            throw new UnsupportedOperationException();
         }
     }
 

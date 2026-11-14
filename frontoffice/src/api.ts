@@ -312,7 +312,7 @@ export function listDrivers() {
 }
 
 export function loadCompanies() {
-  return request<CompanyOption[]>('/api/companies');
+  return request<CompanyOption[]>('/api/official/companies');
 }
 
 export async function linkCompany(companyId: number, role: Role) {

@@ -8,5 +8,6 @@ export const NOTICES = {
   read: 'Leído',
   markError: 'No se pudo marcar el aviso como leído.',
   generated: 'Caso generado',
+  defense: 'Descargo presentado',
   resolved: 'Caso resuelto',
 } as const;

@@ -19,6 +19,9 @@ public class CaseSummary {
     private final LocalDate notificationDate;
     private final Instant resolvedAt;
     private final String resolvedBy;
+    private final Long waybillId;
+    private final LocalDate deadlineDate;
+    private final boolean deadlineOpen;
 
     public CaseSummary(
             Long id,
@@ -31,7 +34,10 @@ public class CaseSummary {
             String licensePlate,
             LocalDate notificationDate,
             Instant resolvedAt,
-            String resolvedBy) {
+            String resolvedBy,
+            Long waybillId,
+            LocalDate deadlineDate,
+            boolean deadlineOpen) {
         this.id = id;
         this.type = type;
         this.status = status;
@@ -43,6 +49,9 @@ public class CaseSummary {
         this.notificationDate = notificationDate;
         this.resolvedAt = resolvedAt;
         this.resolvedBy = resolvedBy;
+        this.waybillId = waybillId;
+        this.deadlineDate = deadlineDate;
+        this.deadlineOpen = deadlineOpen;
     }
 
     public Long getId() {
@@ -99,5 +108,26 @@ public class CaseSummary {
     @JsonbProperty("funcionario")
     public String getResolvedBy() {
         return resolvedBy;
+    }
+
+    /** Guía del viaje, si el caso la tiene. Nula en viaje sin guía o cuando no se pudo determinar. */
+    @JsonbProperty("guiaId")
+    public Long getWaybillId() {
+        return waybillId;
+    }
+
+    /**
+     * Último día inclusive del plazo de descargo. Nulo si el caso no tiene fecha de notificación.
+     * La cuenta es la de {@link uy.carga.domain.DefenseDeadline}.
+     */
+    @JsonbProperty("plazoHasta")
+    public LocalDate getDeadlineDate() {
+        return deadlineDate;
+    }
+
+    /** Verdadero solo con el caso notificado y el plazo todavía abierto. */
+    @JsonbProperty("plazoVigente")
+    public boolean isDeadlineOpen() {
+        return deadlineOpen;
     }
 }

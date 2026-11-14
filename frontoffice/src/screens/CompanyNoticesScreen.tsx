@@ -12,7 +12,13 @@ function when(value: string): string {
 }
 
 function typeLabel(type: CompanyNotificationType): string {
-  return type === 'CASO_RESUELTO' ? NOTICES.resolved : NOTICES.generated;
+  if (type === 'CASO_RESUELTO') {
+    return NOTICES.resolved;
+  }
+  if (type === 'DESCARGO_PRESENTADO') {
+    return NOTICES.defense;
+  }
+  return NOTICES.generated;
 }
 
 export function CompanyNoticesScreen({ onSignedOut }: { onSignedOut: (message?: string) => void }) {

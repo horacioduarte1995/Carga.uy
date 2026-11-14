@@ -587,6 +587,16 @@ button.card.is-open {
 .badge-en-descargo { background: #fbf3e4; color: #8a5a00; border-color: #ead7a8; }
 .badge-confirmada { background: #fdecec; color: #9b2c2c; border-color: #f0c2c2; }
 .badge-desestimada { background: #e8f6ee; color: #1b7f4e; border-color: #b7e0c8; }
+.badge-plazo-vigente { background: #e8f6ee; color: #1b7f4e; border-color: #b7e0c8; }
+.badge-plazo-vencido { background: #fdecec; color: #9b2c2c; border-color: #f0c2c2; }
+
+.case-table {
+  overflow-x: auto;
+}
+
+.case-evidence td {
+  background: #f7f9fb;
+}
 
 .inbox-type {
   display: inline-flex;

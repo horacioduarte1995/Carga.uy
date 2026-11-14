@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { getMyCase, messageOf, registerDefense, RequestError } from '../api';
-import { caseStatusLabel, caseTypeLabel } from '../labels';
+import { caseDeadlineLabel, caseStatusLabel, caseTypeLabel } from '../labels';
 import type { CaseDetail } from '../types';
 
 export function CitizenCaseScreen({
@@ -99,13 +99,21 @@ export function CitizenCaseScreen({
       {notice && <p className="ok">{notice}</p>}
       {error && <p className="error">{error}</p>}
       <p>Tipo: {caseTypeLabel(detail.tipo)}</p>
-      <p>Estado: {caseStatusLabel(detail.estado)}</p>
+      <p>
+        Estado:{' '}
+        <span className={`badge badge-${detail.estado.toLowerCase().replace(/_/g, '-')}`}>
+          {caseStatusLabel(detail.estado)}
+        </span>
+      </p>
+      <p>Matrícula: {detail.matricula ?? '—'}</p>
+      <p>Guía: {detail.guiaId ?? 'Sin viaje asociado'}</p>
       <p>Notificado: {detail.fechaNotificacion ?? '—'}</p>
+      <p>Plazo: {caseDeadlineLabel(detail.estado, detail.plazoVigente, detail.plazoHasta).text}</p>
       <h3>Evidencia</h3>
       <p className="texto">{detail.evidencia?.trim() ? detail.evidencia : 'Sin evidencia cargada.'}</p>
       <h3>Descargo</h3>
       {detail.descargo?.trim() && <p className="texto">{detail.descargo}</p>}
-      {detail.estado === 'NOTIFICADA' && (
+      {detail.estado === 'NOTIFICADA' && detail.plazoVigente && (
         <form onSubmit={(event) => void submit(event)}>
           <label>
             Texto del descargo
@@ -118,6 +126,7 @@ export function CitizenCaseScreen({
           </div>
         </form>
       )}
+      {detail.estado === 'NOTIFICADA' && !detail.plazoVigente && <p>El plazo de descargo está vencido.</p>}
       {!detail.descargo?.trim() && detail.estado !== 'NOTIFICADA' && <p>No hay descargo.</p>}
       {detail.fundamento?.trim() && (
         <>
