@@ -71,8 +71,6 @@ export function PublicStatisticsScreen() {
     };
   }, [industry, cargoType]);
 
-  const threshold = data?.threshold ?? 5;
-
   return (
     <section>
       <h2>Información pública</h2>
