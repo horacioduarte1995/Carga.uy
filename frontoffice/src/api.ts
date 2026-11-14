@@ -32,7 +32,7 @@ import type {
   VehicleInput,
   PublicPermit,
   PublicStatistics,
-  VehiclePermit,
+  PermitOverview,
   Waybill,
   WaybillInput,
 } from './types';
@@ -152,9 +152,14 @@ export function createOfficialCompany(input: CompanyInput) {
   return request<Company>('/api/official/companies', { method: 'POST', body: JSON.stringify(input) });
 }
 
-// RF-08: los vehículos de todas las empresas con el estado de su PNC y su ITV
-export function listVehiclePermits() {
-  return request<VehiclePermit[]>('/api/official/vehicles');
+// RF-08: los totales y una página de empresas con cuántos vehículos tienen el PNC o la ITV
+// vencidos, sin dato o por vencer. page empieza en 0
+export function getPermitOverview(search: string, page: number) {
+  const params = new URLSearchParams({ page: String(page) });
+  if (search) {
+    params.set('q', search);
+  }
+  return request<PermitOverview>(`/api/official/permits?${params}`);
 }
 
 // Consulta pública, sin sesión: RUT o Nro. de empresa

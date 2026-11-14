@@ -657,11 +657,17 @@ button.card.is-open {
   }
 }
 
-/* Casilla con el texto al lado, no abajo */
-label.check input {
-  display: inline;
-  width: auto;
-  margin: 0 6px 0 0;
+/* Anterior / Siguiente con el texto en el medio */
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 12px;
+}
+
+.pager button {
+  margin: 0;
 }
 
 /* RF-08: estado del PNC y la ITV */

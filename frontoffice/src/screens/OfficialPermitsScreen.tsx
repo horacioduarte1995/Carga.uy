@@ -1,68 +1,31 @@
-import { useEffect, useState } from 'react';
-import { listVehiclePermits, messageOf, RequestError } from '../api';
-import { permitStatusLabel } from '../labels';
-import type { PermitStatus, VehiclePermit } from '../types';
+import { useEffect, useState, type FormEvent } from 'react';
+import { getPermitOverview, messageOf, RequestError } from '../api';
+import type { PermitOverview } from '../types';
 
-// YYYY-MM-DD a DD/MM/YYYY
-function day(date: string): string {
-  const [year, month, dayOfMonth] = date.split('-');
-  return `${dayOfMonth}/${month}/${year}`;
+// En rojo o naranja si hay alguno; en cero, sin color
+function Count({ value, tone }: { value: number; tone: 'expired' | 'expiring' }) {
+  return <span className={value > 0 ? `permit permit-${tone}` : undefined}>{value}</span>;
 }
 
-function needsAttention(vehicle: VehiclePermit): boolean {
-  return vehicle.pncStatus !== 'VALID' || vehicle.itvStatus !== 'VALID';
-}
-
-// Vencido o sin dato pesa más que por vencer: es lo que hace que un viaje abra un caso
-function hasProblem(vehicle: VehiclePermit): boolean {
-  const bad: PermitStatus[] = ['EXPIRED', 'MISSING'];
-  return bad.includes(vehicle.pncStatus) || bad.includes(vehicle.itvStatus);
-}
-
-// La fecha de vigencia y su estado. El estado lo calcula el central (RF-08)
-export function PermitCell({
-  validUntil,
-  status,
-  feminine = false,
-}: {
-  validUntil: string | null;
-  status: PermitStatus;
-  feminine?: boolean;
-}) {
-  return (
-    <>
-      {validUntil && <>{day(validUntil)} </>}
-      <span className={`permit permit-${status.toLowerCase()}`}>{permitStatusLabel(status, feminine)}</span>
-    </>
-  );
-}
-
-// Agrupa respetando el orden del central: por empresa y matrícula
-function byCompany(vehicles: VehiclePermit[]): { companyId: number; companyName: string; vehicles: VehiclePermit[] }[] {
-  const groups: { companyId: number; companyName: string; vehicles: VehiclePermit[] }[] = [];
-  for (const vehicle of vehicles) {
-    const last = groups[groups.length - 1];
-    if (last && last.companyId === vehicle.companyId) {
-      last.vehicles.push(vehicle);
-    } else {
-      groups.push({ companyId: vehicle.companyId, companyName: vehicle.companyName, vehicles: [vehicle] });
-    }
-  }
-  return groups;
-}
-
-// RF-08: el funcionario fiscaliza los permisos y el estado de los vehículos de todas las empresas
+// RF-08: el funcionario busca una empresa y ve cuántos de sus vehículos tienen el PNC o la ITV
+// vencidos, sin dato o por vencer; el detalle de cada vehículo está en la ficha de la empresa.
+// El central cuenta y pagina, así que con miles de empresas se traen 20 por vez.
 export function OfficialPermitsScreen({ onSignedOut }: { onSignedOut: (message?: string) => void }) {
-  const [vehicles, setVehicles] = useState<VehiclePermit[] | null>(null);
+  const [draft, setDraft] = useState('');
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(0);
+  const [overview, setOverview] = useState<PermitOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [onlyAttention, setOnlyAttention] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
-    listVehiclePermits()
+    setLoading(true);
+    setError(null);
+    getPermitOverview(search, page)
       .then((loaded) => {
         if (active) {
-          setVehicles(loaded);
+          setOverview(loaded);
         }
       })
       .catch((err: unknown) => {
@@ -73,73 +36,117 @@ export function OfficialPermitsScreen({ onSignedOut }: { onSignedOut: (message?:
           onSignedOut('La sesión venció. Entrá de nuevo.');
           return;
         }
-        setError(messageOf(err, 'No se pudieron cargar los vehículos.'));
+        setError(messageOf(err, 'No se pudieron cargar los permisos.'));
+      })
+      .finally(() => {
+        if (active) {
+          setLoading(false);
+        }
       });
     return () => {
       active = false;
     };
-  }, [onSignedOut]);
+  }, [search, page, onSignedOut]);
 
-  const shown = vehicles === null ? [] : vehicles.filter((vehicle) => !onlyAttention || needsAttention(vehicle));
-  const withProblems = vehicles?.filter(hasProblem).length ?? 0;
-  const expiring = vehicles?.filter((vehicle) => needsAttention(vehicle) && !hasProblem(vehicle)).length ?? 0;
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSearch(draft.trim());
+    setPage(0);
+  }
+
+  function showAll() {
+    setDraft('');
+    setSearch('');
+    setPage(0);
+  }
+
+  const totals = overview?.totals;
+  const matching = overview?.matchingCompanies ?? 0;
+  const from = overview && matching > 0 ? overview.page * overview.pageSize + 1 : 0;
+  const to = overview ? Math.min((overview.page + 1) * overview.pageSize, matching) : 0;
 
   return (
     <>
       <h2>Permisos y vehículos</h2>
       <p>
         Vigencia del Permiso Nacional de Circulación (PNC) y de la Inspección Técnica Vehicular (ITV) de los vehículos
-        de cada empresa. «Por vencer» quiere decir que vence en los próximos 30 días.
+        de cada empresa. Buscá una empresa y entrá a su ficha para ver cada vehículo. «Por vencer» quiere decir que vence
+        en los próximos 30 días.
       </p>
-      {error && <p className="error">{error}</p>}
-      {!vehicles && !error && <p>Cargando…</p>}
-      {vehicles && (
-        <>
-          <p>
-            <strong>{vehicles.length}</strong> vehículos: <strong>{vehicles.length - withProblems - expiring}</strong> al
-            día, <strong>{expiring}</strong> por vencer y <strong>{withProblems}</strong> con algún documento vencido o
-            sin dato.
-          </p>
-          <label className="check">
-            <input type="checkbox" checked={onlyAttention} onChange={(event) => setOnlyAttention(event.target.checked)} />
-            Mostrar solo los que requieren atención
-          </label>
-          {shown.length === 0 && (
-            <p>{onlyAttention ? 'Todos los vehículos tienen el PNC y la ITV al día.' : 'No hay vehículos registrados.'}</p>
+      {totals && (
+        <p>
+          En total, <strong>{totals.vehicles}</strong> vehículos: <strong>{totals.upToDate}</strong> al día,{' '}
+          <strong>{totals.expiring}</strong> por vencer y <strong>{totals.withProblems}</strong> con algún documento
+          vencido o sin dato.
+        </p>
+      )}
+      <form role="search" onSubmit={submit}>
+        <label>
+          Buscar empresa
+          <input
+            type="search"
+            value={draft}
+            maxLength={100}
+            placeholder="Nombre, RUT, Nro. de empresa o matrícula"
+            onChange={(event) => setDraft(event.target.value)}
+          />
+        </label>
+        <div className="actions">
+          <button type="submit">Buscar</button>
+          {search && (
+            <button type="button" onClick={showAll}>
+              Ver todas
+            </button>
           )}
-          {byCompany(shown).map((group) => (
-            <section key={group.companyId}>
-              <h3>
-                <a href={`#/empresas/${group.companyId}`}>{group.companyName}</a>
-              </h3>
-              <table>
-                <thead>
-                  <tr>
-                    <th>Matrícula</th>
-                    <th>Marca y modelo</th>
-                    <th>N° de PNC</th>
-                    <th>PNC vigente hasta</th>
-                    <th>ITV vigente hasta</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {group.vehicles.map((vehicle) => (
-                    <tr key={vehicle.vehicleId}>
-                      <td>{vehicle.licensePlate}</td>
-                      <td>{[vehicle.brand, vehicle.model].filter(Boolean).join(' ')}</td>
-                      <td>{vehicle.pncNumber ?? ''}</td>
-                      <td>
-                        <PermitCell validUntil={vehicle.pncValidUntil} status={vehicle.pncStatus} />
-                      </td>
-                      <td>
-                        <PermitCell validUntil={vehicle.itvValidUntil} status={vehicle.itvStatus} feminine />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </section>
-          ))}
+        </div>
+      </form>
+      {error && <p className="error">{error}</p>}
+      {!overview && !error && <p>Cargando…</p>}
+      {overview && overview.companies.length === 0 && (
+        <p>{search ? `No hay empresas que coincidan con «${search}».` : 'No hay empresas registradas.'}</p>
+      )}
+      {overview && overview.companies.length > 0 && (
+        <>
+          <table>
+            <thead>
+              <tr>
+                <th>Empresa</th>
+                <th>RUT</th>
+                <th>Vehículos</th>
+                <th>Vencidos o sin dato</th>
+                <th>Por vencer</th>
+              </tr>
+            </thead>
+            <tbody>
+              {overview.companies.map((company) => (
+                <tr key={company.companyId}>
+                  <td>
+                    <a href={`#/empresas/${company.companyId}`}>{company.name}</a>
+                  </td>
+                  <td>{company.rut}</td>
+                  <td>{company.counts.vehicles}</td>
+                  <td>
+                    <Count value={company.counts.withProblems} tone="expired" />
+                  </td>
+                  <td>
+                    <Count value={company.counts.expiring} tone="expiring" />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="pager">
+            <button type="button" disabled={loading || overview.page === 0} onClick={() => setPage(overview.page - 1)}>
+              Anterior
+            </button>
+            <span>
+              Empresas {from} a {to} de {matching}
+              {search && ` que coinciden con «${search}»`}
+            </span>
+            <button type="button" disabled={loading || to >= matching} onClick={() => setPage(overview.page + 1)}>
+              Siguiente
+            </button>
+          </div>
         </>
       )}
     </>

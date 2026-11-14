@@ -3,6 +3,7 @@ package uy.carga.business;
 import org.junit.jupiter.api.Test;
 import uy.carga.business.dto.CompanyDetailView;
 import uy.carga.business.dto.CompanyView;
+import uy.carga.business.dto.PermitOverview;
 import uy.carga.business.dto.PublicPermitView;
 import uy.carga.business.dto.VehiclePermitView;
 import uy.carga.business.exception.AccessDeniedException;
@@ -45,32 +46,60 @@ class CompanyServiceTest {
                 () -> service.create(CITIZEN, "214567890012", "Transportes S.A.", null, null, null));
         assertThrows(AccessDeniedException.class, () -> service.detail(CITIZEN, 1L));
         assertThrows(AccessDeniedException.class, () -> service.list(null));
-        assertThrows(AccessDeniedException.class, () -> service.vehiclePermits(CITIZEN));
+        assertThrows(AccessDeniedException.class, () -> service.permitOverview(CITIZEN, null, 0));
+    }
+
+    // RF-08: el detalle de cada vehículo está en la ficha. Fechas lejos de los bordes, porque la
+    // ficha usa el día de hoy
+    @Test
+    void theCompanyDetailHasThePermitStatusOfEachVehicle() throws Exception {
+        LocalDate today = LocalDate.now(java.time.ZoneId.of("America/Montevideo"));
+        CompanyView created = service.create(OFFICIAL, "214567890012", "Transportes del Este S.A.", "Del Este",
+                null, null);
+        Company company = dao.find(created.id());
+        dao.vehicle("STP 4521", company, today.plusYears(1), today.minusDays(3));
+        dao.vehicle("ABC 1234", company, null, today.plusDays(10));
+
+        List<VehiclePermitView> vehicles = service.detail(OFFICIAL, created.id()).vehicles();
+
+        assertEquals("Del Este", vehicles.get(0).companyName());
+        assertEquals(PermitStatus.VALID, vehicles.get(0).pncStatus());
+        assertEquals(PermitStatus.EXPIRED, vehicles.get(0).itvStatus());
+        assertEquals(PermitStatus.MISSING, vehicles.get(1).pncStatus());
+        assertEquals(PermitStatus.EXPIRING, vehicles.get(1).itvStatus());
+    }
+
+    // Las cuentas las hace la base (CompanyDaoIT): acá, que el servicio pide la página y los totales
+    @Test
+    void theOverviewAsksForOnePageOfCompaniesAndTheTotals() throws Exception {
+        LocalDate today = LocalDate.of(2026, 11, 14);
+
+        PermitOverview overview = service.permitOverview(OFFICIAL, "  litoral ", 2, today);
+
+        assertEquals("litoral", dao.search);
+        assertEquals(today, dao.today);
+        assertEquals(today.plusDays(30), dao.expiringUntil);
+        assertEquals(40, dao.first);
+        assertEquals(20, dao.max);
+        assertEquals(MemoryDao.TOTALS, overview.totals());
+        assertEquals(List.of(MemoryDao.ROW), overview.companies());
+        assertEquals(41, overview.matchingCompanies());
+        assertEquals(2, overview.page());
+        assertEquals(20, overview.pageSize());
     }
 
     @Test
-    void theVehiclesOfAllCompaniesComeWithThePermitStatus() throws Exception {
-        LocalDate today = LocalDate.of(2026, 11, 9);
-        Company north = company(1L, "Transportes del Norte S.A.", null);
-        Company east = company(2L, "Transportes del Este S.A.", "Del Este");
-        dao.vehicle("STP 4521", north, today.plusYears(1), today.minusDays(3));
-        dao.vehicle("ABC 1234", east, null, today.plusDays(10));
-        dao.vehicle("AAA 0001", north, today.plusDays(30), today.plusMonths(6));
+    void aBlankSearchIsAllCompaniesAndANegativePageIsTheFirst() throws Exception {
+        PermitOverview overview = service.permitOverview(OFFICIAL, "   ", -3, LocalDate.of(2026, 11, 14));
 
-        List<VehiclePermitView> permits = service.vehiclePermits(OFFICIAL, today);
+        assertNull(dao.search);
+        assertEquals(0, dao.first);
+        assertEquals(0, overview.page());
+    }
 
-        // Por empresa (nombre público si tiene) y después por matrícula
-        assertEquals(List.of("ABC 1234", "AAA 0001", "STP 4521"),
-                permits.stream().map(VehiclePermitView::licensePlate).toList());
-        VehiclePermitView eastTruck = permits.get(0);
-        assertEquals("Del Este", eastTruck.companyName());
-        assertEquals(2L, eastTruck.companyId());
-        assertEquals(PermitStatus.MISSING, eastTruck.pncStatus());
-        assertEquals(PermitStatus.EXPIRING, eastTruck.itvStatus());
-        assertEquals("Transportes del Norte S.A.", permits.get(2).companyName());
-        assertEquals(PermitStatus.VALID, permits.get(2).pncStatus());
-        assertEquals(PermitStatus.EXPIRED, permits.get(2).itvStatus());
-        assertEquals(PermitStatus.EXPIRING, permits.get(1).pncStatus());
+    @Test
+    void theUpToDateVehiclesAreTheRest() {
+        assertEquals(new PermitOverview.Counts(60, 48, 1, 11), PermitOverview.Counts.of(60, 1, 11));
     }
 
     @Test
@@ -223,14 +252,6 @@ class CompanyServiceTest {
                 && detail.cases().isEmpty());
     }
 
-    private static Company company(Long id, String name, String publicName) {
-        Company company = new Company();
-        company.setId(id);
-        company.setName(name);
-        company.setPublicName(publicName);
-        return company;
-    }
-
     private static CompanyServiceBean service(CompanyDaoLocal dao) {
         try {
             CompanyServiceBean service = new CompanyServiceBean();
@@ -348,9 +369,35 @@ class CompanyServiceTest {
             return vehicles;
         }
 
+        // RF-08: anota lo que le pidió el servicio y devuelve valores fijos
+        static final PermitOverview.Counts TOTALS = PermitOverview.Counts.of(60, 1, 11);
+        static final PermitOverview.CompanyRow ROW = new PermitOverview.CompanyRow(1L, "Transportes del Litoral S.A.",
+                "214567890012", PermitOverview.Counts.of(7, 0, 6));
+        String search = "sin llamar";
+        LocalDate today;
+        LocalDate expiringUntil;
+        int first = -1;
+        int max = -1;
+
         @Override
-        public List<Vehicle> listAllVehicles() {
-            return vehicles;
+        public List<PermitOverview.CompanyRow> permitCounts(String search, LocalDate today, LocalDate expiringUntil,
+                                                            int first, int max) {
+            this.search = search;
+            this.today = today;
+            this.expiringUntil = expiringUntil;
+            this.first = first;
+            this.max = max;
+            return List.of(ROW);
+        }
+
+        @Override
+        public long countCompanies(String search) {
+            return 41;
+        }
+
+        @Override
+        public PermitOverview.Counts permitTotals(LocalDate today, LocalDate expiringUntil) {
+            return TOTALS;
         }
 
         @Override

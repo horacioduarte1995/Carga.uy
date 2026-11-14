@@ -1,7 +1,7 @@
 import { FormEvent, useState } from 'react';
 import { lookupPublicPermits, messageOf } from '../api';
 import type { PublicPermit } from '../types';
-import { PermitCell } from './OfficialPermitsScreen';
+import { PermitCell } from './PermitCell';
 
 function displayName(permit: PublicPermit): string {
   return permit.publicName?.trim() || permit.name;

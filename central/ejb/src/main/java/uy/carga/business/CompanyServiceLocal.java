@@ -4,8 +4,8 @@ import jakarta.ejb.Local;
 import java.util.List;
 import uy.carga.business.dto.CompanyDetailView;
 import uy.carga.business.dto.CompanyView;
+import uy.carga.business.dto.PermitOverview;
 import uy.carga.business.dto.PublicPermitView;
-import uy.carga.business.dto.VehiclePermitView;
 import uy.carga.business.exception.AccessDeniedException;
 import uy.carga.business.exception.BusinessException;
 
@@ -26,10 +26,12 @@ public interface CompanyServiceLocal {
     CompanyDetailView detail(Actor actor, Long companyId) throws AccessDeniedException, BusinessException;
 
     /**
-     * RF-08: los vehículos de todas las empresas con el estado de su PNC y su ITV al día de hoy,
-     * ordenados por empresa y matrícula.
+     * RF-08: cuántos vehículos tienen el PNC o la ITV vencidos, sin fecha o por vencer, en total
+     * y por empresa, al día de hoy. Las empresas van por nombre, de a 20 por página (page empieza
+     * en 0); search filtra por nombre, Nro. de empresa, RUT o matrícula. El detalle de cada
+     * vehículo está en detail.
      */
-    List<VehiclePermitView> vehiclePermits(Actor actor) throws AccessDeniedException;
+    PermitOverview permitOverview(Actor actor, String search, int page) throws AccessDeniedException;
 
     /**
      * Consulta pública: el permiso y la ITV de una transportista y sus vehículos, sin sesión.

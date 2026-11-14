@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { assignCompanyUser, getOfficialCompany, messageOf, RequestError } from '../api';
 import { caseStatusLabel, caseTypeLabel, roleLabel } from '../labels';
 import type { CompanyDetail } from '../types';
-import { PermitCell } from './OfficialPermitsScreen';
+import { PermitCell } from './PermitCell';
 
 function whenInUruguay(iso: string): string {
   return new Date(iso).toLocaleString('es-UY', { timeZone: 'America/Montevideo', dateStyle: 'short', timeStyle: 'short' });

@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.logging.Logger;
 import uy.carga.business.dto.CompanyDetailView;
 import uy.carga.business.dto.CompanyView;
+import uy.carga.business.dto.PermitOverview;
 import uy.carga.business.dto.PublicPermitView;
 import uy.carga.business.dto.VehiclePermitView;
 import uy.carga.business.exception.AccessDeniedException;
@@ -34,9 +35,9 @@ public class CompanyServiceBean implements CompanyServiceLocal {
 
     private static final Logger LOG = Logger.getLogger(CompanyServiceBean.class.getName());
     private static final ZoneId URUGUAY = ZoneId.of("America/Montevideo");
-    private static final Comparator<VehiclePermitView> BY_COMPANY_AND_PLATE = Comparator
-            .comparing(VehiclePermitView::companyName, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
-            .thenComparing(VehiclePermitView::licensePlate, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER));
+    /** RF-08: empresas por página en el panorama de permisos. */
+    static final int PERMIT_PAGE_SIZE = 20;
+    private static final int SEARCH_MAX = 100;
 
     @EJB
     private CompanyDaoLocal dao;
@@ -87,17 +88,29 @@ public class CompanyServiceBean implements CompanyServiceLocal {
     }
 
     @Override
-    public List<VehiclePermitView> vehiclePermits(Actor actor) throws AccessDeniedException {
-        return vehiclePermits(actor, today());
+    public PermitOverview permitOverview(Actor actor, String search, int page) throws AccessDeniedException {
+        return permitOverview(actor, search, page, today());
     }
 
     // La fecha aparte para que las pruebas no dependan del día en que corren
-    List<VehiclePermitView> vehiclePermits(Actor actor, LocalDate today) throws AccessDeniedException {
+    PermitOverview permitOverview(Actor actor, String search, int page, LocalDate today)
+            throws AccessDeniedException {
         requireOfficial(actor);
-        return dao.listAllVehicles().stream()
-                .map(vehicle -> permit(vehicle, today))
-                .sorted(BY_COMPANY_AND_PLATE)
-                .toList();
+        String cleanSearch = search(search);
+        int cleanPage = Math.max(page, 0);
+        LocalDate expiringUntil = today.plusDays(PermitStatus.EXPIRING_DAYS);
+        return new PermitOverview(dao.permitTotals(today, expiringUntil),
+                dao.permitCounts(cleanSearch, today, expiringUntil, cleanPage * PERMIT_PAGE_SIZE, PERMIT_PAGE_SIZE),
+                dao.countCompanies(cleanSearch), cleanPage, PERMIT_PAGE_SIZE);
+    }
+
+    // Vacía es sin búsqueda; larga se corta, que nadie escribe 100 letras para buscar una empresa
+    private static String search(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.length() > SEARCH_MAX ? trimmed.substring(0, SEARCH_MAX) : trimmed;
     }
 
     @Override

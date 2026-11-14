@@ -93,6 +93,31 @@ export interface PublicStatistics {
   cargoTypes: string[];
 }
 
+// RF-08: vehículos por su peor documento. withProblems: alguno vencido o sin fecha; expiring:
+// ninguno vencido pero alguno vence en los próximos 30 días; upToDate: el resto
+export interface PermitCounts {
+  vehicles: number;
+  upToDate: number;
+  expiring: number;
+  withProblems: number;
+}
+
+export interface PermitCompanyRow {
+  companyId: number;
+  name: string;
+  rut: string;
+  counts: PermitCounts;
+}
+
+// Los totales son de todos los vehículos; companies, una página de las empresas que coinciden
+export interface PermitOverview {
+  totals: PermitCounts;
+  companies: PermitCompanyRow[];
+  matchingCompanies: number;
+  page: number;
+  pageSize: number;
+}
+
 // Consulta pública: una transportista y la vigencia del PNC y la ITV de sus vehículos
 export interface PublicPermit {
   rut: string;
