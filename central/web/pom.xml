@@ -99,6 +99,13 @@
             <scope>test</scope>
         </dependency>
 
+        <!-- Json.createObjectBuilder en TestLoginServlet: en el servidor lo trae WildFly -->
+        <dependency>
+            <groupId>org.eclipse.parsson</groupId>
+            <artifactId>parsson</artifactId>
+            <scope>test</scope>
+        </dependency>
+
         <!-- Response.status(...) necesita una implementación de JAX-RS: en el servidor la pone
             WildFly, y en las pruebas se usa la misma, RESTEasy, con la versión del BOM de WildFly -->
         <dependency>

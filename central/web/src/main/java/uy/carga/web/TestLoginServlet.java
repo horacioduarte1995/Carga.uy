@@ -33,12 +33,29 @@ public class TestLoginServlet extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        if (!devLoginEnabled()) {
+            resp.sendError(HttpServletResponse.SC_NOT_FOUND);
+            return;
+        }
         signIn(req, resp);
     }
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        if (!devLoginEnabled()) {
+            resp.sendError(HttpServletResponse.SC_NOT_FOUND);
+            return;
+        }
         signIn(req, resp);
+    }
+
+    /** Cerrado si la variable falta o no vale exactamente {@code true}. */
+    boolean devLoginEnabled() {
+        return "true".equals(environment("DEV_LOGIN_ENABLED"));
+    }
+
+    String environment(String name) {
+        return System.getenv(name);
     }
 
     private void signIn(HttpServletRequest req, HttpServletResponse resp) throws IOException {
