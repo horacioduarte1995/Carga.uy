@@ -226,7 +226,7 @@ export function BackofficeUsersScreen({ onSignedOut }: { onSignedOut: (message?:
               Ingresa con
               <select value={access} onChange={(event) => setAccess(event.target.value as 'password' | 'gubuy')}>
                 <option value="password">Usuario y contraseña</option>
-                <option value="gubuy">Usuario gub.uy</option>
+                <option value="gubuy">Keycloak</option>
               </select>
             </label>
             {access === 'password' ? (
@@ -371,7 +371,7 @@ export function BackofficeUsersScreen({ onSignedOut }: { onSignedOut: (message?:
                   <td>
                     <span className={pillClass(role)}>{roleName(role)}</span>
                   </td>
-                  <td>{row.kind === 'password' ? 'Usuario y contraseña' : 'Usuario gub.uy'}</td>
+                  <td>{row.kind === 'password' ? 'Usuario y contraseña' : 'Keycloak'}</td>
                   <td>
                     <span className={active ? 'user-state user-state-on' : 'user-state user-state-off'}>
                       <i />
@@ -417,9 +417,9 @@ export function BackofficeUsersScreen({ onSignedOut }: { onSignedOut: (message?:
 function GubuyPanel({ person, onClose }: { person: DirectoryPerson; onClose: () => void }) {
   return (
     <section className="users-panel">
-      <h3>{person.name || person.nationalId || 'Usuario gub.uy'}</h3>
+      <h3>{person.name || person.nationalId || 'Usuario Keycloak'}</h3>
       <p>
-        Entra con Usuario gub.uy
+        Entra con Keycloak
         {person.nationalId ? `, cédula ${person.nationalId}` : ''}.
         {person.companyName ? ` Empresa: ${person.companyName}.` : ''}
         {person.pending ? ' El rol se aplica cuando ingrese por primera vez.' : ''}
