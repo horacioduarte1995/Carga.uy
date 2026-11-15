@@ -67,36 +67,6 @@ WHERE license_plate = 'FIS-SEED-B'
 
 ---
 
-INSERT INTO citizen_profile (uid, name, email, role, company_id)
-SELECT 'dev-funcionario', 'Funcionario de prueba', 'dev-funcionario@prueba.local', 'OFFICIAL', NULL
-WHERE NOT EXISTS (SELECT 1 FROM citizen_profile WHERE uid = 'dev-funcionario');
-
----
-
-INSERT INTO citizen_profile (uid, name, email, role, company_id)
-SELECT 'dev-ciudadano-a', 'Ciudadano empresa A', 'dev-ciudadano-a@prueba.local', 'CITIZEN', e.id
-FROM company e
-WHERE e.rut = '214567890012'
-  AND NOT EXISTS (SELECT 1 FROM citizen_profile WHERE uid = 'dev-ciudadano-a');
-
----
-
-INSERT INTO citizen_profile (uid, name, email, role, company_id)
-SELECT 'dev-ciudadano-b', 'Ciudadano empresa B', 'dev-ciudadano-b@prueba.local', 'CITIZEN', e.id
-FROM company e
-WHERE e.rut = '219876540013'
-  AND NOT EXISTS (SELECT 1 FROM citizen_profile WHERE uid = 'dev-ciudadano-b');
-
----
-
-INSERT INTO citizen_profile (uid, name, email, role, company_id)
-SELECT 'dev-chofer', 'Chofer empresa A', 'dev-chofer@prueba.local', 'DRIVER', e.id
-FROM company e
-WHERE e.rut = '214567890012'
-  AND NOT EXISTS (SELECT 1 FROM citizen_profile WHERE uid = 'dev-chofer');
-
----
-
 -- Guías finalizadas de los casos que no son viaje sin guía ni desvío. El desvío ya tiene la suya.
 -- Viaje sin guía no lleva guía. Sin estas, el reporte los cuenta todos como "sin guía asociada".
 INSERT INTO waybill (company_id, industry_id, cargo_type_id, volume, trip_date, origin, destination,

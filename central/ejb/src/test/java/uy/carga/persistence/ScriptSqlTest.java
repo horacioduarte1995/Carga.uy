@@ -48,15 +48,11 @@ class ScriptSqlTest {
         List<String> statements = ScriptSql.statements(ScriptSql.read(ScriptSql.RESOURCE_SEED));
         String script = String.join("\n", statements);
 
-        assertEquals(34, statements.size());
+        assertEquals(30, statements.size());
         assertTrue(script.contains("ON CONFLICT (id) DO NOTHING"));
         assertTrue(script.contains("WHERE NOT EXISTS"));
         assertTrue(script.contains("214567890012"));
         assertTrue(script.contains("219876540013"));
-        assertTrue(script.contains("dev-funcionario"));
-        assertTrue(script.contains("dev-ciudadano-a"));
-        assertTrue(script.contains("dev-ciudadano-b"));
-        assertTrue(script.contains("dev-chofer"));
         assertTrue(script.contains("'DETECTADA'"));
         assertTrue(script.contains("'NOTIFICADA'"));
         assertTrue(script.contains("'EN_DESCARGO'"));
