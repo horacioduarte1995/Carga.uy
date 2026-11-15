@@ -1686,3 +1686,62 @@ button:disabled {
     font-size: 40px;
   }
 }
+
+.trip-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0 16px;
+}
+
+.trip-tabs button[aria-selected='true'] {
+  font-weight: bold;
+}
+
+.trip-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+  margin-bottom: 12px;
+}
+
+.route-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.route-legend span::before {
+  content: '';
+  display: inline-block;
+  width: 28px;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+.route-legend .planned::before {
+  border-top: 4px dashed #c47b2b;
+}
+
+.route-legend .tracked::before {
+  border-top: 4px solid #1f4e79;
+}
+
+.route-legend .deviation::before {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #9b2c2c;
+}
+
+.warn {
+  background: #fff6e8;
+  border: 1px solid #e0c48a;
+  padding: 8px 12px;
+}
+
+.warn-inline,
+.excess {
+  color: #8a1f11;
+  font-weight: bold;
+}

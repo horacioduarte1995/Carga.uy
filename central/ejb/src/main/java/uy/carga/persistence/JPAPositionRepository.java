@@ -3,6 +3,10 @@ package uy.carga.persistence;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
 import uy.carga.domain.Position;
 
 @ApplicationScoped
@@ -60,5 +64,78 @@ public class JPAPositionRepository implements PositionRepository {
                 """)
                 .setParameter("waybillId", waybillId)
                 .getSingleResult();
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public List<LastPosition> lastPositions(Collection<Long> waybillIds) {
+        if (waybillIds == null || waybillIds.isEmpty()) {
+            return List.of();
+        }
+        List<Object[]> rows = em.createNativeQuery("""
+                select distinct on (waybill_id)
+                    waybill_id,
+                    ST_Y(location::geometry),
+                    ST_X(location::geometry),
+                    to_char(measuredAt at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+                from position
+                where waybill_id in (:ids)
+                order by waybill_id, measuredAt desc
+                """)
+                .setParameter("ids", waybillIds)
+                .getResultList();
+        List<LastPosition> positions = new ArrayList<>(rows.size());
+        for (Object[] row : rows) {
+            positions.add(new LastPosition(
+                    ((Number) row[0]).longValue(),
+                    ((Number) row[1]).doubleValue(),
+                    ((Number) row[2]).doubleValue(),
+                    Instant.parse(row[3].toString())));
+        }
+        return positions;
+    }
+
+    @Override
+    public String plannedRouteGeoJson(Long waybillId) {
+        List<?> rows = em.createNativeQuery("""
+                select ST_AsGeoJSON(planned_route::geometry)
+                from waybill
+                where id = :id and planned_route is not null
+                """)
+                .setParameter("id", waybillId)
+                .getResultList();
+        if (rows.isEmpty() || rows.get(0) == null) {
+            return null;
+        }
+        return rows.get(0).toString();
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public List<RouteDeviation> deviations(Long waybillId, double toleranceMeters) {
+        List<Object[]> rows = em.createNativeQuery("""
+                select ST_Y(p.location::geometry),
+                       ST_X(p.location::geometry),
+                       to_char(p.measuredAt at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+                       ST_Distance(p.location, w.planned_route)
+                from position p
+                join waybill w on w.id = p.waybill_id
+                where p.waybill_id = :waybillId
+                  and w.planned_route is not null
+                  and ST_Distance(p.location, w.planned_route) > :tolerance
+                order by p.measuredAt
+                """)
+                .setParameter("waybillId", waybillId)
+                .setParameter("tolerance", toleranceMeters)
+                .getResultList();
+        List<RouteDeviation> deviations = new ArrayList<>(rows.size());
+        for (Object[] row : rows) {
+            deviations.add(new RouteDeviation(
+                    ((Number) row[0]).doubleValue(),
+                    ((Number) row[1]).doubleValue(),
+                    Instant.parse(row[2].toString()),
+                    ((Number) row[3]).doubleValue()));
+        }
+        return deviations;
     }
 }

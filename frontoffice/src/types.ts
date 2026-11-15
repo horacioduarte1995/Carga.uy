@@ -276,6 +276,61 @@ export interface RouteCollection {
   features: RouteFeature[];
 }
 
+export interface TripSummary {
+  id: number;
+  estado: WaybillStatus;
+  fecha: string;
+  origen: string;
+  destino: string;
+  empresaId: number;
+  empresa: string;
+  matricula: string | null;
+  latitud: number | null;
+  longitud: number | null;
+  ultimaPosicion: string | null;
+  pesajesDesactualizados: boolean;
+}
+
+export interface TripPage {
+  viajes: TripSummary[];
+  total: number;
+  pagina: number;
+  tamano: number;
+}
+
+export interface WeighingRow {
+  id: string;
+  matricula: string;
+  balanza: string;
+  fecha: string;
+  pesoBrutoKg: number;
+  exceso: boolean | null;
+  guiaId: number | null;
+  desactualizado: boolean;
+}
+
+export interface WeighingPage {
+  pesajes: WeighingRow[];
+  total: number;
+  pagina: number;
+  tamano: number;
+}
+
+export interface RouteDeviationPoint {
+  latitud: number;
+  longitud: number;
+  hora: string;
+  metros: number;
+}
+
+export interface TripDetail extends TripSummary {
+  pesajes: WeighingRow[];
+  recorrida: string;
+  prevista: string | null;
+  desvios: RouteDeviationPoint[];
+  toleranciaMetros: number;
+}
+
 export interface NamedRef {
   id: number;
   name: string;

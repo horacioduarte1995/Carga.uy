@@ -9,6 +9,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 import java.io.Serializable;
 import java.math.BigDecimal;
@@ -22,7 +23,10 @@ import org.locationtech.jts.geom.LineString;
 @Getter
 @Setter
 @Entity
-@Table(name = "waybill")
+@Table(name = "waybill", indexes = {
+        @Index(name = "waybill_status_trip_date", columnList = "status, trip_date"),
+        @Index(name = "waybill_vehicle", columnList = "vehicle_id")
+})
 public class Waybill implements Serializable {
 
     private static final long serialVersionUID = 1L;
@@ -125,6 +129,13 @@ public class Waybill implements Serializable {
      */
     @Column(name = "weighing_pending", nullable = false, columnDefinition = "boolean default false")
     private boolean weighingPending;
+
+    /**
+     * La última consulta de pesajes de un viaje en curso no pudo hacerse. Los pesajes ya
+     * guardados siguen valiendo; la pantalla avisa que pueden estar atrasados.
+     */
+    @Column(name = "weighing_stale", nullable = false, columnDefinition = "boolean default false")
+    private boolean weighingStale;
 
     public void changedFromFrontOffice() {
         version++;

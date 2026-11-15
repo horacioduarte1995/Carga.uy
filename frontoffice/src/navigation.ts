@@ -2,6 +2,9 @@ const ID = /^[1-9]\d*$/;
 
 export type OfficialView =
   | { name: 'ruta'; waybillId: string | null }
+  | { name: 'viajes' }
+  | { name: 'viaje'; id: number }
+  | { name: 'pesajes' }
   | { name: 'bandeja' }
   | { name: 'caso'; id: number }
   | { name: 'empresas' }
@@ -64,6 +67,15 @@ export function readPublicView(): PublicView | null {
 export function readOfficialView(): OfficialView {
   const [path, query = ''] = hashParts();
   const parts = path.split('/').filter(Boolean);
+  if (parts[0] === 'viajes' && parts[1] && ID.test(parts[1])) {
+    return { name: 'viaje', id: Number(parts[1]) };
+  }
+  if (parts[0] === 'viajes') {
+    return { name: 'viajes' };
+  }
+  if (parts[0] === 'pesajes') {
+    return { name: 'pesajes' };
+  }
   if (parts[0] === 'bandeja') {
     return { name: 'bandeja' };
   }
