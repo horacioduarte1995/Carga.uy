@@ -79,3 +79,17 @@ Sin `-q` corre el escenario del SAD, que es el que el plan trae por defecto.
 - **En el `.jtl` y en el reporte**, el pedido se llama `POST /positions (<escenario>)`.
 - **En el log**, la línea `Loading additional properties from: .../scenarios/<escenario>.properties`
   dice qué archivo se cargó, y la línea `with schedule ...` muestra el perfil de carga que usó.
+
+## Consultas del funcionario
+
+`official-trips.jmx` pega al listado de viajes y al de pesajes, que es el candidato al p95 de 500 ms.
+Cada hilo entra una vez con `POST /dev/login?perfil=funcionario` y después repite los dos GET.
+El central tiene que estar en el aire, con el login de desarrollo habilitado.
+
+```
+$JMETER -n -t load-test/official-trips.jmx -q load-test/scenarios/viajes.properties \
+  -l load-test/out/viajes.jtl -j load-test/out/viajes.log -e -o load-test/out/viajes-report
+```
+
+En el reporte HTML, el percentil 95 de `GET /api/official/trips` y de `GET /api/official/weighings`
+tiene que quedar por debajo de 500 ms.

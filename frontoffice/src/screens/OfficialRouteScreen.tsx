@@ -1,26 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { getRoute, messageOf, RequestError } from '../api';
+import { getOfficialTrip, messageOf, RequestError } from '../api';
 import { hourInUruguay } from '../labels';
-import { RouteMap, type RoutePoint } from '../RouteMap';
-import type { RouteCollection } from '../types';
+import { plannedLine, RouteMap, trackedPoints } from '../RouteMap';
+import type { TripDetail } from '../types';
 
 const WAYBILL_ID = /^[1-9]\d*$/;
-
-function pointsOf(route: RouteCollection): RoutePoint[] {
-  return route.features.flatMap((feature) => {
-    const coordinates = feature.geometry?.coordinates;
-    if (!coordinates) {
-      return [];
-    }
-    // GeoJSON trae [longitud, latitud]; el mapa espera [latitud, longitud].
-    const [lon, lat] = coordinates;
-    if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
-      return [];
-    }
-    const at = feature.properties?.measuredAt ?? '';
-    return [{ lat, lon, label: at ? hourInUruguay(at) : '' }];
-  });
-}
 
 export function OfficialRouteScreen({
   waybillId,
@@ -30,8 +14,7 @@ export function OfficialRouteScreen({
   onSignedOut: (message?: string) => void;
 }) {
   const [input, setInput] = useState(waybillId ?? '');
-  const [points, setPoints] = useState<RoutePoint[]>([]);
-  const [rows, setRows] = useState<{ at: string; lat: number; lon: number }[]>([]);
+  const [trip, setTrip] = useState<TripDetail | null>(null);
   const [status, setStatus] = useState('Ingresá el número de la Guía para ver por dónde pasó el vehículo.');
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -39,47 +22,36 @@ export function OfficialRouteScreen({
   useEffect(() => {
     setInput(waybillId ?? '');
     if (!waybillId) {
-      setPoints([]);
-      setRows([]);
+      setTrip(null);
       setFailed(false);
       setStatus('Ingresá el número de la Guía para ver por dónde pasó el vehículo.');
       return;
     }
-    setPoints([]);
-    setRows([]);
-
     let active = true;
+    setTrip(null);
     setFailed(false);
     setStatus(`Buscando la ruta de la Guía ${waybillId}…`);
-    getRoute(waybillId)
-      .then((route) => {
+    getOfficialTrip(Number(waybillId))
+      .then((detail) => {
         if (!active) {
           return;
         }
-        const next = pointsOf(route);
-        setPoints(next);
-        setRows(
-          next.map((point) => ({
-            at: point.label,
-            lat: point.lat,
-            lon: point.lon,
-          })),
-        );
-        if (next.length === 0) {
+        setTrip(detail);
+        const points = trackedPoints(detail.recorrida);
+        if (points.length === 0) {
           setStatus(`La Guía ${waybillId} todavía no tiene posiciones.`);
           return;
         }
-        const plural = next.length === 1 ? ' posición' : ' posiciones';
-        setStatus(
-          `Guía ${waybillId}: ${next.length}${plural}, de ${next[0].label} a ${next[next.length - 1].label}.`,
-        );
+        const from = hourInUruguay(points[0].label);
+        const to = hourInUruguay(points[points.length - 1].label);
+        const plural = points.length === 1 ? ' posición' : ' posiciones';
+        setStatus(`Guía ${waybillId}: ${points.length}${plural}, de ${from} a ${to}.`);
       })
       .catch((err: unknown) => {
         if (!active) {
           return;
         }
-        setPoints([]);
-        setRows([]);
+        setTrip(null);
         setFailed(true);
         if (err instanceof RequestError && err.status === 401) {
           onSignedOut(messageOf(err, 'La sesión venció. Entrá de nuevo como funcionario.'));
@@ -91,6 +63,29 @@ export function OfficialRouteScreen({
       active = false;
     };
   }, [waybillId, attempt, onSignedOut]);
+
+  useEffect(() => {
+    if (!waybillId || trip?.estado !== 'IN_PROGRESS' || String(trip.id) !== waybillId) {
+      return;
+    }
+    let active = true;
+    const timer = window.setInterval(() => {
+      getOfficialTrip(Number(waybillId))
+        .then((detail) => {
+          if (!active || String(detail.id) !== waybillId) {
+            return;
+          }
+          setTrip(detail);
+        })
+        .catch(() => {
+          // Se mantiene la ruta que ya se mostró.
+        });
+    }, 5000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [trip?.estado, trip?.id, waybillId]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -107,6 +102,17 @@ export function OfficialRouteScreen({
     }
     window.location.hash = next;
   }
+
+  const points = trackedPoints(trip?.recorrida).map((point) => ({
+    ...point,
+    label: point.label ? hourInUruguay(point.label) : '',
+  }));
+  const planned = plannedLine(trip?.prevista);
+  const deviations = (trip?.desvios ?? []).map((point) => ({
+    lat: point.latitud,
+    lon: point.longitud,
+    label: `Desvío · ${Math.round(point.metros)} m`,
+  }));
 
   return (
     <>
@@ -129,8 +135,23 @@ export function OfficialRouteScreen({
       <p id="route-status" role="status" className={failed ? 'error' : undefined}>
         {status}
       </p>
-      <RouteMap points={points} />
-      {rows.length > 0 && (
+      {trip?.pesajesDesactualizados && (
+        <p className="warn">Los pesajes guardados pueden estar desactualizados: Balanzas no respondió la última consulta.</p>
+      )}
+      {trip && (
+        <p className="route-legend">
+          <span className="planned">Ruta prevista</span>
+          <span className="tracked">Recorrida</span>
+          <span className="deviation">Desvío</span>
+        </p>
+      )}
+      <RouteMap points={points} planned={planned} deviations={deviations} />
+      {trip && (
+        <p>
+          <a href={`#/viajes/${trip.id}`}>Ver el viaje y los pesajes</a>
+        </p>
+      )}
+      {points.length > 0 && (
         <table>
           <thead>
             <tr>
@@ -141,10 +162,10 @@ export function OfficialRouteScreen({
             </tr>
           </thead>
           <tbody>
-            {rows.map((row, index) => (
-              <tr key={`${row.at}-${index}`}>
+            {points.map((row, index) => (
+              <tr key={`${row.label}-${index}`}>
                 <td>{index + 1}</td>
-                <td>{row.at}</td>
+                <td>{row.label}</td>
                 <td>{row.lat.toFixed(5)}</td>
                 <td>{row.lon.toFixed(5)}</td>
               </tr>

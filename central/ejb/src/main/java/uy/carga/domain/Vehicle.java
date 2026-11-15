@@ -7,6 +7,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 import java.io.Serializable;
 import java.time.LocalDate;
@@ -16,7 +17,7 @@ import lombok.Setter;
 @Getter
 @Setter
 @Entity
-@Table(name = "vehicle")
+@Table(name = "vehicle", indexes = @Index(name = "vehicle_license_plate", columnList = "license_plate"))
 public class Vehicle implements Serializable {
 
     private static final long serialVersionUID = 1L;

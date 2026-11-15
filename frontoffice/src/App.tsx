@@ -23,6 +23,9 @@ import { OfficialPermitsScreen } from './screens/OfficialPermitsScreen';
 import { PublicPermitScreen } from './screens/PublicPermitScreen';
 import { PublicStatisticsScreen } from './screens/PublicStatisticsScreen';
 import { OfficialRouteScreen } from './screens/OfficialRouteScreen';
+import { OfficialTripScreen } from './screens/OfficialTripScreen';
+import { OfficialTripsScreen } from './screens/OfficialTripsScreen';
+import { OfficialWeighingsScreen } from './screens/OfficialWeighingsScreen';
 import { VehiclesScreen } from './screens/VehiclesScreen';
 import { WaybillListScreen } from './screens/WaybillListScreen';
 import { LoginIcon, TruckMark } from './icons';
@@ -84,6 +87,15 @@ function pageTitle(
       return 'carga.uy - Perfil de la empresa';
     }
     return 'carga.uy — Vehículos';
+  }
+  if (official.name === 'viajes') {
+    return 'carga.uy - Viajes';
+  }
+  if (official.name === 'viaje') {
+    return 'carga.uy - Viaje';
+  }
+  if (official.name === 'pesajes') {
+    return 'carga.uy - Pesajes';
   }
   if (official.name === 'bandeja') {
     return 'carga.uy - Bandeja';
@@ -244,6 +256,12 @@ export function App() {
               <a href="#/validar" aria-current={publicView?.name === 'validar' ? 'page' : undefined}>
                 Validar permisos
               </a>
+              <a href="#/viajes" aria-current={!publicView && (official.name === 'viajes' || official.name === 'viaje') ? 'page' : undefined}>
+                Viajes
+              </a>
+              <a href="#/pesajes" aria-current={!publicView && official.name === 'pesajes' ? 'page' : undefined}>
+                Pesajes
+              </a>
               <a href="#/ruta" aria-current={!publicView && official.name === 'ruta' ? 'page' : undefined}>
                 Ruta del viaje
               </a>
@@ -378,6 +396,15 @@ export function App() {
           <CompanyNoticesScreen onSignedOut={signedOut} />
         )}
         {!publicView && session?.rol === 'DRIVER' && <DriverScreen onSignedOut={signedOut} />}
+        {!publicView && session?.rol === 'OFFICIAL' && official.name === 'viajes' && (
+          <OfficialTripsScreen onSignedOut={signedOut} />
+        )}
+        {!publicView && session?.rol === 'OFFICIAL' && official.name === 'viaje' && (
+          <OfficialTripScreen waybillId={official.id} onSignedOut={signedOut} />
+        )}
+        {!publicView && session?.rol === 'OFFICIAL' && official.name === 'pesajes' && (
+          <OfficialWeighingsScreen onSignedOut={signedOut} />
+        )}
         {!publicView && session?.rol === 'OFFICIAL' && official.name === 'ruta' && (
           <OfficialRouteScreen waybillId={official.waybillId} onSignedOut={signedOut} />
         )}

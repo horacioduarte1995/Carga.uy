@@ -7,11 +7,14 @@ import uy.carga.business.detection.Fact;
 import uy.carga.business.detection.FactDetector;
 import uy.carga.domain.Coordinates;
 import uy.carga.domain.InspectionParameter;
+import uy.carga.domain.RecordedWeighing;
 import uy.carga.domain.Vehicle;
 import uy.carga.domain.Waybill;
+import uy.carga.domain.WaybillStatus;
 import uy.carga.integration.weighing.WeighingGateway;
 import uy.carga.integration.weighing.WeighingLookup;
 import uy.carga.persistence.DetectionFinder;
+import uy.carga.persistence.RecordedWeighingDaoLocal;
 import uy.carga.persistence.WaybillDaoLocal;
 
 import java.lang.reflect.Field;
@@ -20,6 +23,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -135,6 +139,64 @@ class WeighingInspectorTest {
         assertTrue(stored.updated.isEmpty());
     }
 
+    @Test
+    void aFinishedTripStoresTheWeighingAndASecondLookupDoesNotDuplicateIt() throws Exception {
+        gateway.found("STP 4521", weighing("w1", "STP 4521"));
+        MemoryRecorded stored = new MemoryRecorded();
+        set(inspector, "recorded", stored);
+
+        inspector.checkFinished(1L, "STP 4521", OCT_15);
+        inspector.checkFinished(1L, "STP 4521", OCT_15);
+
+        assertEquals(1, stored.rows.size());
+        assertEquals(1L, stored.rows.get("w1").getWaybillId());
+        assertEquals(30_000d, stored.rows.get("w1").getGrossWeightKg());
+    }
+
+    @Test
+    void anUnavailableLookupDoesNotStoreAWeighing() throws Exception {
+        gateway.unavailable("STP 4521");
+        MemoryRecorded stored = new MemoryRecorded();
+        set(inspector, "recorded", stored);
+
+        assertTrue(inspector.checkFinished(1L, "STP 4521", OCT_15));
+        assertTrue(stored.rows.isEmpty());
+    }
+
+    @Test
+    void anInProgressTripIsMarkedStaleWhenBalanzasIsDown() throws Exception {
+        Waybill waybill = pendingWaybill("STP 4521");
+        waybill.setWeighingPending(false);
+        waybill.setStatus(WaybillStatus.IN_PROGRESS);
+        PollWaybills stored = new PollWaybills(waybill);
+        set(inspector, "waybills", stored);
+        gateway.unavailable("STP 4521");
+
+        inspector.pollInProgress();
+
+        assertTrue(waybill.isWeighingStale());
+        assertEquals(List.of(waybill), stored.updated);
+    }
+
+    @Test
+    void anInProgressTripStoresTheWeighingWhenBalanzasAnswers() throws Exception {
+        Waybill waybill = pendingWaybill("STP 4521");
+        waybill.setWeighingPending(false);
+        waybill.setWeighingStale(true);
+        waybill.setStatus(WaybillStatus.IN_PROGRESS);
+        PollWaybills trips = new PollWaybills(waybill);
+        MemoryRecorded stored = new MemoryRecorded();
+        set(inspector, "waybills", trips);
+        set(inspector, "recorded", stored);
+        gateway.found("STP 4521", weighing("w1", "STP 4521"));
+
+        inspector.pollInProgress();
+
+        assertFalse(waybill.isWeighingStale());
+        assertEquals("w1", stored.rows.get("w1").getId());
+        assertTrue(detector.inspected.isEmpty());
+    }
+
     private static Waybill pendingWaybill(String plate) {
         Vehicle vehicle = new Vehicle();
         vehicle.setLicensePlate(plate);
@@ -231,13 +293,17 @@ class WeighingInspectorTest {
         }
     }
 
-    private static final class MemoryWaybills implements WaybillDaoLocal {
+    private static class MemoryWaybills implements WaybillDaoLocal {
 
         private final List<Waybill> pending;
-        private final List<Waybill> updated = new ArrayList<>();
+        final List<Waybill> updated = new ArrayList<>();
 
-        private MemoryWaybills(Waybill waybill) {
+        MemoryWaybills(Waybill waybill) {
             pending = List.of(waybill);
+        }
+
+        List<Waybill> trips() {
+            return pending;
         }
 
         @Override
@@ -278,6 +344,46 @@ class WeighingInspectorTest {
 
         @Override
         public List<Waybill> pendingRoutes() {
+            throw new UnsupportedOperationException();
+        }
+    }
+
+    private static final class PollWaybills extends MemoryWaybills {
+
+        private PollWaybills(Waybill waybill) {
+            super(waybill);
+        }
+
+        @Override
+        public List<Waybill> inProgressForWeighing(int limit) {
+            return trips();
+        }
+    }
+
+    private static final class MemoryRecorded implements RecordedWeighingDaoLocal {
+
+        private final Map<String, RecordedWeighing> rows = new LinkedHashMap<>();
+
+        @Override
+        public void save(RecordedWeighing weighing) {
+            RecordedWeighing current = rows.get(weighing.getId());
+            if (current == null) {
+                rows.put(weighing.getId(), weighing);
+                return;
+            }
+            current.setGrossWeightKg(weighing.getGrossWeightKg());
+            current.setWaybillId(weighing.getWaybillId());
+        }
+
+        @Override
+        public List<RecordedWeighing> search(String platePattern, java.time.Instant fromInclusive,
+                                             java.time.Instant toExclusive, Long waybillId, int offset, int limit) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public long count(String platePattern, java.time.Instant fromInclusive, java.time.Instant toExclusive,
+                          Long waybillId) {
             throw new UnsupportedOperationException();
         }
     }

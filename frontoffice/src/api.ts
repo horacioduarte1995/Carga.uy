@@ -29,6 +29,8 @@ import type {
   PeripheralNodeKind,
   RouteCollection,
   Session,
+  TripDetail,
+  TripPage,
   Vehicle,
   VehicleInput,
   PublicPermit,
@@ -36,6 +38,7 @@ import type {
   PermitOverview,
   Waybill,
   WaybillInput,
+  WeighingPage,
 } from './types';
 
 export class RequestError extends Error {
@@ -161,6 +164,64 @@ export function getPermitOverview(search: string, page: number) {
     params.set('q', search);
   }
   return request<PermitOverview>(`/api/official/permits?${params}`);
+}
+
+export interface TripQuery {
+  status: 'IN_PROGRESS' | 'FINISHED';
+  desde: string;
+  hasta: string;
+  empresa: string;
+  matricula: string;
+  pagina: number;
+}
+
+export function listOfficialTrips(query: TripQuery) {
+  const params = new URLSearchParams({
+    status: query.status,
+    pagina: String(query.pagina),
+    tamano: '20',
+  });
+  if (query.desde) {
+    params.set('desde', query.desde);
+  }
+  if (query.hasta) {
+    params.set('hasta', query.hasta);
+  }
+  if (query.empresa) {
+    params.set('empresa', query.empresa);
+  }
+  if (query.matricula) {
+    params.set('matricula', query.matricula);
+  }
+  return request<TripPage>(`/api/official/trips?${params}`);
+}
+
+export function getOfficialTrip(id: number) {
+  return request<TripDetail>(`/api/official/trips/${id}`);
+}
+
+export interface WeighingQuery {
+  desde: string;
+  hasta: string;
+  matricula: string;
+  pagina: number;
+}
+
+export function listOfficialWeighings(query: WeighingQuery) {
+  const params = new URLSearchParams({
+    pagina: String(query.pagina),
+    tamano: '20',
+  });
+  if (query.desde) {
+    params.set('desde', query.desde);
+  }
+  if (query.hasta) {
+    params.set('hasta', query.hasta);
+  }
+  if (query.matricula) {
+    params.set('matricula', query.matricula);
+  }
+  return request<WeighingPage>(`/api/official/weighings?${params}`);
 }
 
 // Consulta pública, sin sesión: RUT o Nro. de empresa
