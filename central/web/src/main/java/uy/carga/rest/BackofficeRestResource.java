@@ -190,6 +190,12 @@ public class BackofficeRestResource {
 
     // Funcionarios (RF-07): el administrador da el rol por cédula, antes o después de que entre
     @GET
+    @Path("/directory")
+    public Response directory(@Context HttpServletRequest request) {
+        return call(request, actor -> Response.ok(assignments.listDirectory(actor)).build());
+    }
+
+    @GET
     @Path("/officials")
     public Response officials(@Context HttpServletRequest request) {
         return call(request, actor -> Response.ok(assignments.listOfficials(actor)).build());

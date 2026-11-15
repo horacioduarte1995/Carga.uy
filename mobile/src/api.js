@@ -1,18 +1,17 @@
 import { File } from 'expo-file-system';
-// gub.uy rechaza el cliente de prueba. Se vuelve a conectar cuando ID Uruguay lo acepte.
-// import * as Linking from 'expo-linking';
-// import * as WebBrowser from 'expo-web-browser';
+import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
 import { toPayload } from './queue';
 
-// WebBrowser.maybeCompleteAuthSession();
+WebBrowser.maybeCompleteAuthSession();
 
 const host = Platform.OS === 'android' ? '10.0.2.2' : 'localhost';
 
 export const API_ROOT = `http://${host}:8080`;
 
-// gub.uy tiene registrado exactamente este redirect, sin el host del emulador.
-const LOGIN_ROOT = 'http://localhost:8080';
+// El central arma el redirect con este mismo host. En Android es 10.0.2.2, que Keycloak tiene registrado.
+const LOGIN_ROOT = API_ROOT;
 
 export class ApiError extends Error {
   constructor(message, status) {
@@ -21,6 +20,25 @@ export class ApiError extends Error {
   }
 }
 
+export async function loginWithKeycloak() {
+  const returnUrl = Linking.createURL('auth');
+  const start = `${LOGIN_ROOT}/login/keycloak?client=mobile&return=${encodeURIComponent(returnUrl)}`;
+  const result = await WebBrowser.openAuthSessionAsync(start, returnUrl);
+  if (result.type !== 'success' || !result.url) {
+    throw new Error('No se completó el ingreso.');
+  }
+  const error = queryValue(result.url, 'error');
+  if (error) {
+    throw new Error(error);
+  }
+  const token = queryValue(result.url, 'token');
+  if (!token) {
+    throw new Error('Keycloak no devolvió el token.');
+  }
+  return token;
+}
+
+// gub.uy rechaza el cliente de prueba (invalid_client). Se vuelve a conectar si ID Uruguay lo acepta.
 // export async function loginWithGubuy() {
 //   const returnUrl = Linking.createURL('auth');
 //   const start = `${LOGIN_ROOT}/login/gubuy?client=mobile&return=${encodeURIComponent(returnUrl)}`;

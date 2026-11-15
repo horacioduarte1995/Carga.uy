@@ -53,8 +53,9 @@ public final class JwtValidator {
         }
 
         JsonObject payload = readJson(parts[1]);
-        if (!issuer.equals(text(payload, "iss"))) {
-            throw new GubuyException("El emisor del id_token no es gub.uy.");
+        if (!issuerAccepted(issuer, text(payload, "iss"))) {
+            throw new GubuyException("El emisor del id_token no es Keycloak.");
+            // gub.uy: throw new GubuyException("El emisor del id_token no es gub.uy.");
         }
         if (!isValidAudience(payload.get("aud"), audience)) {
             throw new GubuyException("El id_token no es para este cliente.");
@@ -102,11 +103,11 @@ public final class JwtValidator {
 
     private static JsonObject findKey(JsonObject jwks, String kid) throws GubuyException {
         if (jwks == null) {
-            throw new GubuyException("gub.uy no publico sus claves de firma.");
+            throw new GubuyException("Keycloak no publico sus claves de firma.");
         }
         JsonArray keys = jwks.getJsonArray("keys");
         if (keys == null || keys.isEmpty()) {
-            throw new GubuyException("gub.uy no publico sus claves de firma.");
+            throw new GubuyException("Keycloak no publico sus claves de firma.");
         }
         JsonObject single = null;
         for (JsonValue value : keys) {
@@ -128,6 +129,19 @@ public final class JwtValidator {
             return single;
         }
         throw new GubuyException("No esta la clave que firmo el id_token.");
+    }
+
+    /**
+     * Acepta el issuer configurado y también el mismo realm anunciado con otro host
+     * ({@code localhost}, {@code keycloak}, {@code 10.0.2.2}): Keycloak pone en {@code iss}
+     * el host por el que se pidió el token.
+     */
+    static boolean issuerAccepted(String expected, String actual) {
+        if (expected != null && expected.equals(actual)) {
+            return true;
+        }
+        String realm = "/realms/carga";
+        return expected != null && actual != null && expected.endsWith(realm) && actual.endsWith(realm);
     }
 
     private static boolean isValidAudience(JsonValue aud, String clientId) {

@@ -15,7 +15,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { loginWithMock, listAssignedTrips } from './src/api';
+import { loginWithKeycloak, listAssignedTrips } from './src/api';
 import { applyLocalTrip, createEvent } from './src/queue';
 import { loadQueue, loadToken, loadTrips, remember, saveQueue, saveToken, saveTrips } from './src/store';
 import { synchronize } from './src/sync';
@@ -129,7 +129,8 @@ export default function App() {
     setLoggingIn(true);
     setError(null);
     try {
-      const next = await loginWithMock();
+      const next = await loginWithKeycloak();
+      // Login de prueba, sin OAuth: const next = await loginWithMock();
       await saveToken(next);
       setToken(next);
     } catch (err) {
@@ -232,7 +233,7 @@ function Login({ busy, error, notice, onLogin }) {
       <Text style={styles.brand}>Carga.UY</Text>
       <Text style={styles.title}>Ingreso del chofer</Text>
       <Text style={styles.lead}>
-        Entrá como Juan Perez, chofer del STP 4521. Si se corta la señal, los eventos quedan en el teléfono hasta poder enviarlos.
+        Ingresá con Keycloak como juan.perez (contraseña juan.perez), chofer del STP 4521. Si se corta la señal, los eventos quedan en el teléfono hasta poder enviarlos.
       </Text>
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {notice ? <Text style={styles.notice}>{notice}</Text> : null}
@@ -242,7 +243,7 @@ function Login({ busy, error, notice, onLogin }) {
       </Pressable>
       */}
       <Pressable style={styles.button} disabled={busy} onPress={onLogin}>
-        <Text style={styles.buttonText}>{busy ? 'Ingresando…' : 'Ingresar como Juan Perez'}</Text>
+        <Text style={styles.buttonText}>{busy ? 'Esperando a Keycloak…' : 'Ingresar con Keycloak'}</Text>
       </Pressable>
     </View>
   );

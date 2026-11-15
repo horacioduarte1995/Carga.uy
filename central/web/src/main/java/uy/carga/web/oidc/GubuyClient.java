@@ -18,8 +18,11 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * Cliente minimo del authorization code de ID Uruguay.
- * No usa PKCE: el cliente es confidencial y se autentica con client_secret.
+ * Authorization code contra Keycloak. No usa PKCE: el cliente es confidencial y se autentica
+ * con client_secret.
+ *
+ * gub.uy pedía además {@code acr_values=urn:iduruguay:nid:0}. Quedó afuera porque Keycloak
+ * no publica ese nivel de autenticación.
  */
 public final class GubuyClient {
 
@@ -29,28 +32,28 @@ public final class GubuyClient {
             .connectTimeout(Duration.ofSeconds(15))
             .build();
 
-    public String authorizationUrl(String state) {
-        return GubuyConfig.authorizeEndpoint()
+    public String authorizationUrl(String state, String redirectUri, String browserHost) {
+        return GubuyConfig.authorizeEndpoint(browserHost)
                 + "?response_type=code"
                 + "&client_id=" + enc(GubuyConfig.clientId())
-                + "&redirect_uri=" + enc(GubuyConfig.redirectUri())
+                + "&redirect_uri=" + enc(redirectUri)
                 + "&scope=" + enc(GubuyConfig.scope())
-                + "&state=" + enc(state)
-                + "&acr_values=" + enc("urn:iduruguay:nid:0");
+                + "&state=" + enc(state);
+        // gub.uy: + "&acr_values=" + enc("urn:iduruguay:nid:0");
     }
 
-    public Token exchangeCode(String code) throws GubuyException {
+    public Token exchangeCode(String code, String redirectUri) throws GubuyException {
         Map<String, String> form = new LinkedHashMap<>();
         form.put("grant_type", "authorization_code");
         form.put("code", code);
-        form.put("redirect_uri", GubuyConfig.redirectUri());
+        form.put("redirect_uri", redirectUri);
         form.put("client_id", GubuyConfig.clientId());
         form.put("client_secret", GubuyConfig.clientSecret());
         JsonObject json = post(GubuyConfig.tokenEndpoint(), form);
         String accessToken = text(json, "access_token");
         String idToken = text(json, "id_token");
         if (accessToken == null || idToken == null) {
-            throw new GubuyException("gub.uy no devolvio los tokens.");
+            throw new GubuyException("Keycloak no devolvio los tokens.");
         }
         return new Token(accessToken, idToken);
     }
@@ -110,15 +113,15 @@ public final class GubuyClient {
                 if (error == null) {
                     error = "respuesta " + response.statusCode();
                 }
-                throw new GubuyException("gub.uy rechazo la solicitud (" + error + ").");
+                throw new GubuyException("Keycloak rechazo la solicitud (" + error + ").");
             }
             return json;
         } catch (IOException ex) {
-            LOG.log(Level.WARNING, "Network error talking to gub.uy", ex);
-            throw new GubuyException("No se pudo contactar a gub.uy.");
+            LOG.log(Level.WARNING, "Network error talking to Keycloak", ex);
+            throw new GubuyException("No se pudo contactar a Keycloak.");
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
-            throw new GubuyException("No se pudo contactar a gub.uy.");
+            throw new GubuyException("No se pudo contactar a Keycloak.");
         }
     }
 
@@ -129,7 +132,7 @@ public final class GubuyClient {
         try (JsonReader reader = Json.createReader(new StringReader(body))) {
             return reader.readObject();
         } catch (RuntimeException ex) {
-            throw new GubuyException("gub.uy devolvio una respuesta que no se pudo leer.");
+            throw new GubuyException("Keycloak devolvio una respuesta que no se pudo leer.");
         }
     }
 

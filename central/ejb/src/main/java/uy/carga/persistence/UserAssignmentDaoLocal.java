@@ -29,6 +29,10 @@ public interface UserAssignmentDaoLocal {
 
     List<CitizenProfile> listProfilesByRole(UserRole role);
 
+    List<CitizenProfile> listProfiles();
+
+    List<UserAssignment> listPending();
+
     UserAssignment savePending(UserAssignment assignment);
 
     void deletePending(UserAssignment assignment);

@@ -1,0 +1,188 @@
+{
+  "realm": "carga",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "resetPasswordAllowed": false,
+  "clients": [
+    {
+      "clientId": "carga-central",
+      "name": "carga.uy central",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "carga-dev-secret",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:8080",
+        "http://localhost:8080/*",
+        "http://127.0.0.1:8080",
+        "http://127.0.0.1:8080/*",
+        "http://10.0.2.2:8080",
+        "http://10.0.2.2:8080/*"
+      ],
+      "webOrigins": [
+        "http://localhost:5173",
+        "http://localhost:8080",
+        "http://10.0.2.2:8080"
+      ],
+      "attributes": {
+        "post.logout.redirect.uris": "http://localhost:8080/logout##http://127.0.0.1:8080/logout##http://10.0.2.2:8080/logout##http://localhost:5173/##http://127.0.0.1:5173/"
+      },
+      "protocolMappers": [
+        {
+          "name": "numero_documento",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "numero_documento",
+            "claim.name": "numero_documento",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "multivalued": "false",
+            "aggregate.attrs": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "juan.perez",
+      "enabled": true,
+      "email": "juan.perez@carga.test",
+      "emailVerified": true,
+      "firstName": "Juan",
+      "lastName": "Perez",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "juan.perez",
+          "temporary": false
+        }
+      ],
+      "attributes": {
+        "numero_documento": [
+          "12345678"
+        ]
+      }
+    },
+    {
+      "username": "maria.gomez",
+      "enabled": true,
+      "email": "maria.gomez@carga.test",
+      "emailVerified": true,
+      "firstName": "Maria",
+      "lastName": "Gomez",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "maria.gomez",
+          "temporary": false
+        }
+      ],
+      "attributes": {
+        "numero_documento": [
+          "87654321"
+        ]
+      }
+    },
+    {
+      "username": "ana.lopez",
+      "enabled": true,
+      "email": "ana.lopez@carga.test",
+      "emailVerified": true,
+      "firstName": "Ana",
+      "lastName": "Lopez",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "ana.lopez",
+          "temporary": false
+        }
+      ],
+      "attributes": {
+        "numero_documento": [
+          "11111111"
+        ]
+      }
+    },
+    {
+      "username": "lucia.costa",
+      "enabled": true,
+      "email": "lucia.costa@carga.test",
+      "emailVerified": true,
+      "firstName": "Lucia",
+      "lastName": "Costa",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "lucia.costa",
+          "temporary": false
+        }
+      ],
+      "attributes": {
+        "numero_documento": [
+          "10000001"
+        ]
+      }
+    },
+    {
+      "username": "mateo.silva",
+      "enabled": true,
+      "email": "mateo.silva@carga.test",
+      "emailVerified": true,
+      "firstName": "Mateo",
+      "lastName": "Silva",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "mateo.silva",
+          "temporary": false
+        }
+      ],
+      "attributes": {
+        "numero_documento": [
+          "10000002"
+        ]
+      }
+    },
+    {
+      "username": "roberto.diaz",
+      "enabled": true,
+      "email": "roberto.diaz@carga.test",
+      "emailVerified": true,
+      "firstName": "Roberto",
+      "lastName": "Diaz",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "roberto.diaz",
+          "temporary": false
+        }
+      ],
+      "attributes": {
+        "numero_documento": [
+          "10000003"
+        ]
+      }
+    }
+  ],
+  "components": {
+    "org.keycloak.userprofile.UserProfileProvider": [
+      {
+        "providerId": "declarative-user-profile",
+        "config": {
+          "kc.user.profile.config": [
+            "{\"attributes\": [{\"name\": \"username\", \"displayName\": \"${username}\", \"validations\": {\"length\": {\"min\": 3, \"max\": 255}, \"username-prohibited-characters\": {}, \"up-username-not-idn-homograph\": {}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false}, {\"name\": \"email\", \"displayName\": \"${email}\", \"validations\": {\"email\": {}, \"length\": {\"max\": 255}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false}, {\"name\": \"firstName\", \"displayName\": \"${firstName}\", \"validations\": {\"length\": {\"max\": 255}, \"person-name-prohibited-characters\": {}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false}, {\"name\": \"lastName\", \"displayName\": \"${lastName}\", \"validations\": {\"length\": {\"max\": 255}, \"person-name-prohibited-characters\": {}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false}, {\"name\": \"numero_documento\", \"displayName\": \"Cedula\", \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\"]}, \"multivalued\": false}], \"groups\": [{\"name\": \"user-metadata\", \"displayHeader\": \"User metadata\", \"displayDescription\": \"Attributes, which refer to user metadata\"}], \"unmanagedAttributePolicy\": \"ENABLED\"}"
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -59,7 +59,7 @@ export function OfficialCompanyScreen({
       const assigned = await assignCompanyUser(companyId, form);
       setNotice(
         assigned.pending
-          ? `Cédula ${assigned.nationalId} asociada. Queda pendiente hasta que entre por primera vez con gub.uy.`
+          ? `Cédula ${assigned.nationalId} asociada. Queda pendiente hasta que entre por primera vez con Keycloak.`
           : `Cédula ${assigned.nationalId} asociada.`,
       );
       setForm({ nationalId: '', name: '', role: form.role });

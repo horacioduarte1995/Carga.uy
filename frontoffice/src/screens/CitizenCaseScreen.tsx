@@ -98,17 +98,19 @@ export function CitizenCaseScreen({
       <h2>Caso {detail.id}</h2>
       {notice && <p className="ok">{notice}</p>}
       {error && <p className="error">{error}</p>}
-      <p>Tipo: {caseTypeLabel(detail.tipo)}</p>
-      <p>
-        Estado:{' '}
-        <span className={`badge badge-${detail.estado.toLowerCase().replace(/_/g, '-')}`}>
-          {caseStatusLabel(detail.estado)}
-        </span>
-      </p>
-      <p>Matrícula: {detail.matricula ?? '—'}</p>
-      <p>Guía: {detail.guiaId ?? 'Sin viaje asociado'}</p>
-      <p>Notificado: {detail.fechaNotificacion ?? '—'}</p>
-      <p>Plazo: {caseDeadlineLabel(detail.estado, detail.plazoVigente, detail.plazoHasta).text}</p>
+      <section className="case-sheet">
+        <p>Tipo: {caseTypeLabel(detail.tipo)}</p>
+        <p>
+          Estado:{' '}
+          <span className={`badge badge-${detail.estado.toLowerCase().replace(/_/g, '-')}`}>
+            {caseStatusLabel(detail.estado)}
+          </span>
+        </p>
+        <p>Matrícula: {detail.matricula ?? '—'}</p>
+        <p>Guía: {detail.guiaId ?? 'Sin viaje asociado'}</p>
+        <p>Notificado: {detail.fechaNotificacion ?? '—'}</p>
+        <p>Plazo: {caseDeadlineLabel(detail.estado, detail.plazoVigente, detail.plazoHasta).text}</p>
+      </section>
       <h3>Evidencia</h3>
       <p className="texto">{detail.evidencia?.trim() ? detail.evidencia : 'Sin evidencia cargada.'}</p>
       <h3>Descargo</h3>

@@ -50,11 +50,18 @@ services:
       DB_DATABASE: ${DB_DATABASE}
       BROKER_USER: ${BROKER_USER}
       BROKER_PASSWORD: ${BROKER_PASSWORD}
-      GUBUY_CLIENT_ID: ${GUBUY_CLIENT_ID:-890192}
-      GUBUY_CLIENT_SECRET: ${GUBUY_CLIENT_SECRET}
-      GUBUY_REDIRECT_URI: ${GUBUY_REDIRECT_URI:-http://localhost:8080}
-      GUBUY_FRONT_URL: ${GUBUY_FRONT_URL:-http://localhost:5173}
-      GUBUY_ISSUER: ${GUBUY_ISSUER:-https://auth-testing.iduruguay.gub.uy/oidc/v1}
+      # gub.uy quedó comentado: el ambiente de prueba responde invalid_client.
+      # GUBUY_CLIENT_ID: ${GUBUY_CLIENT_ID:-890192}
+      # GUBUY_CLIENT_SECRET: ${GUBUY_CLIENT_SECRET}
+      # GUBUY_REDIRECT_URI: ${GUBUY_REDIRECT_URI:-http://localhost:8080}
+      # GUBUY_FRONT_URL: ${GUBUY_FRONT_URL:-http://localhost:5173}
+      # GUBUY_ISSUER: ${GUBUY_ISSUER:-https://auth-testing.iduruguay.gub.uy/oidc/v1}
+      KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-carga-central}
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:-carga-dev-secret}
+      KEYCLOAK_REDIRECT_URI: ${KEYCLOAK_REDIRECT_URI:-http://localhost:8080}
+      KEYCLOAK_FRONT_URL: ${KEYCLOAK_FRONT_URL:-http://localhost:5173}
+      KEYCLOAK_ISSUER: ${KEYCLOAK_ISSUER:-http://localhost:8180/realms/carga}
+      KEYCLOAK_INTERNAL_URL: http://keycloak:8080/realms/carga
       # Login interno del backoffice. Las contraseñas no tienen valor por defecto:
       # si falta una, ese usuario no se crea.
       BACKOFFICE_ADMIN_USER: ${BACKOFFICE_ADMIN_USER}
@@ -102,6 +109,22 @@ services:
         condition: service_healthy
       broker:
         condition: service_started
+      keycloak:
+        condition: service_started
+  keycloak:
+    logging: *logging
+    image: quay.io/keycloak/keycloak:26.3.5
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HTTP_ENABLED: "true"
+      KC_HOSTNAME_STRICT: "false"
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "8180:8080"
+    volumes:
+      - ./keycloak/carga-realm.json:/opt/keycloak/data/import/carga-realm.json:ro
   tracking-node:
     logging: *logging
     build:

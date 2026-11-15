@@ -2,6 +2,7 @@ package uy.carga.business;
 
 import org.junit.jupiter.api.Test;
 import uy.carga.business.dto.AssignmentView;
+import uy.carga.business.dto.DirectoryEntry;
 import uy.carga.business.exception.AccessDeniedException;
 import uy.carga.business.exception.BusinessException;
 import uy.carga.domain.CitizenProfile;
@@ -45,9 +46,25 @@ class UserAssignmentServiceTest {
     }
 
     @Test
+    void anAdministratorSeesEveryGubuyPerson() throws AccessDeniedException {
+        dao.profile("11111111", "Ana", UserRole.CITIZEN, litoral);
+        dao.profile("22222222", "Juan", null, null);
+        assertThrows(AccessDeniedException.class, () -> service.listDirectory(OFFICIAL));
+        List<DirectoryEntry> people = service.listDirectory(ADMIN);
+        assertEquals(2, people.size());
+        assertEquals("Ana", people.get(0).name());
+        assertEquals("CITIZEN", people.get(0).role());
+        assertEquals("Transportes del Litoral", people.get(0).companyName());
+        assertFalse(people.get(0).pending());
+        assertEquals("Juan", people.get(1).name());
+        assertNull(people.get(1).role());
+    }
+
+    @Test
     void onlyAnAdministratorGivesTheOfficialRole() {
         assertThrows(AccessDeniedException.class, () -> service.assignOfficial(OFFICIAL, "12345678", "Ana"));
         assertThrows(AccessDeniedException.class, () -> service.listOfficials(OFFICIAL));
+        assertThrows(AccessDeniedException.class, () -> service.listDirectory(OFFICIAL));
     }
 
     @Test
@@ -258,6 +275,16 @@ class UserAssignmentServiceTest {
         @Override
         public List<CitizenProfile> listProfilesByRole(UserRole role) {
             return profiles.stream().filter(p -> p.getRole() == role).toList();
+        }
+
+        @Override
+        public List<CitizenProfile> listProfiles() {
+            return List.copyOf(profiles);
+        }
+
+        @Override
+        public List<UserAssignment> listPending() {
+            return List.copyOf(pending);
         }
 
         @Override

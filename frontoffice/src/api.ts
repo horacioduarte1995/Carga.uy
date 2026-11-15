@@ -19,6 +19,7 @@ import type {
   Role,
   Assignment,
   BackofficeUser,
+  DirectoryPerson,
   Company,
   CompanyDetail,
   CompanyInput,
@@ -169,13 +170,16 @@ export function lookupPublicPermits(query: string) {
 }
 
 // Listado público, sin sesión. industry y cargoType vacíos no filtran.
-export function publicStatistics(industry: string, cargoType: string) {
+export function publicStatistics(industry: string, cargoType: string, period: string) {
   const params = new URLSearchParams();
   if (industry) {
     params.set('industry', industry);
   }
   if (cargoType) {
     params.set('cargoType', cargoType);
+  }
+  if (period) {
+    params.set('period', period);
   }
   const query = params.toString();
   return request<PublicStatistics>(`/api/public/statistics${query ? `?${query}` : ''}`);
@@ -190,6 +194,10 @@ export function assignCompanyUser(companyId: number, input: { nationalId: string
     method: 'POST',
     body: JSON.stringify(input),
   });
+}
+
+export function listDirectory() {
+  return request<DirectoryPerson[]>('/api/backoffice/directory');
 }
 
 export function listOfficials() {
@@ -291,6 +299,22 @@ export function registerDefense(id: number, texto: string) {
     method: 'POST',
     body: JSON.stringify({ texto }),
   });
+}
+
+export interface DriverTrip {
+  id: number;
+  tripDate: string;
+  origin: string;
+  destination: string;
+  industry: string;
+  cargoType: string;
+  volume: number;
+  status: string;
+  licensePlate: string | null;
+}
+
+export function listDriverTrips() {
+  return request<DriverTrip[]>('/api/driver/trips');
 }
 
 export function listWaybills() {

@@ -20,7 +20,8 @@ public class PublicStatisticsRestResource {
     private PublicStatisticsLocal statistics;
 
     @GET
-    public Response list(@QueryParam("industry") String industry, @QueryParam("cargoType") String cargoType) {
-        return Response.ok(statistics.statistics(industry, cargoType)).build();
+    public Response list(@QueryParam("industry") String industry, @QueryParam("cargoType") String cargoType,
+                         @QueryParam("period") String period) {
+        return Response.ok(statistics.statistics(industry, cargoType, period)).build();
     }
 }

@@ -20,9 +20,15 @@
         <p class="error">${error}</p>
     </c:if>
 
+    <%-- gub.uy: el ambiente de prueba responde invalid_client.
     <form method="get" action="${pageContext.request.contextPath}/login/gubuy">
         <button type="submit">Iniciar sesion con gub.uy</button>
     </form>
+    --%>
+    <form method="get" action="${pageContext.request.contextPath}/login/keycloak">
+        <button type="submit">Iniciar sesion con Keycloak</button>
+    </form>
+    <p>juan.perez / juan.perez (chofer, cedula 12345678). ana.lopez / ana.lopez (cedula 11111111).</p>
 </main>
 </body>
 </html>

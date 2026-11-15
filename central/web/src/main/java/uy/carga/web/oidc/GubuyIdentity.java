@@ -24,7 +24,7 @@ public final class GubuyIdentity {
     public static GubuyIdentity from(JsonObject userinfo, JsonObject idToken) throws GubuyException {
         String uid = firstOf(userinfo, idToken, "uid", "sub");
         if (uid == null) {
-            throw new GubuyException("gub.uy no devolvio el identificador del ciudadano.");
+            throw new GubuyException("Keycloak no devolvio el identificador del ciudadano.");
         }
         String name = firstOf(userinfo, idToken, "nombre_completo", "name");
         if (name == null) {

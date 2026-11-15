@@ -113,5 +113,10 @@ class AuthServiceBeanTest {
         public List<AssignmentView> listOfficials(Actor actor) {
             throw new UnsupportedOperationException();
         }
+
+        @Override
+        public java.util.List<uy.carga.business.dto.DirectoryEntry> listDirectory(Actor actor) {
+            throw new UnsupportedOperationException();
+        }
     }
 }

@@ -132,93 +132,108 @@ export function PeripheralNodesScreen({ onSignedOut }: { onSignedOut: (message?:
   }
 
   return (
-    <>
-      <h2>Nodos periféricos</h2>
-      <p className="muted">
-        El central consulta la primera balanza habilitada. Tracking guarda la URL y una clave, que hoy el nodo no pide.
-      </p>
+    <div className="users-board">
+      <header className="users-head">
+        <div>
+          <h2>Nodos periféricos</h2>
+          <p>
+            El central consulta la primera balanza habilitada. Tracking guarda la URL y una clave, que hoy el nodo no pide.
+          </p>
+        </div>
+      </header>
       {notice && <p className="ok">{notice}</p>}
       {error && <p className="error">{error}</p>}
       {loading && <p>Cargando…</p>}
       {!loading && (
-        <table>
-          <thead>
-            <tr>
-              <th>Tipo</th>
-              <th>Nombre</th>
-              <th>URL</th>
-              <th>Estado</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {nodes.map((node) => (
-              <tr key={node.id}>
-                <td>{labelOf(node.kind)}</td>
-                <td>{node.name}</td>
-                <td>{node.baseUrl}</td>
-                <td>{node.enabled ? 'Habilitada' : 'Inhabilitada'}</td>
-                <td>
-                  <button type="button" onClick={() => edit(node)}>
-                    Editar
-                  </button>
-                  <button type="button" onClick={() => void toggle(node)}>
-                    {node.enabled ? 'Inhabilitar' : 'Habilitar'}
-                  </button>
-                </td>
-              </tr>
-            ))}
-            {nodes.length === 0 && (
+        <div className="users-table">
+          <table>
+            <thead>
               <tr>
-                <td colSpan={5}>No hay nodos cargados.</td>
+                <th>Tipo</th>
+                <th>Nombre</th>
+                <th>URL</th>
+                <th>Estado</th>
+                <th></th>
               </tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {nodes.map((node) => (
+                <tr key={node.id}>
+                  <td>{labelOf(node.kind)}</td>
+                  <td>{node.name}</td>
+                  <td>{node.baseUrl}</td>
+                  <td>
+                    <span className={node.enabled ? 'user-state user-state-on' : 'user-state user-state-off'}>
+                      <i />
+                      {node.enabled ? 'Habilitada' : 'Inhabilitada'}
+                    </span>
+                  </td>
+                  <td>
+                    <div className="node-actions">
+                      <button type="button" className="users-edit" onClick={() => edit(node)}>
+                        Editar
+                      </button>
+                      <button type="button" className="users-edit" onClick={() => void toggle(node)}>
+                        {node.enabled ? 'Inhabilitar' : 'Habilitar'}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+              {nodes.length === 0 && (
+                <tr>
+                  <td colSpan={5}>No hay nodos cargados.</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       )}
-      <form onSubmit={(event) => void save(event)}>
+      <form className="users-panel" onSubmit={(event) => void save(event)}>
         <h3>{editing == null ? 'Nuevo nodo' : 'Editar nodo'}</h3>
-        <label>
-          Tipo
-          <select
-            value={form.kind}
-            disabled={editing != null}
-            onChange={(event) => setForm({ ...form, kind: event.target.value as PeripheralNodeKind })}
-          >
-            <option value="BALANZA">Balanzas</option>
-            <option value="TRACKING">Tracking</option>
-          </select>
-        </label>
-        <label>
-          Nombre
-          <input
-            required
-            maxLength={100}
-            value={form.name}
-            onChange={(event) => setForm({ ...form, name: event.target.value })}
-          />
-        </label>
-        <label>
-          URL
-          <input
-            required
-            type="url"
-            maxLength={300}
-            value={form.baseUrl}
-            onChange={(event) => setForm({ ...form, baseUrl: event.target.value })}
-          />
-        </label>
-        <label>
-          Clave
-          <input
-            type="password"
-            autoComplete="off"
-            maxLength={200}
-            value={form.apiKey}
-            onChange={(event) => setForm({ ...form, apiKey: event.target.value })}
-          />
-        </label>
-        <label>
+        <div className="users-panel-grid">
+          <label>
+            Tipo
+            <select
+              value={form.kind}
+              disabled={editing != null}
+              onChange={(event) => setForm({ ...form, kind: event.target.value as PeripheralNodeKind })}
+            >
+              <option value="BALANZA">Balanzas</option>
+              <option value="TRACKING">Tracking</option>
+            </select>
+          </label>
+          <label>
+            Nombre
+            <input
+              required
+              maxLength={100}
+              value={form.name}
+              onChange={(event) => setForm({ ...form, name: event.target.value })}
+            />
+          </label>
+          <label>
+            URL
+            <input
+              required
+              type="url"
+              maxLength={300}
+              value={form.baseUrl}
+              onChange={(event) => setForm({ ...form, baseUrl: event.target.value })}
+            />
+          </label>
+          <label>
+            Clave
+            <input
+              type="password"
+              autoComplete="off"
+              maxLength={200}
+              value={form.apiKey}
+              onChange={(event) => setForm({ ...form, apiKey: event.target.value })}
+            />
+          </label>
+        </div>
+        <label className="check">
           <input
             type="checkbox"
             checked={form.enabled}
@@ -226,13 +241,14 @@ export function PeripheralNodesScreen({ onSignedOut }: { onSignedOut: (message?:
           />
           Habilitada
         </label>
-        <div className="actions">
+        <div className="users-panel-actions">
           <button type="submit" disabled={saving}>
             Guardar
           </button>
           {editing != null && (
             <button
               type="button"
+              className="ghost"
               onClick={() => {
                 setEditing(null);
                 setForm(EMPTY);
@@ -243,6 +259,6 @@ export function PeripheralNodesScreen({ onSignedOut }: { onSignedOut: (message?:
           )}
         </div>
       </form>
-    </>
+    </div>
   );
 }

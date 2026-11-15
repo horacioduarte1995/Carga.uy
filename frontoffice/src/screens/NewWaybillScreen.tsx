@@ -133,9 +133,6 @@ export function NewWaybillScreen({ onSignedOut }: { onSignedOut: (message?: stri
 
   return (
     <>
-      <p>
-        <a href="#/guias">Volver al listado</a>
-      </p>
       <h2>Alta de guía (CUC-05)</h2>
       {error && <p className="error">{error}</p>}
       <form

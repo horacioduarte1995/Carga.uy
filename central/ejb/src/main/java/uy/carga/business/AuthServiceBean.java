@@ -31,7 +31,8 @@ public class AuthServiceBean implements AuthServiceLocal {
 
     public static final String PDI_LATER = "La PDI no respondió. Los datos de la DNIC se completan cuando vuelva a estar disponible.";
     public static final String MINOR = "La persona es menor de edad.";
-    public static final String UNKNOWN_ID = "La DNIC no registra esa cédula. El perfil quedó con los datos de gub.uy.";
+    public static final String UNKNOWN_ID = "La DNIC no registra esa cédula. El perfil quedó con los datos de Keycloak.";
+    // gub.uy: "La DNIC no registra esa cédula. El perfil quedó con los datos de gub.uy."
     private static final ZoneId MONTEVIDEO = ZoneId.of("America/Montevideo");
 
     @Override

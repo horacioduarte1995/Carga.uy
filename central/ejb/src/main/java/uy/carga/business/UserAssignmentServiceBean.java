@@ -4,9 +4,12 @@ import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.logging.Logger;
 import uy.carga.business.dto.AssignmentView;
+import uy.carga.business.dto.DirectoryEntry;
 import uy.carga.business.exception.AccessDeniedException;
 import uy.carga.business.exception.BusinessException;
 import uy.carga.domain.CitizenProfile;
@@ -133,6 +136,33 @@ public class UserAssignmentServiceBean implements UserAssignmentServiceLocal {
                     UserRole.OFFICIAL.name(), null, true));
         }
         return officials;
+    }
+
+    @Override
+    public List<DirectoryEntry> listDirectory(Actor actor) throws AccessDeniedException {
+        require(actor, UserRole.ADMIN, "Solo un administrador ve los usuarios.");
+        List<DirectoryEntry> people = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (CitizenProfile profile : dao.listProfiles()) {
+            if (profile.getNationalId() != null) {
+                seen.add(profile.getNationalId());
+            }
+            Company company = profile.getCompany();
+            people.add(new DirectoryEntry(profile.getNationalId(), profile.getName(),
+                    profile.getRole() == null ? null : profile.getRole().name(),
+                    company == null ? null : company.getId(),
+                    company == null ? null : company.getName(), false));
+        }
+        for (UserAssignment assignment : dao.listPending()) {
+            if (seen.contains(assignment.getNationalId())) {
+                continue;
+            }
+            Company company = assignment.getCompany();
+            people.add(new DirectoryEntry(assignment.getNationalId(), assignment.getName(), assignment.getRole().name(),
+                    company == null ? null : company.getId(),
+                    company == null ? null : company.getName(), true));
+        }
+        return people;
     }
 
     @Override

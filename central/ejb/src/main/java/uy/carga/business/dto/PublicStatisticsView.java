@@ -1,6 +1,7 @@
 package uy.carga.business.dto;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -16,11 +17,24 @@ public record PublicStatisticsView(
         List<Row> byIndustry,
         List<Row> byCargo,
         List<String> industries,
-        List<String> cargoTypes) {
+        List<String> cargoTypes,
+        String period,
+        String grain,
+        LocalDate from,
+        LocalDate to,
+        List<Bucket> byTime) {
 
     public PublicStatisticsView(int threshold, String industry, String cargoType, boolean published,
                                 List<Row> byIndustry, List<Row> byCargo) {
-        this(threshold, industry, cargoType, published, byIndustry, byCargo, List.of(), List.of());
+        this(threshold, industry, cargoType, published, byIndustry, byCargo, List.of(), List.of(),
+                null, null, null, null, List.of());
+    }
+
+    /**
+     * Un tramo del gráfico. Si {@code published} es false, {@code trips} queda en 0:
+     * el tramo no llegó a 5 empresas y el conteo no se publica.
+     */
+    public record Bucket(String label, long trips, boolean published, boolean current) {
     }
 
     /** {@code companies} es la cantidad de empresas distintas, nunca su identidad. */

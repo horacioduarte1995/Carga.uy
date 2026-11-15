@@ -42,7 +42,7 @@ public class GubuyCallbackServlet extends HttpServlet {
         String error = req.getParameter("error");
         if (error != null && !error.isBlank()) {
             auth.recordLoginEvent(null, "ERROR", error);
-            redirectWithError(req, resp, "gub.uy rechazo el ingreso.");
+            redirectWithError(req, resp, "Keycloak rechazo el ingreso.");
             return;
         }
 
@@ -58,12 +58,16 @@ public class GubuyCallbackServlet extends HttpServlet {
         String code = req.getParameter("code");
         if (code == null || code.isBlank()) {
             auth.recordLoginEvent(null, "ERROR", "missing code");
-            redirectWithError(req, resp, "gub.uy no devolvio el codigo de autorizacion.");
+            redirectWithError(req, resp, "Keycloak no devolvio el codigo de autorizacion.");
             return;
         }
 
         try {
-            GubuyClient.Token token = client.exchangeCode(code);
+            String redirectUri = (String) session.getAttribute(WebSession.REDIRECT_URI);
+            if (redirectUri == null || redirectUri.isBlank()) {
+                redirectUri = GubuyConfig.redirectUri();
+            }
+            GubuyClient.Token token = client.exchangeCode(code, redirectUri);
             JsonObject claims = client.validateIdToken(token.idToken());
             JsonObject userinfo = null;
             try {
@@ -96,7 +100,7 @@ public class GubuyCallbackServlet extends HttpServlet {
             current.removeAttribute(WebSession.MOBILE_RETURN);
             if (mobileReturn != null) {
                 if (user.getNationalId() == null || user.getNationalId().isBlank()) {
-                    resp.sendRedirect(WebSession.mobileRedirect(mobileReturn, "error", "gub.uy no devolvio la cedula."));
+                    resp.sendRedirect(WebSession.mobileRedirect(mobileReturn, "error", "Keycloak no devolvio la cedula."));
                     return;
                 }
                 resp.sendRedirect(WebSession.mobileRedirect(mobileReturn, "token", sessionToken));
@@ -107,7 +111,7 @@ public class GubuyCallbackServlet extends HttpServlet {
             auth.recordLoginEvent(null, "ERROR", ex.getMessage());
             redirectWithError(req, resp, ex.getMessage());
         } catch (RuntimeException ex) {
-            LOG.log(Level.SEVERE, "Could not complete the gub.uy login", ex);
+            LOG.log(Level.SEVERE, "Could not complete the Keycloak login", ex);
             auth.recordLoginEvent(null, "ERROR", "internal error");
             redirectWithError(req, resp, "No se pudo completar el inicio de sesion.");
         }

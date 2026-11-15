@@ -14,7 +14,8 @@ import uy.carga.domain.UserRole;
 import uy.carga.mock.SessionUser;
 
 /**
- * Deja pasar el login de gub.uy y su callback.
+ * Deja pasar el login de Keycloak y su callback.
+ * gub.uy usaba /login/gubuy; quedó reemplazado por /login/keycloak.
  * El resto pide sesion. El redirect registrado es exactamente http://localhost:8080,
  * sin path, asi que el code vuelve en la raiz y de ahi se reenvia al callback.
  */
@@ -75,7 +76,8 @@ public class AuthFilter implements Filter {
     private static boolean isPublic(String path) {
         return "/".equals(path)
                 || "/login".equals(path)
-                || "/login/gubuy".equals(path)
+                || "/login/keycloak".equals(path)
+                // gub.uy: || "/login/gubuy".equals(path)
                 || "/login/callback".equals(path)
                 || "/logout".equals(path)
                 || "/dev/login".equals(path)

@@ -6,6 +6,7 @@ import { BackofficeUsersScreen } from '../../frontoffice/src/screens/BackofficeU
 import { InspectionParametersScreen } from '../../frontoffice/src/screens/InspectionParametersScreen';
 import { PeripheralNodesScreen } from '../../frontoffice/src/screens/PeripheralNodesScreen';
 import { OfficialsScreen } from '../../frontoffice/src/screens/OfficialsScreen';
+import { TruckMark } from '../../frontoffice/src/icons';
 import type { Role, Session } from '../../frontoffice/src/types';
 
 const FRONT_URL = import.meta.env.PROD ? '/' : 'http://localhost:5173/';
@@ -15,12 +16,7 @@ function isBackofficeRole(rol: Role | null): boolean {
   return rol === 'ADMIN' || rol === 'AUTHORITY';
 }
 
-function subtitle(session: Session): string {
-  const who = session.usuarioId ? ` — ${session.usuarioId}` : '';
-  return session.rol === 'ADMIN' ? `Administración${who}` : `Autoridad${who}`;
-}
-
-function pageTitle(session: Session | null, admin: AdminView, closed: boolean): string {
+function pageTitle(session: Session | null, admin: AdminView, authority: AuthorityView, closed: boolean): string {
   if (!session) {
     return closed ? 'carga.uy - Backoffice - Sesión cerrada' : 'carga.uy - Backoffice';
   }
@@ -34,7 +30,7 @@ function pageTitle(session: Session | null, admin: AdminView, closed: boolean): 
     return admin.name === 'funcionarios' ? 'carga.uy - Funcionarios' : 'carga.uy - Usuarios';
   }
   if (session.rol === 'AUTHORITY') {
-    return 'carga.uy - Reportes';
+    return authority.name === 'habilitados' ? 'carga.uy - Habilitados' : 'carga.uy - Reportes';
   }
   return 'carga.uy - Backoffice';
 }
@@ -83,8 +79,8 @@ export function BackofficeApp() {
   }, []);
 
   useEffect(() => {
-    document.title = pageTitle(session, admin, closed);
-  }, [session, admin, closed]);
+    document.title = pageTitle(session, admin, authority, closed);
+  }, [session, admin, authority, closed]);
 
   function applySession(next: Session | null) {
     sessionRef.current = next;
@@ -144,11 +140,13 @@ export function BackofficeApp() {
 
   return (
     <>
-      <header>
-        <h1>carga.uy</h1>
-        <p className="muted">{allowed && session ? subtitle(session) : 'Backoffice'}</p>
-      </header>
-      {session && (
+      <header className="topbar">
+        <div className="topbar-inner">
+        <a className="brand" href="#/usuarios">
+          <TruckMark />
+          carga.uy
+        </a>
+        {session && (
         <nav>
           {session.rol === 'ADMIN' && (
             <>
@@ -167,15 +165,24 @@ export function BackofficeApp() {
             </>
           )}
           {session.rol === 'AUTHORITY' && (
-            <a href="#/reportes" aria-current={authority.name === 'reportes' ? 'page' : undefined}>
-              Reportes
-            </a>
+            <>
+              <a href="#/reportes" aria-current={authority.name === 'reportes' ? 'page' : undefined}>
+                Reportes
+              </a>
+              <a href="#/habilitados" aria-current={authority.name === 'habilitados' ? 'page' : undefined}>
+                Habilitados
+              </a>
+            </>
           )}
-          <button type="button" onClick={() => void signOut()}>
+        </nav>
+        )}
+        {session && (
+          <button type="button" className="pill" onClick={() => void signOut()}>
             Cerrar sesión
           </button>
-        </nav>
-      )}
+        )}
+        </div>
+      </header>
       <main>
         {!ready && !session && <p>Cargando…</p>}
         {ready && !session && (
@@ -220,10 +227,20 @@ export function BackofficeApp() {
           <InspectionParametersScreen onSignedOut={signedOut} />
         )}
         {session?.rol === 'ADMIN' && admin.name === 'nodos' && <PeripheralNodesScreen onSignedOut={signedOut} />}
-        {session?.rol === 'AUTHORITY' && authority.name === 'reportes' && (
-          <AuthorityHomeScreen onSignedOut={signedOut} />
+        {session?.rol === 'AUTHORITY' && (
+          <AuthorityHomeScreen
+            onSignedOut={signedOut}
+            section={authority.name}
+            lista={authority.name === 'habilitados' ? authority.lista : 'empresas'}
+          />
         )}
       </main>
+      <footer className="site-footer">
+        <div className="site-footer-inner">
+          <strong>carga.uy</strong>
+          <a href={FRONT_URL}>Ir al frontoffice</a>
+        </div>
+      </footer>
     </>
   );
 }

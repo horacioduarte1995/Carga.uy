@@ -3,7 +3,7 @@ import { assignOfficial, listOfficials, messageOf, RequestError } from '../api';
 import type { Assignment } from '../types';
 
 // RF-07: el administrador da el rol de funcionario por cédula. Si la persona nunca entró con
-// gub.uy, queda pendiente y se aplica en su primer ingreso
+// Keycloak, queda pendiente y se aplica en su primer ingreso.
 export function OfficialsScreen({ onSignedOut }: { onSignedOut: (message?: string) => void }) {
   const [officials, setOfficials] = useState<Assignment[]>([]);
   const [form, setForm] = useState({ nationalId: '', name: '' });
@@ -51,7 +51,7 @@ export function OfficialsScreen({ onSignedOut }: { onSignedOut: (message?: strin
       setForm({ nationalId: '', name: '' });
       setNotice(
         assigned.pending
-          ? `Cédula ${assigned.nationalId}: será funcionario cuando entre por primera vez con gub.uy.`
+          ? `Cédula ${assigned.nationalId}: será funcionario cuando entre por primera vez con Keycloak.`
           : `Cédula ${assigned.nationalId}: ya es funcionario.`,
       );
     } catch (err) {

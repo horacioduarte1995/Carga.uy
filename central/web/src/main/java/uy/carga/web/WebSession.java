@@ -14,8 +14,11 @@ import uy.carga.mock.SessionUser;
  */
 public final class WebSession {
 
-    public static final String ID_TOKEN = "gubuy.idToken";
-    public static final String STATE = "gubuy.state";
+    public static final String ID_TOKEN = "oidc.idToken";
+    public static final String STATE = "oidc.state";
+    public static final String REDIRECT_URI = "oidc.redirectUri";
+    // gub.uy: public static final String ID_TOKEN = "gubuy.idToken";
+    // gub.uy: public static final String STATE = "gubuy.state";
     public static final String SESSION_TOKEN = "sessionToken";
     public static final String SESSION_TOKEN_EXPIRES = "sessionTokenExpires";
     public static final String MOBILE_RETURN = "login.mobileReturn";

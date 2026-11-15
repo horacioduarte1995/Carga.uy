@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import uy.carga.business.dto.PublicStatisticsView;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -57,12 +58,41 @@ class PublicAggregateTest {
     }
 
     @Test
+    void aMonthWithFewerThanFiveCompaniesIsNotDrawn() {
+        LocalDate today = LocalDate.of(2026, 11, 14);
+        PublicPeriod period = PublicPeriod.resolve("twelve", today);
+        List<PublicAggregate.Contribution> rows = new ArrayList<>();
+        for (long company = 1; company <= 6; company++) {
+            rows.add(tripOn("Agropecuario", "Granos", company, 4, "400", LocalDate.of(2026, 10, 3)));
+        }
+        rows.add(tripOn("Agropecuario", "Granos", 1, 9, "900", LocalDate.of(2026, 11, 2)));
+        rows.add(tripOn("Agropecuario", "Granos", 2, 9, "900", LocalDate.of(2026, 11, 2)));
+
+        PublicStatisticsView view = PublicAggregate.of(rows, null, null, period);
+
+        PublicStatisticsView.Bucket october = bucket(view, "oct");
+        PublicStatisticsView.Bucket november = bucket(view, "nov");
+        assertTrue(october.published());
+        assertEquals(24L, october.trips());
+        assertFalse(october.current());
+        assertFalse(november.published());
+        assertEquals(0L, november.trips());
+        assertTrue(november.current());
+        assertEquals(12, view.byTime().size());
+        assertEquals("month", view.grain());
+    }
+
+    @Test
     void grainsPassBecauseSixCompaniesDeclareThem() {
         PublicStatisticsView granos = PublicAggregate.of(seed(), "Agropecuario", "Granos");
 
         assertTrue(granos.published());
         assertEquals(60L, granos.byCargo().get(0).trips());
         assertEquals(6L, granos.byCargo().get(0).companies());
+    }
+
+    private static PublicStatisticsView.Bucket bucket(PublicStatisticsView view, String label) {
+        return view.byTime().stream().filter(row -> row.label().equals(label)).findFirst().orElseThrow();
     }
 
     private static long tripsOf(List<PublicStatisticsView.Row> rows, String label) {
@@ -103,5 +133,10 @@ class PublicAggregateTest {
     private static PublicAggregate.Contribution trip(String industry, String cargo, long company, long trips,
                                                      String volume) {
         return new PublicAggregate.Contribution(industry, cargo, company, trips, new BigDecimal(volume));
+    }
+
+    private static PublicAggregate.Contribution tripOn(String industry, String cargo, long company, long trips,
+                                                       String volume, LocalDate day) {
+        return new PublicAggregate.Contribution(industry, cargo, company, trips, new BigDecimal(volume), day);
     }
 }

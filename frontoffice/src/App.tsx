@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { devLogin, getSession, logout, messageOf } from './api';
+import { getSession, messageOf } from './api';
 import {
-  isCitizenHash,
   readCitizenView,
   readOfficialView,
   readPublicView,
@@ -15,7 +14,6 @@ import { CitizenCasesScreen } from './screens/CitizenCasesScreen';
 import { CompanyNoticesScreen } from './screens/CompanyNoticesScreen';
 import { CompanyProfileScreen } from './screens/CompanyProfileScreen';
 import { DriverScreen } from './screens/DriverScreen';
-import { NoCompanyScreen } from './screens/NoCompanyScreen';
 import { NewWaybillScreen } from './screens/NewWaybillScreen';
 import { OfficialCaseScreen } from './screens/OfficialCaseScreen';
 import { OfficialCompaniesScreen } from './screens/OfficialCompaniesScreen';
@@ -27,9 +25,11 @@ import { PublicStatisticsScreen } from './screens/PublicStatisticsScreen';
 import { OfficialRouteScreen } from './screens/OfficialRouteScreen';
 import { VehiclesScreen } from './screens/VehiclesScreen';
 import { WaybillListScreen } from './screens/WaybillListScreen';
-import type { DevProfile, Role, Session } from './types';
+import { LoginIcon, TruckMark } from './icons';
+import type { Role, Session } from './types';
 
 const SESSION_KEY = 'carga.session';
+const LOGGED_OUT_KEY = 'carga.loggedOut';
 const BACKOFFICE_URL = import.meta.env.PROD ? '/backoffice/' : 'http://localhost:5174/';
 
 // Autoridades y administradores entran por el otro proyecto, en el puerto 5174.
@@ -37,47 +37,29 @@ function isBackofficeRole(rol: Role | null): boolean {
   return rol === 'ADMIN' || rol === 'AUTHORITY';
 }
 
-function subtitle(session: Session): string {
-  const who = session.usuarioId ? ` — ${session.usuarioId}` : '';
-  if (session.rol === 'OFFICIAL') {
-    return `Frontoffice de funcionario${who}`;
-  }
-  if (session.rol === 'DRIVER') {
-    return `Componente móvil (poc)${who}`;
-  }
-  if (isBackofficeRole(session.rol)) {
-    return `Sesión de backoffice${who}`;
-  }
-  if (session.needsCompany) {
-    return `Primera autenticación${who}`;
-  }
-  return `Frontoffice de empresa${who}`;
-}
-
 function pageTitle(
   session: Session | null,
   official: OfficialView,
   citizen: CitizenView,
-  closed: boolean,
   publicView: PublicView | null,
 ): string {
-  if (publicView?.name === 'estadisticas') {
-    return 'carga.uy - Información pública';
+  if (
+    publicView?.name === 'estadisticas' ||
+    ((!session || session.needsCompany) && publicView == null)
+  ) {
+    return 'carga.uy - Inicio';
   }
   if (publicView?.name === 'validar') {
     return 'carga.uy - Validar permisos';
   }
   if (!session) {
-    return closed ? 'carga.uy - Sesión cerrada' : 'carga.uy - Iniciar sesión';
+    return 'carga.uy - Inicio';
   }
   if (session.rol === 'DRIVER') {
     return 'carga.uy - Chofer';
   }
   if (isBackofficeRole(session.rol)) {
     return 'carga.uy - Backoffice';
-  }
-  if (session.needsCompany) {
-    return 'carga.uy - Sin empresa';
   }
   if (session.rol === 'CITIZEN') {
     if (citizen.name === 'guias') {
@@ -179,8 +161,21 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    document.title = pageTitle(session, official, citizen, closed, publicView);
-  }, [session, official, citizen, closed, publicView]);
+    document.title = pageTitle(session, official, citizen, publicView);
+  }, [session, official, citizen, publicView]);
+
+  useEffect(() => {
+    if (!ready || sessionStorage.getItem(LOGGED_OUT_KEY) !== '1') {
+      return;
+    }
+    sessionStorage.removeItem(LOGGED_OUT_KEY);
+    if (session) {
+      return;
+    }
+    setClosed(true);
+    const timer = window.setTimeout(() => setClosed(false), 4000);
+    return () => window.clearTimeout(timer);
+  }, [ready, session]);
 
   function applySession(next: Session | null) {
     sessionRef.current = next;
@@ -192,36 +187,6 @@ export function App() {
     }
   }
 
-  function goHome(rol: Role) {
-    if (rol === 'OFFICIAL') {
-      window.location.hash = '#/ruta';
-      return;
-    }
-    if (rol === 'CITIZEN') {
-      if (!isCitizenHash(window.location.hash)) {
-        window.location.hash = '#/vehiculos';
-      }
-      return;
-    }
-    window.history.replaceState(null, '', window.location.pathname + window.location.search);
-    syncHash();
-  }
-
-  async function signIn(perfil: DevProfile) {
-    setError(null);
-    setClosed(false);
-    try {
-      const next = await devLogin(perfil);
-      applySession(next);
-      if (next.rol && !next.needsCompany) {
-        goHome(next.rol);
-      }
-    } catch (err) {
-      applySession(null);
-      setError(messageOf(err, 'No se pudo iniciar sesión.'));
-    }
-  }
-
   const signedOut = useCallback((message?: string) => {
     sessionRef.current = null;
     setSession(null);
@@ -229,19 +194,11 @@ export function App() {
     setError(message ?? null);
   }, []);
 
-  async function signOut() {
-    try {
-      await logout();
-    } catch {
-      setError('No se pudo cerrar la sesión.');
-      return;
-    }
-    signedOut();
-    setClosed(true);
-    window.history.replaceState(null, '', window.location.pathname + window.location.search);
-    syncHash();
+  function signOut() {
+    sessionStorage.setItem(LOGGED_OUT_KEY, '1');
+    sessionStorage.removeItem(SESSION_KEY);
+    window.location.assign('/logout');
   }
-
 
   const citizenSection =
     citizen.name === 'guias' || citizen.name === 'nueva' || citizen.name === 'asignar'
@@ -254,50 +211,75 @@ export function App() {
             ? 'empresa'
             : 'vehiculos';
 
+  const showPublicStats =
+    publicView?.name === 'estadisticas' ||
+    (ready && !session && publicView == null) ||
+    (!!session?.needsCompany && publicView == null);
+
   return (
     <>
-      <header>
-        <h1>carga.uy</h1>
-        <p className="muted">{session ? subtitle(session) : publicView ? 'Consulta pública' : 'Frontoffice'}</p>
-        {session?.aviso && <p className="error">{session.aviso}</p>}
-      </header>
-      {!session && (
-        <nav>
-          <a href="#/" aria-current={publicView ? undefined : 'page'}>
-            Ingresar
-          </a>
-          <a href="#/validar" aria-current={publicView?.name === 'validar' ? 'page' : undefined}>
-            Validar permisos
-          </a>
-          <a href="#/estadisticas" aria-current={publicView?.name === 'estadisticas' ? 'page' : undefined}>
-            Información pública
-          </a>
-        </nav>
-      )}
-      {session && (
+      <header className="topbar">
+        <div className="topbar-inner">
+        <a className="brand" href="#/">
+          <TruckMark />
+          carga.uy
+        </a>
+        {(!session || session.needsCompany) && (
+          <nav>
+            <a href="#/" aria-current={showPublicStats ? 'page' : undefined}>
+              Inicio
+            </a>
+            <a href="#/validar" aria-current={publicView?.name === 'validar' ? 'page' : undefined}>
+              Validar permisos
+            </a>
+          </nav>
+        )}
+        {session && !session.needsCompany && (
         <nav>
           {session.rol === 'OFFICIAL' && !session.needsCompany && (
             <>
-              <a href="#/ruta" aria-current={official.name === 'ruta' ? 'page' : undefined}>
+              <a href="#/inicio" aria-current={publicView?.name === 'estadisticas' ? 'page' : undefined}>
+                Inicio
+              </a>
+              <a href="#/validar" aria-current={publicView?.name === 'validar' ? 'page' : undefined}>
+                Validar permisos
+              </a>
+              <a href="#/ruta" aria-current={!publicView && official.name === 'ruta' ? 'page' : undefined}>
                 Ruta del viaje
               </a>
-              <a href="#/bandeja" aria-current={official.name === 'bandeja' ? 'page' : undefined}>
+              <a href="#/bandeja" aria-current={!publicView && official.name === 'bandeja' ? 'page' : undefined}>
                 Bandeja
               </a>
               <a
                 href="#/empresas"
-                aria-current={official.name === 'empresas' || official.name === 'empresa' ? 'page' : undefined}
+                aria-current={!publicView && (official.name === 'empresas' || official.name === 'empresa') ? 'page' : undefined}
               >
                 Empresas
               </a>
-              <a href="#/permisos" aria-current={official.name === 'permisos' ? 'page' : undefined}>
+              <a href="#/permisos" aria-current={!publicView && official.name === 'permisos' ? 'page' : undefined}>
                 Permisos
+              </a>
+            </>
+          )}
+          {session.rol === 'DRIVER' && (
+            <>
+              <a href="#/inicio" aria-current={publicView?.name === 'estadisticas' ? 'page' : undefined}>
+                Inicio
+              </a>
+              <a href="#/validar" aria-current={publicView?.name === 'validar' ? 'page' : undefined}>
+                Validar permisos
+              </a>
+              <a href="#/" aria-current={!publicView ? 'page' : undefined}>
+                Viajes
               </a>
             </>
           )}
           {session.rol === 'CITIZEN' && !session.needsCompany && (
             <>
-              <a href="#/vehiculos" aria-current={citizenSection === 'vehiculos' ? 'page' : undefined}>
+              <a href="#/inicio" aria-current={publicView?.name === 'estadisticas' ? 'page' : undefined}>
+                Inicio
+              </a>
+              <a href="#/vehiculos" aria-current={!publicView && citizenSection === 'vehiculos' ? 'page' : undefined}>
                 Vehículos
               </a>
               <a href="#/empresa" aria-current={citizenSection === 'empresa' ? 'page' : undefined}>
@@ -317,43 +299,46 @@ export function App() {
               </a>
             </>
           )}
-          <button type="button" onClick={() => void signOut()}>
-            Cerrar sesión
-          </button>
         </nav>
+        )}
+        <div className="session-slot">
+          {session?.needsCompany && (
+            <p className="header-warning" role="status">
+              Todavía no estás asociado a una empresa.
+            </p>
+          )}
+          {session ? (
+            <button type="button" className="pill" onClick={() => void signOut()}>
+              Cerrar sesión
+            </button>
+          ) : (
+            <>
+              {/* gub.uy: el ambiente de prueba responde invalid_client.
+              <a className="pill" href="/login/gubuy">
+                <LoginIcon />
+                <span>Ingresar</span>
+              </a>
+              */}
+              <a className="pill" href="/login/keycloak">
+                <LoginIcon />
+                <span>Ingresar</span>
+              </a>
+            </>
+          )}
+        </div>
+        </div>
+      </header>
+      {session?.aviso && <p className="banner error">{session.aviso}</p>}
+      {error && <p className="banner error">{error}</p>}
+      {closed && !error && (
+        <p className="banner ok" role="status">
+          Sesión cerrada correctamente.
+        </p>
       )}
       <main>
         {publicView?.name === 'validar' && <PublicPermitScreen />}
-        {publicView?.name === 'estadisticas' && <PublicStatisticsScreen />}
+        {showPublicStats && <PublicStatisticsScreen />}
         {!publicView && !ready && !session && <p>Cargando…</p>}
-        {!publicView && ready && !session && (
-          <section>
-            {closed && (
-              <>
-                <h2>Sesión cerrada</h2>
-                <p>Volvé a ingresar.</p>
-              </>
-            )}
-            <h2>Ingresar</h2>
-            <form action="/login/gubuy" method="get">
-              <button type="submit">Iniciar sesión con gub.uy</button>
-            </form>
-            <p>En desarrollo se puede entrar con un perfil de prueba.</p>
-            <button type="button" onClick={() => void signIn('ciudadano-a')}>
-              Ciudadano empresa A
-            </button>
-            <button type="button" onClick={() => void signIn('ciudadano-b')}>
-              Ciudadano empresa B
-            </button>
-            <button type="button" onClick={() => void signIn('funcionario')}>
-              Funcionario
-            </button>
-            <button type="button" onClick={() => void signIn('chofer')}>
-              Chofer
-            </button>
-            {error && <p className="error">{error}</p>}
-          </section>
-        )}
         {!publicView && session && isBackofficeRole(session.rol) && (
           <section>
             <h2>Esta sesión es del backoffice</h2>
@@ -362,9 +347,6 @@ export function App() {
               <a href={BACKOFFICE_URL}>Ir al backoffice</a>
             </p>
           </section>
-        )}
-        {!publicView && session?.needsCompany && (
-          <NoCompanyScreen cedula={session.cedula ?? null} />
         )}
         {!publicView && session?.rol === 'CITIZEN' && !session.needsCompany && citizen.name === 'vehiculos' && (
           <VehiclesScreen onSignedOut={signedOut} />
@@ -395,7 +377,7 @@ export function App() {
         {!publicView && session?.rol === 'CITIZEN' && !session.needsCompany && citizen.name === 'avisos' && (
           <CompanyNoticesScreen onSignedOut={signedOut} />
         )}
-        {!publicView && session?.rol === 'DRIVER' && <DriverScreen />}
+        {!publicView && session?.rol === 'DRIVER' && <DriverScreen onSignedOut={signedOut} />}
         {!publicView && session?.rol === 'OFFICIAL' && official.name === 'ruta' && (
           <OfficialRouteScreen waybillId={official.waybillId} onSignedOut={signedOut} />
         )}
@@ -415,6 +397,14 @@ export function App() {
           <OfficialCaseScreen caseId={official.id} onSignedOut={signedOut} />
         )}
       </main>
+      <footer className="site-footer">
+        <div className="site-footer-inner">
+          <strong>carga.uy</strong>
+          <a href="#/inicio">Inicio</a>
+          <a href="#/validar">Validar permisos</a>
+          {!session && <a href="/login/keycloak">Ingresar</a>}
+        </div>
+      </footer>
     </>
   );
 }

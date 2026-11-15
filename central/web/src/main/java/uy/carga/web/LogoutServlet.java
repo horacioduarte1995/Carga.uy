@@ -27,7 +27,8 @@ public class LogoutServlet extends HttpServlet {
         }
         if (hadSession && idToken != null) {
             String destination = GubuyConfig.logoutEndpoint()
-                    + "?id_token_hint=" + enc(idToken)
+                    + "?client_id=" + enc(GubuyConfig.clientId())
+                    + "&id_token_hint=" + enc(idToken)
                     + "&post_logout_redirect_uri=" + enc(GubuyConfig.logoutRedirectUri());
             resp.sendRedirect(destination);
             return;

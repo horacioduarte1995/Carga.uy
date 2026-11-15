@@ -1,5 +1,60 @@
 [
   {
+    "nroDocumento": "12345678",
+    "nombre1": "Juan",
+    "nombre2": "",
+    "apellido1": "Perez",
+    "apellido2": "",
+    "fechaNacimiento": "1990-04-12",
+    "sexo": "M",
+    "nacionalidad": "URY",
+    "lugarNacimiento": "Montevideo"
+  },
+  {
+    "nroDocumento": "87654321",
+    "nombre1": "Maria",
+    "nombre2": "",
+    "apellido1": "Gomez",
+    "apellido2": "",
+    "fechaNacimiento": "1992-11-03",
+    "sexo": "F",
+    "nacionalidad": "URY",
+    "lugarNacimiento": "Paysandú"
+  },
+  {
+    "nroDocumento": "10000001",
+    "nombre1": "Lucia",
+    "nombre2": "",
+    "apellido1": "Costa",
+    "apellido2": "",
+    "fechaNacimiento": "1988-02-20",
+    "sexo": "F",
+    "nacionalidad": "URY",
+    "lugarNacimiento": "Montevideo"
+  },
+  {
+    "nroDocumento": "10000002",
+    "nombre1": "Mateo",
+    "nombre2": "",
+    "apellido1": "Silva",
+    "apellido2": "",
+    "fechaNacimiento": "1991-07-09",
+    "sexo": "M",
+    "nacionalidad": "URY",
+    "lugarNacimiento": "Canelones"
+  },
+  {
+    "nroDocumento": "10000003",
+    "nombre1": "Roberto",
+    "nombre2": "",
+    "apellido1": "Diaz",
+    "apellido2": "",
+    "fechaNacimiento": "1979-12-01",
+    "sexo": "M",
+    "nacionalidad": "URY",
+    "lugarNacimiento": "Montevideo"
+  },
+  {
     "nroDocumento": "11111111",
     "nombre1": "Ana",
     "nombre2": "María",

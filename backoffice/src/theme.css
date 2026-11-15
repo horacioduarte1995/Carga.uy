@@ -1,20 +1,9 @@
-header {
-  background: #8f1d1d;
-}
-
-nav button {
-  color: #8f1d1d;
-}
-
-th {
-  background: #f8e6e6;
-}
-
-.suggestions button:hover {
-  background: #fdecea;
-}
-
-.route-stop {
-  background: #8f1d1d;
-  box-shadow: 0 0 0 1px #8f1d1d;
+:root[data-theme='backoffice'] {
+  --brand: #9b2330;
+  --brand-deep: #7a1520;
+  --brand-soft: #fdecee;
+  --nav: #f8e4e6;
+  --report-primary: #9b2330;
+  --report-primary-soft: #fdecee;
+  --report-focus: #7a1520;
 }

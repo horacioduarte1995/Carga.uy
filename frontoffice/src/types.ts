@@ -53,7 +53,7 @@ export interface CompanyProfileInput {
   address: string;
 }
 
-// Usuario asociado por cédula. pending: todavía no entró con gub.uy
+// Usuario asociado por cédula. pending: todavía no entró con Keycloak
 export interface Assignment {
   // Vacía en un funcionario cargado sin cédula, como el de las pruebas
   nationalId: string | null;
@@ -82,6 +82,13 @@ export interface PublicStatisticRow {
   volumeKg: number;
 }
 
+export interface PublicTimeBucket {
+  label: string;
+  trips: number;
+  published: boolean;
+  current: boolean;
+}
+
 export interface PublicStatistics {
   threshold: number;
   industry: string | null;
@@ -91,6 +98,11 @@ export interface PublicStatistics {
   byCargo: PublicStatisticRow[];
   industries: string[];
   cargoTypes: string[];
+  period: string | null;
+  grain: 'week' | 'month' | 'year' | null;
+  from: string | null;
+  to: string | null;
+  byTime: PublicTimeBucket[];
 }
 
 // RF-08: vehículos por su peor documento. withProblems: alguno vencido o sin fecha; expiring:
@@ -160,6 +172,15 @@ export interface InspectionParameters {
   routeDeviationToleranceMeters: number;
   updatedBy: string | null;
   updatedAt: string | null;
+}
+
+export interface DirectoryPerson {
+  nationalId: string | null;
+  name: string | null;
+  role: Role | null;
+  companyId: number | null;
+  companyName: string | null;
+  pending: boolean;
 }
 
 export interface BackofficeUser {

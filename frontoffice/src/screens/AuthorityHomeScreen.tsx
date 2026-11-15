@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import {
   downloadReport,
   getReportSummary,
@@ -11,7 +11,6 @@ import {
 import { caseTypeLabel, granularityLabel, percentText, periodLabel, reportTonnesText } from '../labels';
 import { REPORT } from '../reportCopy';
 import type {
-  CompanyOption,
   EnabledCompany,
   EnabledVehicle,
   Granularity,
@@ -23,6 +22,10 @@ import type {
 } from '../types';
 
 const GRANULARITIES: Granularity[] = ['DAY', 'WEEK', 'MONTH'];
+const PAGE = 25;
+
+type ScreenSection = 'reportes' | 'habilitados';
+type EnabledList = 'empresas' | 'vehiculos';
 
 const INITIAL: ReportFilters = {
   cargoTypeId: '',
@@ -139,7 +142,15 @@ function CalendarIcon() {
   );
 }
 
-export function AuthorityHomeScreen({ onSignedOut }: { onSignedOut: (message?: string) => void }) {
+export function AuthorityHomeScreen({
+  onSignedOut,
+  section,
+  lista,
+}: {
+  onSignedOut: (message?: string) => void;
+  section: ScreenSection;
+  lista: EnabledList;
+}) {
   const [draft, setDraft] = useState<ReportFilters>(INITIAL);
   const [applied, setApplied] = useState<ReportFilters>(INITIAL);
   const [summary, setSummary] = useState<ReportSummary | null>(null);
@@ -149,21 +160,16 @@ export function AuthorityHomeScreen({ onSignedOut }: { onSignedOut: (message?: s
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
   const [exporting, setExporting] = useState<string | null>(null);
-  const [tab, setTab] = useState<DetailTab>('companies');
-  const detailRef = useRef<HTMLElement>(null);
   const today = dateText(
     new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Montevideo' }).format(new Date()),
   );
 
-  const companies = useMemo(() => {
-    const rows = summary?.enabled.companyRows ?? [];
-    return rows
-      .map(({ id, name }) => ({ id, name }))
-      .sort((a, b) => a.name.localeCompare(b.name, 'es'));
-  }, [summary]);
   const rangeInverted = Boolean(draft.from && draft.to && draft.from > draft.to);
 
   useEffect(() => {
+    if (section !== 'reportes') {
+      return;
+    }
     let active = true;
     Promise.all([listCargoTypes(), listLocalities()])
       .then(([types, localities]) => {
@@ -182,7 +188,7 @@ export function AuthorityHomeScreen({ onSignedOut }: { onSignedOut: (message?: s
     return () => {
       active = false;
     };
-  }, [attempt]);
+  }, [attempt, section]);
 
   useEffect(() => {
     if (draft.from && draft.to && draft.from > draft.to) {
@@ -233,8 +239,7 @@ export function AuthorityHomeScreen({ onSignedOut }: { onSignedOut: (message?: s
   }
 
   function openDetail(next: DetailTab) {
-    setTab(next);
-    window.requestAnimationFrame(() => detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    window.location.hash = next === 'vehicles' ? '#/habilitados?lista=vehiculos' : '#/habilitados';
   }
 
   async function exportReport(format: ReportFormat, section?: 'companies' | 'vehicles') {
@@ -262,6 +267,8 @@ export function AuthorityHomeScreen({ onSignedOut }: { onSignedOut: (message?: s
 
   return (
     <div className="report">
+      {section === 'reportes' && (
+      <>
       <header className="report-header">
         <h2>{REPORT.title}</h2>
         <div className="report-exports">
@@ -280,6 +287,7 @@ export function AuthorityHomeScreen({ onSignedOut }: { onSignedOut: (message?: s
       </header>
 
       <form className="report-filters" onSubmit={(event) => event.preventDefault()}>
+        <div className="report-filter-row">
         <label>
           {REPORT.cargo}
           <select value={draft.cargoTypeId} onChange={(event) => setDraft({ ...draft, cargoTypeId: event.target.value })}>
@@ -310,6 +318,8 @@ export function AuthorityHomeScreen({ onSignedOut }: { onSignedOut: (message?: s
           {REPORT.to}
           <input type="date" value={draft.to} onChange={(event) => setDraft({ ...draft, to: event.target.value })} />
         </label>
+        <button type="button" onClick={clear}>{REPORT.clear}</button>
+        </div>
         <div className="report-shortcuts" role="group" aria-label={REPORT.showing}>
           <button type="button" onClick={() => setDraft({ ...draft, ...periodShortcut('this') })}>{REPORT.thisMonth}</button>
           <button type="button" onClick={() => setDraft({ ...draft, ...periodShortcut('previous') })}>{REPORT.previousMonth}</button>
@@ -317,7 +327,6 @@ export function AuthorityHomeScreen({ onSignedOut }: { onSignedOut: (message?: s
           <button type="button" onClick={() => setDraft({ ...draft, ...periodShortcut('year') })}>{REPORT.thisYear}</button>
           <button type="button" onClick={() => setDraft({ ...draft, ...periodShortcut('all') })}>{REPORT.allTime}</button>
         </div>
-        <button type="button" onClick={clear}>{REPORT.clear}</button>
       </form>
       <p className="report-showing">{showingText(applied)}</p>
       <div className="report-chips">
@@ -341,6 +350,16 @@ export function AuthorityHomeScreen({ onSignedOut }: { onSignedOut: (message?: s
         )}
         {pending && <span className="report-pending">{REPORT.pending}</span>}
       </div>
+      </>
+      )}
+      {section === 'habilitados' && (
+        <header className="report-header">
+          <div>
+            <h2>{REPORT.detailTitle}</h2>
+            <p className="report-showing">{REPORT.habilitadosLead}</p>
+          </div>
+        </header>
+      )}
 
       {error && (
         <p className="error" role="alert">
@@ -349,21 +368,23 @@ export function AuthorityHomeScreen({ onSignedOut }: { onSignedOut: (message?: s
         </p>
       )}
       {loading && !summary && <ReportSkeleton />}
-      {summary && (
+      {summary && section === 'reportes' && (
         <ReportBody
           summary={summary}
           filters={applied}
-          companies={companies}
           today={today}
-          tab={tab}
-          detailRef={detailRef}
+          onOpen={openDetail}
+          onGranularity={(granularity) => setDraft({ ...draft, granularity })}
+        />
+      )}
+      {summary && section === 'habilitados' && (
+        <EnabledLists
+          lista={lista}
+          companies={summary.enabled.companyRows ?? []}
+          vehicles={summary.enabled.vehicleRows ?? []}
           exporting={exporting}
           exportsLocked={rangeInverted}
-          onOpen={openDetail}
-          onTab={setTab}
-          onCompany={(vehicleCompanyId) => setDraft({ ...draft, vehicleCompanyId })}
-          onGranularity={(granularity) => setDraft({ ...draft, granularity })}
-          onExport={(format, section) => void exportReport(format, section)}
+          onExport={(format, list) => void exportReport(format, list)}
         />
       )}
     </div>
@@ -385,31 +406,15 @@ function ReportSkeleton() {
 function ReportBody({
   summary,
   filters,
-  companies,
   today,
-  tab,
-  detailRef,
-  exporting,
-  exportsLocked,
   onOpen,
-  onTab,
-  onCompany,
   onGranularity,
-  onExport,
 }: {
   summary: ReportSummary;
   filters: ReportFilters;
-  companies: CompanyOption[];
   today: string;
-  tab: DetailTab;
-  detailRef: RefObject<HTMLElement | null>;
-  exporting: string | null;
-  exportsLocked: boolean;
   onOpen: (tab: DetailTab) => void;
-  onTab: (tab: DetailTab) => void;
-  onCompany: (companyId: string) => void;
   onGranularity: (granularity: Granularity) => void;
-  onExport: (format: ReportFormat, section?: 'companies' | 'vehicles') => void;
 }) {
   const trips = summary.trips.reduce((sum, item) => sum + item.trips, 0);
   const volume = summary.volumeByIndustry.reduce((sum, item) => sum + item.volume, 0);
@@ -495,38 +500,52 @@ function ReportBody({
         />
         <VolumeChart rows={summary.volumeByIndustry} />
       </section>
-
-      <section className="report-detail" ref={detailRef}>
-        <h3>{REPORT.detailTitle}</h3>
-        <div className="report-tabs" role="tablist">
-          <button type="button" role="tab" aria-selected={tab === 'companies'} onClick={() => onTab('companies')}>
-            {REPORT.companies}
-          </button>
-          <button type="button" role="tab" aria-selected={tab === 'vehicles'} onClick={() => onTab('vehicles')}>
-            {REPORT.vehicles}
-          </button>
-        </div>
-        {tab === 'companies' && (
-          <CompanyTable
-            rows={summary.enabled.companyRows ?? []}
-            exporting={exporting}
-            exportsLocked={exportsLocked}
-            onExport={onExport}
-          />
-        )}
-        {tab === 'vehicles' && (
-          <VehicleTable
-            rows={summary.enabled.vehicleRows ?? []}
-            companies={companies}
-            companyId={filters.vehicleCompanyId}
-            exporting={exporting}
-            exportsLocked={exportsLocked}
-            onCompany={onCompany}
-            onExport={onExport}
-          />
-        )}
-      </section>
     </>
+  );
+}
+
+function EnabledLists({
+  lista,
+  companies,
+  vehicles,
+  exporting,
+  exportsLocked,
+  onExport,
+}: {
+  lista: EnabledList;
+  companies: EnabledCompany[];
+  vehicles: EnabledVehicle[];
+  exporting: string | null;
+  exportsLocked: boolean;
+  onExport: (format: ReportFormat, section?: 'companies' | 'vehicles') => void;
+}) {
+  return (
+    <section className="report-detail">
+      <div className="report-tabs" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={lista === 'empresas'}
+          onClick={() => { window.location.hash = '#/habilitados'; }}
+        >
+          {REPORT.companies}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={lista === 'vehiculos'}
+          onClick={() => { window.location.hash = '#/habilitados?lista=vehiculos'; }}
+        >
+          {REPORT.vehicles}
+        </button>
+      </div>
+      {lista === 'empresas' && (
+        <CompanyTable rows={companies} exporting={exporting} exportsLocked={exportsLocked} onExport={onExport} />
+      )}
+      {lista === 'vehiculos' && (
+        <VehicleTable rows={vehicles} exporting={exporting} exportsLocked={exportsLocked} onExport={onExport} />
+      )}
+    </section>
   );
 }
 
@@ -714,6 +733,12 @@ function SimpleTable({ headers, rows }: { headers: string[]; rows: string[][] })
   );
 }
 
+function pageSlice<T>(rows: T[], page: number): { current: number; pages: number; visible: T[] } {
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE));
+  const current = Math.min(page, pages - 1);
+  return { current, pages, visible: rows.slice(current * PAGE, current * PAGE + PAGE) };
+}
+
 function CompanyTable({
   rows,
   exporting,
@@ -725,83 +750,95 @@ function CompanyTable({
   exportsLocked: boolean;
   onExport: (format: ReportFormat, section?: 'companies' | 'vehicles') => void;
 }) {
+  const [query, setQuery] = useState('');
   const [sort, setSort] = useState<SortDir>('asc');
-  const ordered = useMemo(
-    () => [...rows].sort((left, right) => left.name.localeCompare(right.name, 'es') * (sort === 'asc' ? 1 : -1)),
-    [rows, sort],
-  );
+  const [page, setPage] = useState(0);
+  const ordered = useMemo(() => {
+    const text = query.trim().toLocaleLowerCase('es');
+    const filtered = text
+      ? rows.filter((company) => company.name.toLocaleLowerCase('es').includes(text))
+      : rows;
+    return [...filtered].sort((left, right) => left.name.localeCompare(right.name, 'es') * (sort === 'asc' ? 1 : -1));
+  }, [rows, query, sort]);
+  const { current, pages, visible } = pageSlice(ordered, page);
   return (
     <>
-      <ListExports section="companies" exporting={exporting} exportsLocked={exportsLocked} onExport={onExport} />
+      <div className="report-vehicle-filter">
+        <label>
+          {REPORT.companySearch}
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => { setQuery(event.target.value); setPage(0); }}
+          />
+        </label>
+        <ListExports section="companies" exporting={exporting} exportsLocked={exportsLocked} onExport={onExport} />
+      </div>
       <SortedTable
         headers={[{ key: 'name', label: REPORT.company }]}
         sortKey="name"
         sortDir={sort}
-        onSort={() => setSort((dir) => (dir === 'asc' ? 'desc' : 'asc'))}
-        empty={REPORT.noCompanies}
+        onSort={() => { setSort((dir) => (dir === 'asc' ? 'desc' : 'asc')); setPage(0); }}
+        empty={query.trim() ? REPORT.noMatches : REPORT.noCompanies}
       >
-        {ordered.map((company) => (
+        {visible.map((company) => (
           <tr key={company.id}><td>{company.name}</td></tr>
         ))}
       </SortedTable>
+      <TablePager page={current} pages={pages} total={ordered.length} noun="empresas" onPage={setPage} />
     </>
   );
 }
 
 function VehicleTable({
   rows,
-  companies,
-  companyId,
   exporting,
   exportsLocked,
-  onCompany,
   onExport,
 }: {
   rows: EnabledVehicle[];
-  companies: CompanyOption[];
-  companyId: string;
   exporting: string | null;
   exportsLocked: boolean;
-  onCompany: (companyId: string) => void;
   onExport: (format: ReportFormat, section?: 'companies' | 'vehicles') => void;
 }) {
   const [query, setQuery] = useState('');
   const [sortKey, setSortKey] = useState<keyof EnabledVehicle>('company');
   const [sortDir, setSortDir] = useState<SortDir>('asc');
-  const visible = companies.filter((company) => {
-    const matches = company.name.toLocaleLowerCase('es').includes(query.trim().toLocaleLowerCase('es'));
-    return matches || String(company.id) === companyId;
-  });
+  const [page, setPage] = useState(0);
   const ordered = useMemo(() => {
-    const copy = [...rows];
+    const text = query.trim().toLocaleLowerCase('es');
+    const filtered = text
+      ? rows.filter((vehicle) => (
+        vehicle.licensePlate.toLocaleLowerCase('es').includes(text)
+        || vehicle.company.toLocaleLowerCase('es').includes(text)
+      ))
+      : rows;
+    const copy = [...filtered];
     copy.sort((left, right) => String(left[sortKey]).localeCompare(String(right[sortKey]), 'es', { numeric: true }));
     return sortDir === 'asc' ? copy : copy.reverse();
-  }, [rows, sortKey, sortDir]);
+  }, [rows, query, sortKey, sortDir]);
+  const { current, pages, visible } = pageSlice(ordered, page);
 
   function sortBy(key: keyof EnabledVehicle) {
     if (key === sortKey) {
       setSortDir((dir) => (dir === 'asc' ? 'desc' : 'asc'));
-      return;
+    } else {
+      setSortKey(key);
+      setSortDir('asc');
     }
-    setSortKey(key);
-    setSortDir('asc');
+    setPage(0);
   }
 
   return (
     <>
       <div className="report-vehicle-filter">
         <label>
-          {REPORT.companySearch}
-          <input value={query} onChange={(event) => setQuery(event.target.value)} />
-        </label>
-        <label>
-          {REPORT.company}
-          <select value={companyId} onChange={(event) => onCompany(event.target.value)}>
-            <option value="">{REPORT.allCompanies}</option>
-            {visible.map((company) => (
-              <option key={company.id} value={company.id}>{company.name}</option>
-            ))}
-          </select>
+          {REPORT.vehicleSearch}
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => { setQuery(event.target.value); setPage(0); }}
+          />
         </label>
         <ListExports section="vehicles" exporting={exporting} exportsLocked={exportsLocked} onExport={onExport} />
       </div>
@@ -815,9 +852,9 @@ function VehicleTable({
         sortKey={sortKey}
         sortDir={sortDir}
         onSort={(key) => sortBy(key as keyof EnabledVehicle)}
-        empty={REPORT.noVehicles}
+        empty={query.trim() ? REPORT.noMatches : REPORT.noVehicles}
       >
-        {ordered.map((vehicle) => (
+        {visible.map((vehicle) => (
           <tr key={vehicle.id}>
             <td>{vehicle.licensePlate}</td>
             <td>{vehicle.company}</td>
@@ -826,7 +863,38 @@ function VehicleTable({
           </tr>
         ))}
       </SortedTable>
+      <TablePager page={current} pages={pages} total={ordered.length} noun="vehículos" onPage={setPage} />
     </>
+  );
+}
+
+function TablePager({
+  page,
+  pages,
+  total,
+  noun,
+  onPage,
+}: {
+  page: number;
+  pages: number;
+  total: number;
+  noun: string;
+  onPage: (page: number) => void;
+}) {
+  const from = total === 0 ? 0 : page * PAGE + 1;
+  const to = Math.min(total, page * PAGE + PAGE);
+  return (
+    <div className="pager">
+      <p aria-live="polite">
+        {total === 0
+          ? 'Sin resultados'
+          : `Mostrando ${integerText(from)} a ${integerText(to)} de ${integerText(total)} ${noun}`}
+      </p>
+      <nav aria-label="Páginas de la tabla">
+        <button type="button" disabled={page === 0} onClick={() => onPage(page - 1)}>{REPORT.previousPage}</button>
+        <button type="button" disabled={page >= pages - 1} onClick={() => onPage(page + 1)}>{REPORT.nextPage}</button>
+      </nav>
+    </div>
   );
 }
 
@@ -873,7 +941,7 @@ function SortedTable({
 }) {
   const hasRows = Array.isArray(children) ? children.length > 0 : Boolean(children);
   return (
-    <div className="report-table-wrap">
+    <div className="report-table-wrap report-table-paged">
       <table>
         <thead>
           <tr>

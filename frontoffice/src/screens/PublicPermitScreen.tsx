@@ -31,11 +31,7 @@ export function PublicPermitScreen() {
   return (
     <section>
       <h2>Validar permisos</h2>
-      <p>
-        Consultá si una empresa transportista y sus vehículos tienen el Permiso Nacional de Circulación (PNC) y la
-        Inspección Técnica Vehicular (ITV) vigentes. No hace falta iniciar sesión. «Por vencer» sigue vigente: vence en
-        los próximos 30 días.
-      </p>
+      <p>Consultá la empresa transportista y sus vehículos</p>
       <form onSubmit={(event) => void search(event)}>
         <label>
           RUT o Nro. de empresa

@@ -20,7 +20,7 @@ export type CitizenView =
 
 export type AdminView = { name: 'usuarios' } | { name: 'funcionarios' } | { name: 'parametros' } | { name: 'nodos' };
 
-export type AuthorityView = { name: 'reportes' };
+export type AuthorityView = { name: 'reportes' } | { name: 'habilitados'; lista: 'empresas' | 'vehiculos' };
 
 export function readAdminView(): AdminView {
   const [path] = hashParts();
@@ -38,10 +38,11 @@ export function readAdminView(): AdminView {
 }
 
 export function readAuthorityView(): AuthorityView {
-  const [path] = hashParts();
+  const [path, query = ''] = hashParts();
   const parts = path.split('/').filter(Boolean);
-  if (parts[0] === 'reportes') {
-    return { name: 'reportes' };
+  if (parts[0] === 'habilitados') {
+    const lista = new URLSearchParams(query).get('lista');
+    return { name: 'habilitados', lista: lista === 'vehiculos' ? 'vehiculos' : 'empresas' };
   }
   return { name: 'reportes' };
 }
@@ -54,7 +55,7 @@ export function readPublicView(): PublicView | null {
   if (parts[0] === 'validar') {
     return { name: 'validar' };
   }
-  if (parts[0] === 'estadisticas') {
+  if (parts[0] === 'estadisticas' || parts[0] === 'inicio' || parts[0] === 'ingresar') {
     return { name: 'estadisticas' };
   }
   return null;

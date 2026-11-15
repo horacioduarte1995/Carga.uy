@@ -64,6 +64,16 @@ public class UserAssignmentDaoBean implements UserAssignmentDaoLocal {
     }
 
     @Override
+    public List<CitizenProfile> listProfiles() {
+        return em.createQuery("SELECT p FROM CitizenProfile p ORDER BY p.name", CitizenProfile.class).getResultList();
+    }
+
+    @Override
+    public List<UserAssignment> listPending() {
+        return em.createQuery("SELECT a FROM UserAssignment a ORDER BY a.id", UserAssignment.class).getResultList();
+    }
+
+    @Override
     public UserAssignment savePending(UserAssignment assignment) {
         if (assignment.getId() == null) {
             em.persist(assignment);

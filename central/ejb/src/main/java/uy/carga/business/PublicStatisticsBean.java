@@ -4,6 +4,7 @@ import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import uy.carga.business.dto.PublicStatisticsView;
@@ -19,22 +20,28 @@ public class PublicStatisticsBean implements PublicStatisticsLocal {
     private EntityManager em;
 
     @Override
-    public PublicStatisticsView statistics(String industry, String cargoType) {
-        PublicStatisticsView aggregated = PublicAggregate.of(contributions(), industry, cargoType);
+    public PublicStatisticsView statistics(String industry, String cargoType, String period) {
+        PublicPeriod window = PublicPeriod.resolve(period, LocalDate.now(PublicPeriod.URUGUAY));
+        PublicStatisticsView aggregated = PublicAggregate.of(contributions(window), industry, cargoType, window);
         return new PublicStatisticsView(aggregated.threshold(), aggregated.industry(), aggregated.cargoType(),
                 aggregated.published(), aggregated.byIndustry(), aggregated.byCargo(), names("Industry"),
-                names("CargoType"));
+                names("CargoType"), aggregated.period(), aggregated.grain(), aggregated.from(), aggregated.to(),
+                aggregated.byTime());
     }
 
-    private List<PublicAggregate.Contribution> contributions() {
-        List<?> rows = em.createQuery("select i.name, ct.name, c.id, count(w), sum(w.volume) "
+    private List<PublicAggregate.Contribution> contributions(PublicPeriod window) {
+        List<?> rows = em.createQuery("select i.name, ct.name, c.id, w.tripDate, count(w), sum(w.volume) "
                 + "from Waybill w join w.industry i join w.cargoType ct join w.company c "
-                + "group by i.name, ct.name, c.id").getResultList();
+                + "where w.tripDate >= :from and w.tripDate <= :to "
+                + "group by i.name, ct.name, c.id, w.tripDate")
+                .setParameter("from", window.from())
+                .setParameter("to", window.to())
+                .getResultList();
         List<PublicAggregate.Contribution> contributions = new ArrayList<>();
         for (Object row : rows) {
             Object[] columns = (Object[]) row;
             contributions.add(new PublicAggregate.Contribution((String) columns[0], (String) columns[1],
-                    (Long) columns[2], (Long) columns[3], (BigDecimal) columns[4]));
+                    (Long) columns[2], (Long) columns[4], (BigDecimal) columns[5], (LocalDate) columns[3]));
         }
         return contributions;
     }

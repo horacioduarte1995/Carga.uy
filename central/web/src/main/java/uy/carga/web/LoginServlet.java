@@ -26,7 +26,7 @@ public class LoginServlet extends HttpServlet {
             return;
         }
         if (!GubuyConfig.secretConfigured()) {
-            req.setAttribute("error", "Falta GUBUY_CLIENT_SECRET en el entorno del servidor.");
+            req.setAttribute("error", "Falta KEYCLOAK_CLIENT_SECRET en el entorno del servidor.");
         }
         req.getRequestDispatcher("/WEB-INF/jsp/login.jsp").forward(req, resp);
     }
