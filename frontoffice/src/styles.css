@@ -1727,6 +1727,8 @@ button:disabled {
   padding: 20px 24px;
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
   gap: 8px 24px;
   font-size: 14px;
   color: var(--muted);
