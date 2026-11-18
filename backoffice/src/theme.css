@@ -7,3 +7,16 @@
   --report-primary-soft: #fdecee;
   --report-focus: #7a1520;
 }
+
+.login-main {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: calc(100vh - 180px);
+}
+
+.login-main > section,
+.login-card {
+  width: min(100%, 26rem);
+  margin: 0;
+}

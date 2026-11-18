@@ -195,10 +195,10 @@ export function BackofficeApp() {
         )}
         </div>
       </header>
-      <main>
+      <main className={session ? undefined : 'login-main'}>
         {!ready && !session && <p>Cargando…</p>}
         {ready && !session && (
-          <section>
+          <section className="login-card">
             {closed && (
               <>
                 <h2>Sesión cerrada</h2>
@@ -219,9 +219,6 @@ export function BackofficeApp() {
               <button type="submit">Ingresar</button>
             </form>
             {error && <p className="error">{error}</p>}
-            <p>
-              <a href={FRONT_URL}>Ir al frontoffice</a>
-            </p>
           </section>
         )}
         {session && !allowed && (
