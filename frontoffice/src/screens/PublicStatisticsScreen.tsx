@@ -183,7 +183,7 @@ export function PublicStatisticsScreen() {
       {loading && <p className="status">Cargando…</p>}
       {error && <p className="error">{error}</p>}
       {data && !data.published && !loading && (
-        <p className="error">Este corte no se publica: reúne menos de {data.threshold} empresas distintas.</p>
+        <p className="error">Para proteger la privacidad de las empresas, este recorte no se muestra: hay menos de {data.threshold} empresas.</p>
       )}
       {data?.published && !loading && (
         <>
