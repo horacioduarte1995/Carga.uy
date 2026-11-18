@@ -1,7 +1,6 @@
 /** Textos del tablero de reportes. La pantalla no los escribe sueltos. */
 export const REPORT = {
   title: 'Reportes',
-  complete: 'Reporte completo con los filtros aplicados',
   exportCsv: 'Exportar CSV',
   exportPdf: 'Exportar PDF',
   generating: 'Generando…',
@@ -28,9 +27,6 @@ export const REPORT = {
   vehicles: 'Vehículos habilitados',
   currentAsOf: 'Vigentes al',
   vehiclesAsOf: 'Con PNC e ITV vigentes al',
-  seeDetail: 'Ver detalle ›',
-  unaffected:
-    'Esta cifra refleja el estado actual y no cambia con los filtros de tipo de carga, departamento ni fechas.',
   trips: 'Viajes finalizados',
   volume: 'Volumen transportado',
   tonnesUnit: 't',
@@ -52,7 +48,7 @@ export const REPORT = {
   rateRow: 'Tasa de confirmadas',
   noteTitle: 'Sin guía asociada:',
   note:
-    'Con guía: se filtran por tipo de carga, departamento y período. Sin guía asociada: solo por período; con filtro de carga o departamento, viaje sin guía queda en 0 porque no tiene guía.',
+    'No tienen tipo de carga ni departamento. El período sí se aplica; si filtrás por carga o departamento, esta columna queda en 0.',
   groupBy: 'Agrupar viajes por',
   tripsChart: 'Viajes por período',
   tripsUnit: 'Cantidad de viajes finalizados',
@@ -72,8 +68,6 @@ export const REPORT = {
   plate: 'Matrícula',
   pnc: 'PNC vigente hasta',
   itv: 'ITV vigente hasta',
-  detailTitle: 'Habilitados',
-  habilitadosLead: 'Empresas y vehículos vigentes a hoy. Este listado no cambia con los filtros del reporte.',
   vehicleSearch: 'Buscar matrícula o empresa',
   noMatches: 'Ningún resultado coincide con la búsqueda.',
   previousPage: 'Anterior',

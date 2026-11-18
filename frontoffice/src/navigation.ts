@@ -43,9 +43,11 @@ export function readAdminView(): AdminView {
 export function readAuthorityView(): AuthorityView {
   const [path, query = ''] = hashParts();
   const parts = path.split('/').filter(Boolean);
-  if (parts[0] === 'habilitados') {
-    const lista = new URLSearchParams(query).get('lista');
-    return { name: 'habilitados', lista: lista === 'vehiculos' ? 'vehiculos' : 'empresas' };
+  if (parts[0] === 'vehiculos-habilitados' || (parts[0] === 'habilitados' && new URLSearchParams(query).get('lista') === 'vehiculos')) {
+    return { name: 'habilitados', lista: 'vehiculos' };
+  }
+  if (parts[0] === 'empresas-habilitadas' || parts[0] === 'habilitados') {
+    return { name: 'habilitados', lista: 'empresas' };
   }
   return { name: 'reportes' };
 }

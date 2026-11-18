@@ -475,11 +475,71 @@ button.card.is-open {
   align-items: end;
 }
 
-.report-filter-row > button {
-  justify-self: end;
-  align-self: end;
+.report-clear-slot {
+  display: flex;
+  align-items: flex-end;
+}
+
+.report-clear-slot .report-clear {
+  box-sizing: border-box;
   width: auto;
+  height: 44px;
+  min-height: 44px;
   margin: 0;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.report-filter-exports {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.report-filter-exports button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--report-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.report-filter-exports button:disabled {
+  opacity: 0.45;
+}
+
+.report-list-tools {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 4px 0 12px;
+}
+
+.report-list-tools .searchbox {
+  flex: none;
+  width: min(100%, 420px);
+  height: 44px;
+  min-height: 44px;
+  color: var(--report-muted);
+}
+
+.report-list-tools .searchbox input {
+  width: auto;
+  height: 40px;
+  min-height: 0;
 }
 
 .report-filters label,
@@ -488,6 +548,7 @@ button.card.is-open {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  margin-bottom: 0;
   font-size: 0.85rem;
 }
 
@@ -551,7 +612,10 @@ button.card.is-open {
 }
 
 .report-block-current {
-  border-top: 4px solid var(--report-primary);
+  margin-top: 0;
+  background: #eef4f1;
+  border-color: #d3e0d8;
+  border-top: 4px solid #7d9a88;
 }
 
 .report-block-activity {
@@ -807,7 +871,7 @@ button.card.is-open {
     grid-template-columns: 1fr;
   }
 
-  .report-filter-row > button {
+  .report-clear-slot {
     justify-self: start;
   }
 }
@@ -1421,15 +1485,28 @@ main > section.dashboard {
   color: var(--muted);
 }
 
-.users-board button:not(.ghost):not(.users-edit) {
+.users-board button:not(.ghost):not(.users-edit):not(.users-shortcut) {
   margin: 0;
   background: #163e63;
   color: #fff;
 }
 
-.users-board .users-new {
+.users-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.users-board .users-new,
+.users-board .users-shortcut {
   border-radius: 10px;
   white-space: nowrap;
+}
+
+.users-board .users-shortcut {
+  margin: 0;
+  background: #eef1f4;
+  color: #163e63;
 }
 
 .users-tools {

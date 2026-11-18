@@ -105,12 +105,17 @@ export function BackofficeUsersScreen({ onSignedOut }: { onSignedOut: (message?:
   const rows = useMemo<AccountRow[]>(() => {
     const password: AccountRow[] = users.map((user) => ({ key: `password-${user.id}`, kind: 'password', user }));
     const gubuy: AccountRow[] = people.map((person, index) => ({
-      key: `gubuy-${index}-${person.nationalId ?? ''}-${person.role ?? 'none'}-${person.pending ? 'p' : 'a'}`,
+      key: `gubuy-${person.nationalId || `i${index}`}`,
       kind: 'gubuy',
       person,
     }));
     return [...password, ...gubuy];
   }, [users, people]);
+
+  const unassigned = useMemo(
+    () => rows.filter((row) => row.kind === 'gubuy' && !row.person.role),
+    [rows],
+  );
 
   const visible = useMemo(() => {
     const text = query.trim().toLocaleLowerCase('es');
@@ -195,6 +200,15 @@ export function BackofficeUsersScreen({ onSignedOut }: { onSignedOut: (message?:
     setCreating(false);
   }
 
+  function showUnassigned() {
+    setCreating(false);
+    setEditingId(null);
+    setQuery('');
+    setStatusFilter('');
+    setRoleFilter('NONE');
+    setSelectedKey(unassigned[0]?.key ?? null);
+  }
+
   const selected = rows.find((row) => row.kind === 'gubuy' && row.key === selectedKey);
   const selectedPerson = selected?.kind === 'gubuy' ? selected.person : null;
 
@@ -205,14 +219,19 @@ export function BackofficeUsersScreen({ onSignedOut }: { onSignedOut: (message?:
           <h2>Usuarios y roles</h2>
           <p>Administradores, autoridades, funcionarios, ciudadanos y choferes.</p>
         </div>
-        <button
-          type="button"
-          className="users-new"
-          aria-expanded={creating}
-          onClick={() => { setCreating((open) => !open); setEditingId(null); setSelectedKey(null); }}
-        >
-          + Nuevo usuario
-        </button>
+        <div className="users-head-actions">
+          <button type="button" className="users-shortcut" onClick={showUnassigned}>
+            {unassigned.length === 1 ? '1 sin rol' : `${unassigned.length} sin rol`}
+          </button>
+          <button
+            type="button"
+            className="users-new"
+            aria-expanded={creating}
+            onClick={() => { setCreating((open) => !open); setEditingId(null); setSelectedKey(null); }}
+          >
+            + Nuevo usuario
+          </button>
+        </div>
       </header>
 
       {notice && <p className="ok">{notice}</p>}
@@ -318,7 +337,11 @@ export function BackofficeUsersScreen({ onSignedOut }: { onSignedOut: (message?:
         />
       )}
       {selectedPerson && (
-        <GubuyPanel person={selectedPerson} onClose={() => setSelectedKey(null)} />
+        <GubuyPanel
+          person={selectedPerson}
+          onClose={() => setSelectedKey(null)}
+          onRun={run}
+        />
       )}
 
       <div className="users-table">
@@ -395,7 +418,7 @@ export function BackofficeUsersScreen({ onSignedOut }: { onSignedOut: (message?:
                         aria-expanded={selectedKey === row.key}
                         onClick={() => { setSelectedKey(row.key); setEditingId(null); setCreating(false); }}
                       >
-                        Ver
+                        {row.person.role ? 'Ver' : 'Asignar rol'}
                       </button>
                     )}
                   </td>
@@ -414,7 +437,17 @@ export function BackofficeUsersScreen({ onSignedOut }: { onSignedOut: (message?:
   );
 }
 
-function GubuyPanel({ person, onClose }: { person: DirectoryPerson; onClose: () => void }) {
+function GubuyPanel({
+  person,
+  onClose,
+  onRun,
+}: {
+  person: DirectoryPerson;
+  onClose: () => void;
+  onRun: (action: () => Promise<unknown>, success: string) => Promise<boolean>;
+}) {
+  const canAssignOfficial = !person.role && Boolean(person.nationalId);
+
   return (
     <section className="users-panel">
       <h3>{person.name || person.nationalId || 'Usuario Keycloak'}</h3>
@@ -423,9 +456,27 @@ function GubuyPanel({ person, onClose }: { person: DirectoryPerson; onClose: () 
         {person.nationalId ? `, cédula ${person.nationalId}` : ''}.
         {person.companyName ? ` Empresa: ${person.companyName}.` : ''}
         {person.pending ? ' El rol se aplica cuando ingrese por primera vez.' : ''}
+        {!person.role && !person.nationalId && ' No hay cédula para asignarle el rol.'}
         {(person.role === 'CITIZEN' || person.role === 'DRIVER') && ' El funcionario de la empresa cambia ese rol.'}
       </p>
       <div className="users-panel-actions">
+        {canAssignOfficial && (
+          <button
+            type="button"
+            onClick={() =>
+              void onRun(async () => {
+                const assigned = await assignOfficial({
+                  nationalId: person.nationalId ?? '',
+                  name: person.name ?? '',
+                });
+                onClose();
+                return assigned;
+              }, `Cédula ${person.nationalId}: ya es funcionario.`)
+            }
+          >
+            Dar rol de funcionario
+          </button>
+        )}
         <button type="button" className="ghost" onClick={onClose}>Cerrar</button>
       </div>
     </section>

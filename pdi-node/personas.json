@@ -75,5 +75,16 @@
     "sexo": "M",
     "nacionalidad": "URY",
     "lugarNacimiento": "Canelones"
+  },
+  {
+    "nroDocumento": "47378889",
+    "nombre1": "Nicolas",
+    "nombre2": "",
+    "apellido1": "Fernandez,
+    "apellido2": "",
+    "fechaNacimiento": "1989-06-01",
+    "sexo": "M",
+    "nacionalidad": "URY",
+    "lugarNacimiento": "Canelones"
   }
 ]

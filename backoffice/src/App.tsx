@@ -30,7 +30,10 @@ function pageTitle(session: Session | null, admin: AdminView, authority: Authori
     return admin.name === 'funcionarios' ? 'carga.uy - Funcionarios' : 'carga.uy - Usuarios';
   }
   if (session.rol === 'AUTHORITY') {
-    return authority.name === 'habilitados' ? 'carga.uy - Habilitados' : 'carga.uy - Reportes';
+    if (authority.name === 'habilitados') {
+      return authority.lista === 'vehiculos' ? 'carga.uy - Vehículos habilitados' : 'carga.uy - Empresas habilitadas';
+    }
+    return 'carga.uy - Reportes';
   }
   return 'carga.uy - Backoffice';
 }
@@ -169,8 +172,17 @@ export function BackofficeApp() {
               <a href="#/reportes" aria-current={authority.name === 'reportes' ? 'page' : undefined}>
                 Reportes
               </a>
-              <a href="#/habilitados" aria-current={authority.name === 'habilitados' ? 'page' : undefined}>
-                Habilitados
+              <a
+                href="#/empresas-habilitadas"
+                aria-current={authority.name === 'habilitados' && authority.lista === 'empresas' ? 'page' : undefined}
+              >
+                Empresas habilitadas
+              </a>
+              <a
+                href="#/vehiculos-habilitados"
+                aria-current={authority.name === 'habilitados' && authority.lista === 'vehiculos' ? 'page' : undefined}
+              >
+                Vehículos habilitados
               </a>
             </>
           )}
@@ -238,7 +250,6 @@ export function BackofficeApp() {
       <footer className="site-footer">
         <div className="site-footer-inner">
           <strong>carga.uy</strong>
-          <a href={FRONT_URL}>Ir al frontoffice</a>
         </div>
       </footer>
     </>

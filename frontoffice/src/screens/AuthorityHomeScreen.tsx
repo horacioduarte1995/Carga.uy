@@ -8,6 +8,7 @@ import {
   RequestError,
   type ReportFormat,
 } from '../api';
+import { SearchIcon } from '../icons';
 import { caseTypeLabel, granularityLabel, percentText, periodLabel, reportTonnesText } from '../labels';
 import { REPORT } from '../reportCopy';
 import type {
@@ -36,7 +37,6 @@ const INITIAL: ReportFilters = {
   vehicleCompanyId: '',
 };
 
-type DetailTab = 'companies' | 'vehicles';
 type SortDir = 'asc' | 'desc';
 
 function dateText(iso: string): string {
@@ -238,10 +238,6 @@ export function AuthorityHomeScreen({
     setDraft((current) => ({ ...INITIAL, vehicleCompanyId: current.vehicleCompanyId }));
   }
 
-  function openDetail(next: DetailTab) {
-    window.location.hash = next === 'vehicles' ? '#/habilitados?lista=vehiculos' : '#/habilitados';
-  }
-
   async function exportReport(format: ReportFormat, section?: 'companies' | 'vehicles') {
     if (draft.from && draft.to && draft.from > draft.to) {
       return;
@@ -269,22 +265,9 @@ export function AuthorityHomeScreen({
     <div className="report">
       {section === 'reportes' && (
       <>
-      <header className="report-header">
-        <h2>{REPORT.title}</h2>
-        <div className="report-exports">
-          <p>{REPORT.complete}</p>
-          <div>
-            <button type="button" disabled={loading || exporting !== null || rangeInverted} onClick={() => void exportReport('csv')}>
-              <DownloadIcon />
-              {exporting === 'csv' ? REPORT.generating : REPORT.exportCsv}
-            </button>
-            <button type="button" disabled={loading || exporting !== null || rangeInverted} onClick={() => void exportReport('pdf')}>
-              <DownloadIcon />
-              {exporting === 'pdf' ? REPORT.generating : REPORT.exportPdf}
-            </button>
-          </div>
-        </div>
-      </header>
+      {summary && (
+        <CurrentSituation summary={summary} today={today} />
+      )}
 
       <form className="report-filters" onSubmit={(event) => event.preventDefault()}>
         <div className="report-filter-row">
@@ -318,7 +301,19 @@ export function AuthorityHomeScreen({
           {REPORT.to}
           <input type="date" value={draft.to} onChange={(event) => setDraft({ ...draft, to: event.target.value })} />
         </label>
-        <button type="button" onClick={clear}>{REPORT.clear}</button>
+        <div className="report-clear-slot">
+          <button type="button" className="report-clear" onClick={clear}>{REPORT.clear}</button>
+        </div>
+        </div>
+        <div className="report-filter-exports">
+          <button type="button" disabled={loading || exporting !== null || rangeInverted} onClick={() => void exportReport('csv')}>
+            <DownloadIcon />
+            {exporting === 'csv' ? REPORT.generating : REPORT.exportCsv}
+          </button>
+          <button type="button" disabled={loading || exporting !== null || rangeInverted} onClick={() => void exportReport('pdf')}>
+            <DownloadIcon />
+            {exporting === 'pdf' ? REPORT.generating : REPORT.exportPdf}
+          </button>
         </div>
         <div className="report-shortcuts" role="group" aria-label={REPORT.showing}>
           <button type="button" onClick={() => setDraft({ ...draft, ...periodShortcut('this') })}>{REPORT.thisMonth}</button>
@@ -354,10 +349,7 @@ export function AuthorityHomeScreen({
       )}
       {section === 'habilitados' && (
         <header className="report-header">
-          <div>
-            <h2>{REPORT.detailTitle}</h2>
-            <p className="report-showing">{REPORT.habilitadosLead}</p>
-          </div>
+          <h2>{lista === 'vehiculos' ? REPORT.vehicles : REPORT.companies}</h2>
         </header>
       )}
 
@@ -372,8 +364,6 @@ export function AuthorityHomeScreen({
         <ReportBody
           summary={summary}
           filters={applied}
-          today={today}
-          onOpen={openDetail}
           onGranularity={(granularity) => setDraft({ ...draft, granularity })}
         />
       )}
@@ -403,17 +393,33 @@ function ReportSkeleton() {
   );
 }
 
+function CurrentSituation({ summary, today }: { summary: ReportSummary; today: string }) {
+  return (
+    <section className="report-block report-block-current">
+      <h3>{REPORT.currentTitle}</h3>
+      <div className="report-cards">
+        <article className="report-card">
+          <span>{REPORT.companies}</span>
+          <strong>{integerText(summary.enabled.companies)}</strong>
+          <small><CalendarIcon /> {REPORT.currentAsOf} {today}</small>
+        </article>
+        <article className="report-card">
+          <span>{REPORT.vehicles}</span>
+          <strong>{integerText(summary.enabled.vehicles)}</strong>
+          <small><CalendarIcon /> {REPORT.vehiclesAsOf} {today}</small>
+        </article>
+      </div>
+    </section>
+  );
+}
+
 function ReportBody({
   summary,
   filters,
-  today,
-  onOpen,
   onGranularity,
 }: {
   summary: ReportSummary;
   filters: ReportFilters;
-  today: string;
-  onOpen: (tab: DetailTab) => void;
   onGranularity: (granularity: Granularity) => void;
 }) {
   const trips = summary.trips.reduce((sum, item) => sum + item.trips, 0);
@@ -424,28 +430,6 @@ function ReportBody({
 
   return (
     <>
-      <section className="report-block report-block-current">
-        <h3>{REPORT.currentTitle}</h3>
-        <div className="report-cards">
-          <article className="report-card">
-            <span>{REPORT.companies}</span>
-            <strong>{integerText(summary.enabled.companies)}</strong>
-            <small><CalendarIcon /> {REPORT.currentAsOf} {today}</small>
-            <button type="button" className="report-link" title={REPORT.unaffected} onClick={() => onOpen('companies')}>
-              {REPORT.seeDetail}
-            </button>
-          </article>
-          <article className="report-card">
-            <span>{REPORT.vehicles}</span>
-            <strong>{integerText(summary.enabled.vehicles)}</strong>
-            <small><CalendarIcon /> {REPORT.vehiclesAsOf} {today}</small>
-            <button type="button" className="report-link" title={REPORT.unaffected} onClick={() => onOpen('vehicles')}>
-              {REPORT.seeDetail}
-            </button>
-          </article>
-        </div>
-      </section>
-
       <section className="report-block report-block-activity">
         <h3>{REPORT.activityTitle}</h3>
         <div className="report-cards">
@@ -521,24 +505,6 @@ function EnabledLists({
 }) {
   return (
     <section className="report-detail">
-      <div className="report-tabs" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={lista === 'empresas'}
-          onClick={() => { window.location.hash = '#/habilitados'; }}
-        >
-          {REPORT.companies}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={lista === 'vehiculos'}
-          onClick={() => { window.location.hash = '#/habilitados?lista=vehiculos'; }}
-        >
-          {REPORT.vehicles}
-        </button>
-      </div>
       {lista === 'empresas' && (
         <CompanyTable rows={companies} exporting={exporting} exportsLocked={exportsLocked} onExport={onExport} />
       )}
@@ -763,17 +729,16 @@ function CompanyTable({
   const { current, pages, visible } = pageSlice(ordered, page);
   return (
     <>
-      <div className="report-vehicle-filter">
-        <label>
-          {REPORT.companySearch}
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => { setQuery(event.target.value); setPage(0); }}
-          />
-        </label>
-        <ListExports section="companies" exporting={exporting} exportsLocked={exportsLocked} onExport={onExport} />
-      </div>
+      <ListToolbar
+        searchId="buscar-empresa"
+        searchLabel={REPORT.companySearch}
+        query={query}
+        onQuery={(value) => { setQuery(value); setPage(0); }}
+        section="companies"
+        exporting={exporting}
+        exportsLocked={exportsLocked}
+        onExport={onExport}
+      />
       <SortedTable
         headers={[{ key: 'name', label: REPORT.company }]}
         sortKey="name"
@@ -831,17 +796,16 @@ function VehicleTable({
 
   return (
     <>
-      <div className="report-vehicle-filter">
-        <label>
-          {REPORT.vehicleSearch}
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => { setQuery(event.target.value); setPage(0); }}
-          />
-        </label>
-        <ListExports section="vehicles" exporting={exporting} exportsLocked={exportsLocked} onExport={onExport} />
-      </div>
+      <ListToolbar
+        searchId="buscar-vehiculo"
+        searchLabel={REPORT.vehicleSearch}
+        query={query}
+        onQuery={(value) => { setQuery(value); setPage(0); }}
+        section="vehicles"
+        exporting={exporting}
+        exportsLocked={exportsLocked}
+        onExport={onExport}
+      />
       <SortedTable
         headers={[
           { key: 'licensePlate', label: REPORT.plate },
@@ -898,12 +862,20 @@ function TablePager({
   );
 }
 
-function ListExports({
+function ListToolbar({
+  searchId,
+  searchLabel,
+  query,
+  onQuery,
   section,
   exporting,
   exportsLocked,
   onExport,
 }: {
+  searchId: string;
+  searchLabel: string;
+  query: string;
+  onQuery: (value: string) => void;
   section: 'companies' | 'vehicles';
   exporting: string | null;
   exportsLocked: boolean;
@@ -911,15 +883,28 @@ function ListExports({
 }) {
   const disabled = exporting !== null || exportsLocked;
   return (
-    <div className="report-exports">
-      <button type="button" disabled={disabled} onClick={() => onExport('csv', section)}>
-        <DownloadIcon />
-        {exporting === `${section}-csv` ? REPORT.generating : REPORT.exportCsv}
-      </button>
-      <button type="button" disabled={disabled} onClick={() => onExport('pdf', section)}>
-        <DownloadIcon />
-        {exporting === `${section}-pdf` ? REPORT.generating : REPORT.exportPdf}
-      </button>
+    <div className="report-list-tools">
+      <div className="searchbox">
+        <SearchIcon />
+        <label className="sr" htmlFor={searchId}>{searchLabel}</label>
+        <input
+          id={searchId}
+          type="search"
+          value={query}
+          placeholder={searchLabel}
+          onChange={(event) => onQuery(event.target.value)}
+        />
+      </div>
+      <div className="report-filter-exports">
+        <button type="button" disabled={disabled} onClick={() => onExport('csv', section)}>
+          <DownloadIcon />
+          {exporting === `${section}-csv` ? REPORT.generating : REPORT.exportCsv}
+        </button>
+        <button type="button" disabled={disabled} onClick={() => onExport('pdf', section)}>
+          <DownloadIcon />
+          {exporting === `${section}-pdf` ? REPORT.generating : REPORT.exportPdf}
+        </button>
+      </div>
     </div>
   );
 }
