@@ -121,6 +121,9 @@ services:
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
       KC_HTTP_ENABLED: "true"
       KC_HOSTNAME_STRICT: "false"
+      # En Elastic, detrás de HTTPS: xforwarded y el host público. Vacío en local.
+      KC_PROXY_HEADERS: ${KC_PROXY_HEADERS:-}
+      KC_HOSTNAME: ${KC_HOSTNAME:-}
       KC_HEALTH_ENABLED: "true"
     ports:
       - "8180:8080"

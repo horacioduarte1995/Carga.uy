@@ -22,16 +22,18 @@
         "http://127.0.0.1:8080/*",
         "http://10.0.2.2:8080",
         "http://10.0.2.2:8080/*",
-        "http://env-7286647.web.elasticloud.uy/login/callback"
+        "http://env-7286647.web.elasticloud.uy/login/callback",
+        "https://env-7286647.web.elasticloud.uy/login/callback"
       ],
       "webOrigins": [
         "http://localhost:5173",
         "http://localhost:8080",
         "http://10.0.2.2:8080",
-        "http://env-7286647.web.elasticloud.uy"
+        "http://env-7286647.web.elasticloud.uy",
+        "https://env-7286647.web.elasticloud.uy"
       ],
       "attributes": {
-        "post.logout.redirect.uris": "http://localhost:8080/logout##http://127.0.0.1:8080/logout##http://10.0.2.2:8080/logout##http://localhost:5173/##http://127.0.0.1:5173/##http://env-7286647.web.elasticloud.uy/"
+        "post.logout.redirect.uris": "http://localhost:8080/logout##http://127.0.0.1:8080/logout##http://10.0.2.2:8080/logout##http://localhost:5173/##http://127.0.0.1:5173/##http://env-7286647.web.elasticloud.uy/##https://env-7286647.web.elasticloud.uy/"
       },
       "protocolMappers": [
         {
