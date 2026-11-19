@@ -1,6 +1,6 @@
-﻿# Uso: .\deploy\deploy.ps1 -Que central|front|broker|todo
+﻿# Uso: .\deploy\deploy.ps1 -Que central|front|broker|keycloak|todo
 param(
-    [ValidateSet('central', 'front', 'broker', 'todo')][string]$Que = 'todo'
+    [ValidateSet('central', 'front', 'broker', 'keycloak', 'todo')][string]$Que = 'todo'
 )
 $ErrorActionPreference = 'Stop'
 $hub  = 'randomone777'
@@ -46,9 +46,15 @@ function Publicar-Front {
     Exec { docker push "$hub/carga-front:$version" }
 }
 
+function Publicar-Keycloak {
+    # El realm (keycloak/carga-realm.json) viaja dentro de la imagen
+    Exec { docker build -t "$hub/carga-keycloak:$version" (Join-Path $root 'keycloak') }
+    Exec { docker push "$hub/carga-keycloak:$version" }
+}
+
 $servicios = if ($Que -eq 'todo') { @('central', 'front') } else { @($Que) }
 foreach ($s in $servicios) {
-    if ($s -eq 'front') { Publicar-Front } else { Publicar-Servicio $s }
+    if ($s -eq 'front') { Publicar-Front } elseif ($s -eq 'keycloak') { Publicar-Keycloak } else { Publicar-Servicio $s }
 }
 
 Write-Host ''
