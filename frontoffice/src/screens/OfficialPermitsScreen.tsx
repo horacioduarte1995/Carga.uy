@@ -69,9 +69,9 @@ export function OfficialPermitsScreen({ onSignedOut }: { onSignedOut: (message?:
     <>
       <h2>Permisos y vehículos</h2>
       <p>
-        Vigencia del Permiso Nacional de Circulación (PNC) y de la Inspección Técnica Vehicular (ITV) de los vehículos
-        de cada empresa. Buscá una empresa y entrá a su ficha para ver cada vehículo. «Por vencer» quiere decir que vence
-        en los próximos 30 días.
+        Consultá si el Permiso Nacional de Circulación (PNC) y la Inspección Técnica Vehicular (ITV) de cada empresa
+        están vigentes. Buscá una empresa y abrí su ficha para ver el estado de cada vehículo. «Por vencer» significa que
+        el documento vence en los próximos 30 días.
       </p>
       {totals && (
         <p>
@@ -87,7 +87,7 @@ export function OfficialPermitsScreen({ onSignedOut }: { onSignedOut: (message?:
             type="search"
             value={draft}
             maxLength={100}
-            placeholder="Nombre, RUT, Nro. de empresa o matrícula"
+            autoComplete="off"
             onChange={(event) => setDraft(event.target.value)}
           />
         </label>

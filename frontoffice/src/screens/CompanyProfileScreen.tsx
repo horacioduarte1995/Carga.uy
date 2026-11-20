@@ -103,7 +103,7 @@ export function CompanyProfileScreen({ onSignedOut }: { onSignedOut: (message?: 
       {loading && <p>Cargando…</p>}
       {!loading && !form && error && <p className="error">{error}</p>}
       {form && (
-        <form onSubmit={(event) => void save(event)}>
+        <form autoComplete="off" onSubmit={(event) => void save(event)}>
           <div className="grid">
             <label>
               RUT
@@ -116,6 +116,7 @@ export function CompanyProfileScreen({ onSignedOut }: { onSignedOut: (message?: 
                 onChange={(event) => setField('name', event.target.value)}
                 required
                 maxLength={200}
+                autoComplete="off"
               />
             </label>
             <label>
@@ -127,11 +128,12 @@ export function CompanyProfileScreen({ onSignedOut }: { onSignedOut: (message?: 
               />
             </label>
             <label>
-              Nro. de empresa
+              Número de empresa
               <input
                 value={form.registrationNumber}
                 onChange={(event) => setField('registrationNumber', event.target.value)}
                 maxLength={50}
+                autoComplete="off"
               />
             </label>
             <label>

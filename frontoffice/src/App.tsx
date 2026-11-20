@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getSession, messageOf } from './api';
+import { getSession, messageOf, unreadCompanyNotifications } from './api';
 import {
   readCitizenView,
   readOfficialView,
@@ -28,7 +28,7 @@ import { OfficialTripsScreen } from './screens/OfficialTripsScreen';
 import { OfficialWeighingsScreen } from './screens/OfficialWeighingsScreen';
 import { VehiclesScreen } from './screens/VehiclesScreen';
 import { WaybillListScreen } from './screens/WaybillListScreen';
-import { LoginIcon, TruckMark } from './icons';
+import { BellIcon, LoginIcon, ProfileIcon, TruckMark } from './icons';
 import type { Role, Session } from './types';
 
 const SESSION_KEY = 'carga.session';
@@ -124,6 +124,7 @@ export function App() {
   const [official, setOfficial] = useState<OfficialView>(readOfficialView);
   const [citizen, setCitizen] = useState<CitizenView>(readCitizenView);
   const [publicView, setPublicView] = useState<PublicView | null>(readPublicView);
+  const [unread, setUnread] = useState<number | null>(null);
 
   function syncHash() {
     setOfficial(readOfficialView());
@@ -175,6 +176,39 @@ export function App() {
   useEffect(() => {
     document.title = pageTitle(session, official, citizen, publicView);
   }, [session, official, citizen, publicView]);
+
+  const unreadSeq = useRef(0);
+  const refreshUnread = useCallback(() => {
+    if (!session || session.rol !== 'CITIZEN' || session.needsCompany) {
+      setUnread(null);
+      return;
+    }
+    const seq = unreadSeq.current + 1;
+    unreadSeq.current = seq;
+    unreadCompanyNotifications()
+      .then((result) => {
+        if (unreadSeq.current === seq) {
+          setUnread(result.noLeidas);
+        }
+      })
+      .catch(() => {
+        if (unreadSeq.current === seq) {
+          setUnread(null);
+        }
+      });
+  }, [session]);
+
+  useEffect(() => {
+    refreshUnread();
+  }, [refreshUnread, citizen.name]);
+
+  useEffect(() => {
+    const onChange = () => {
+      refreshUnread();
+    };
+    window.addEventListener('carga:notices-changed', onChange);
+    return () => window.removeEventListener('carga:notices-changed', onChange);
+  }, [refreshUnread]);
 
   useEffect(() => {
     if (!ready || sessionStorage.getItem(LOGGED_OUT_KEY) !== '1') {
@@ -300,9 +334,6 @@ export function App() {
               <a href="#/vehiculos" aria-current={!publicView && citizenSection === 'vehiculos' ? 'page' : undefined}>
                 Vehículos
               </a>
-              <a href="#/empresa" aria-current={citizenSection === 'empresa' ? 'page' : undefined}>
-                Empresa
-              </a>
               <a href="#/guias" aria-current={citizen.name === 'guias' ? 'page' : undefined}>
                 Listado de guías
               </a>
@@ -324,6 +355,27 @@ export function App() {
             <p className="header-warning" role="status">
               Todavía no estás asociado a una empresa.
             </p>
+          )}
+          {session?.rol === 'CITIZEN' && !session.needsCompany && (
+            <>
+              <a
+                className="bell"
+                href="#/avisos"
+                aria-label={unread == null ? 'Avisos' : unread === 1 ? 'Avisos, 1 sin leer' : `Avisos, ${unread} sin leer`}
+                aria-current={!publicView && citizenSection === 'avisos' ? 'page' : undefined}
+              >
+                <BellIcon />
+                {unread != null && <span className={unread > 0 ? 'bell-count has-unread' : 'bell-count'}>{unread}</span>}
+              </a>
+              <a
+                className="corner-link"
+                href="#/empresa"
+                aria-current={!publicView && citizenSection === 'empresa' ? 'page' : undefined}
+              >
+                <ProfileIcon />
+                Perfil
+              </a>
+            </>
           )}
           {session ? (
             <button type="button" className="pill" onClick={() => void signOut()}>

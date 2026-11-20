@@ -32,13 +32,13 @@ export function PublicPermitScreen() {
     <section>
       <h2>Validar permisos</h2>
       <p>Consultá la empresa transportista y sus vehículos</p>
-      <form onSubmit={(event) => void search(event)}>
+      <form autoComplete="off" onSubmit={(event) => void search(event)}>
         <label>
-          RUT o Nro. de empresa
+          RUT o número de empresa
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="214567890012 o RF15-001"
+            autoComplete="off"
             required
           />
         </label>
@@ -61,7 +61,7 @@ export function PublicPermitScreen() {
             {result.registrationNumber && (
               <>
                 <br />
-                Nro. de empresa {result.registrationNumber}
+                Número de empresa {result.registrationNumber}
               </>
             )}
           </p>

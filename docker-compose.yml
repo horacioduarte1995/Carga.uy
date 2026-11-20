@@ -121,9 +121,10 @@ services:
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
       KC_HTTP_ENABLED: "true"
       KC_HOSTNAME_STRICT: "false"
-      # En Elastic, detrás de HTTPS: xforwarded y el host público. Vacío en local.
-      KC_PROXY_HEADERS: ${KC_PROXY_HEADERS:-}
-      KC_HOSTNAME: ${KC_HOSTNAME:-}
+      # En Elastic, detrás de HTTPS, KC_HOSTNAME es el host público. Keycloak rechaza
+      # estas variables vacías, por eso tienen valores por defecto para local.
+      KC_PROXY_HEADERS: ${KC_PROXY_HEADERS:-xforwarded}
+      KC_HOSTNAME: ${KC_HOSTNAME:-http://localhost:8180}
       KC_HEALTH_ENABLED: "true"
     ports:
       - "8180:8080"

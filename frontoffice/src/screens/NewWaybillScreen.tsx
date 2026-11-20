@@ -133,7 +133,7 @@ export function NewWaybillScreen({ onSignedOut }: { onSignedOut: (message?: stri
 
   return (
     <>
-      <h2>Alta de guía (CUC-05)</h2>
+      <h2>Alta de guía</h2>
       {error && <p className="error">{error}</p>}
       <form
         onSubmit={(event) => {
@@ -221,10 +221,10 @@ export function NewWaybillScreen({ onSignedOut }: { onSignedOut: (message?: stri
         />
         <div className="actions">
           <button type="submit" name="action" value="save" disabled={saving}>
-            Guardar sin asignar (A2)
+            Guardar sin asignar
           </button>
           <button type="submit" name="action" value="assign" disabled={saving}>
-            Crear y asignar ahora (A1)
+            Crear y asignar ahora
           </button>
         </div>
       </form>

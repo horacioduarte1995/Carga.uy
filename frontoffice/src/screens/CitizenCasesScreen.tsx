@@ -1,7 +1,10 @@
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { getMyCase, listMyCases, messageOf, RequestError } from '../api';
 import { caseDeadlineLabel, caseStatusLabel, caseTypeLabel } from '../labels';
-import type { CaseDetail, CaseSummary } from '../types';
+import { Pager, slicePage } from '../pager';
+import type { CaseDetail, CaseStatus, CaseSummary } from '../types';
+
+const STATUS_OPTIONS: CaseStatus[] = ['DETECTADA', 'NOTIFICADA', 'EN_DESCARGO', 'CONFIRMADA', 'DESESTIMADA'];
 
 const COLUMNS = 7;
 
@@ -13,6 +16,28 @@ export function CitizenCasesScreen({ onSignedOut }: { onSignedOut: (message?: st
   const [details, setDetails] = useState<Record<number, CaseDetail>>({});
   const [detailLoadingId, setDetailLoadingId] = useState<number | null>(null);
   const [detailError, setDetailError] = useState<{ id: number; message: string } | null>(null);
+  const [query, setQuery] = useState('');
+  const [status, setStatus] = useState<'' | CaseStatus>('');
+  const [page, setPage] = useState(0);
+
+  const rows = useMemo(() => {
+    const needle = query.trim().toLocaleLowerCase('es');
+    return cases.filter((item) => {
+      if (status && item.estado !== status) {
+        return false;
+      }
+      if (!needle) {
+        return true;
+      }
+      const text = [String(item.id), item.matricula, item.guiaId == null ? '' : String(item.guiaId), caseTypeLabel(item.tipo)]
+        .filter(Boolean)
+        .join(' ')
+        .toLocaleLowerCase('es');
+      return text.includes(needle);
+    });
+  }, [cases, query, status]);
+
+  const visible = slicePage(rows, page);
 
   useEffect(() => {
     let active = true;
@@ -77,6 +102,36 @@ export function CitizenCasesScreen({ onSignedOut }: { onSignedOut: (message?: st
         {!loading && !error ? ` (${pending === 1 ? '1 pendiente de descargo' : `${pending} pendientes de descargo`})` : ''}
       </h2>
       {error && <p className="error">{error}</p>}
+      <div className="list-tools">
+        <label>
+          Buscar
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setPage(0);
+            }}
+          />
+        </label>
+        <label>
+          Estado
+          <select
+            value={status}
+            onChange={(event) => {
+              setStatus(event.target.value as '' | CaseStatus);
+              setPage(0);
+            }}
+          >
+            <option value="">Todos</option>
+            {STATUS_OPTIONS.map((item) => (
+              <option key={item} value={item}>
+                {caseStatusLabel(item)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
       <div className="case-table">
         <table>
           <thead>
@@ -101,7 +156,12 @@ export function CitizenCasesScreen({ onSignedOut }: { onSignedOut: (message?: st
                 <td colSpan={COLUMNS}>No hay casos para tu empresa.</td>
               </tr>
             )}
-            {cases.map((item) => {
+            {!loading && cases.length > 0 && rows.length === 0 && (
+              <tr>
+                <td colSpan={COLUMNS}>Ningún caso coincide con el filtro.</td>
+              </tr>
+            )}
+            {visible.map((item) => {
               const plazo = caseDeadlineLabel(item.estado, item.plazoVigente, item.plazoHasta);
               const open = openId === item.id;
               const detail = details[item.id];
@@ -160,6 +220,7 @@ export function CitizenCasesScreen({ onSignedOut }: { onSignedOut: (message?: st
           </tbody>
         </table>
       </div>
+      <Pager page={page} total={rows.length} onPage={setPage} />
     </>
   );
 }

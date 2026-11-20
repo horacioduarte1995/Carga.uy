@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { listCompanyNotifications, markCompanyNotificationRead, messageOf, RequestError } from '../api';
 import { NOTICES } from '../noticeCopy';
+import { Pager, slicePage } from '../pager';
 import type { CompanyNotification, CompanyNotificationType } from '../types';
 
 function when(value: string): string {
@@ -26,6 +27,7 @@ export function CompanyNoticesScreen({ onSignedOut }: { onSignedOut: (message?: 
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [marking, setMarking] = useState<number | null>(null);
+  const [page, setPage] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -56,6 +58,7 @@ export function CompanyNoticesScreen({ onSignedOut }: { onSignedOut: (message?: 
   }, [onSignedOut]);
 
   const unread = notices.filter((item) => item.fechaLectura == null).length;
+  const visible = slicePage(notices, page);
 
   async function markRead(id: number) {
     setMarking(id);
@@ -63,6 +66,7 @@ export function CompanyNoticesScreen({ onSignedOut }: { onSignedOut: (message?: 
     try {
       const updated = await markCompanyNotificationRead(id);
       setNotices((current) => current.map((item) => (item.id === id ? updated : item)));
+      window.dispatchEvent(new Event('carga:notices-changed'));
     } catch (err: unknown) {
       if (err instanceof RequestError && err.status === 401) {
         onSignedOut(messageOf(err, 'La sesión venció. Entrá de nuevo.'));
@@ -102,7 +106,7 @@ export function CompanyNoticesScreen({ onSignedOut }: { onSignedOut: (message?: 
               <td colSpan={5}>{NOTICES.empty}</td>
             </tr>
           )}
-          {notices.map((item) => (
+          {visible.map((item) => (
             <tr key={item.id}>
               <td>{item.casoId}</td>
               <td>{typeLabel(item.tipo)}</td>
@@ -121,6 +125,7 @@ export function CompanyNoticesScreen({ onSignedOut }: { onSignedOut: (message?: 
           ))}
         </tbody>
       </table>
+      <Pager page={page} total={notices.length} onPage={setPage} />
     </>
   );
 }

@@ -1,5 +1,6 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { createVehicle, deleteVehicle, listVehicles, messageOf, RequestError, updateVehicle } from '../api';
+import { Pager, slicePage } from '../pager';
 import type { Vehicle, VehicleInput } from '../types';
 import { kgFromTonnes, tonnesText } from '../units';
 
@@ -71,6 +72,18 @@ export function VehiclesScreen({ onSignedOut }: { onSignedOut: (message?: string
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [plate, setPlate] = useState('');
+  const [page, setPage] = useState(0);
+
+  const rows = useMemo(() => {
+    const needle = plate.trim().toLocaleLowerCase('es');
+    if (!needle) {
+      return vehicles;
+    }
+    return vehicles.filter((vehicle) => vehicle.licensePlate.toLocaleLowerCase('es').includes(needle));
+  }, [vehicles, plate]);
+
+  const visible = slicePage(rows, page);
 
   async function load() {
     setLoading(true);
@@ -208,6 +221,19 @@ export function VehiclesScreen({ onSignedOut }: { onSignedOut: (message?: string
       </form>
 
       <h2>Vehículos de la empresa</h2>
+      <div className="list-tools">
+        <label>
+          Buscar por matrícula
+          <input
+            type="search"
+            value={plate}
+            onChange={(event) => {
+              setPlate(event.target.value);
+              setPage(0);
+            }}
+          />
+        </label>
+      </div>
       <table>
         <thead>
           <tr>
@@ -230,8 +256,13 @@ export function VehiclesScreen({ onSignedOut }: { onSignedOut: (message?: string
               <td colSpan={6}>No hay vehículos cargados.</td>
             </tr>
           )}
+          {!loading && vehicles.length > 0 && rows.length === 0 && (
+            <tr>
+              <td colSpan={6}>Ningún vehículo coincide con esa matrícula.</td>
+            </tr>
+          )}
           {!loading &&
-            vehicles.map((vehicle) => (
+            visible.map((vehicle) => (
               <tr key={vehicle.id}>
                 <td>{vehicle.licensePlate}</td>
                 <td>{vehicle.brand}</td>
@@ -258,6 +289,7 @@ export function VehiclesScreen({ onSignedOut }: { onSignedOut: (message?: string
             ))}
         </tbody>
       </table>
+      <Pager page={page} total={rows.length} onPage={setPage} />
       {notice && <p className="ok">{notice}</p>}
       {error && <p className="error">{error}</p>}
     </>

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { listWaybills, messageOf, RequestError } from '../api';
 import { waybillStatusLabel } from '../labels';
+import { Pager, slicePage } from '../pager';
 import type { Waybill, WaybillStatus } from '../types';
 import { tonnesText } from '../units';
 
@@ -37,19 +38,50 @@ export function WaybillListScreen({
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [sort, setSort] = useState<{ key: SortKey; dir: SortDir } | null>(null);
+  const [query, setQuery] = useState('');
+  const [status, setStatus] = useState<'' | WaybillStatus>('');
+  const [page, setPage] = useState(0);
 
   const rows = useMemo(() => {
+    const needle = query.trim().toLocaleLowerCase('es');
+    const filtered = waybills.filter((waybill) => {
+      if (status && waybill.status !== status) {
+        return false;
+      }
+      if (!needle) {
+        return true;
+      }
+      const text = [
+        String(waybill.id),
+        waybill.tripDate,
+        waybill.industry?.name,
+        waybill.cargoType?.name,
+        waybill.origin,
+        waybill.destination,
+        waybill.originAddress,
+        waybill.destinationAddress,
+        waybillStatusLabel(waybill.status),
+        waybill.vehicle?.licensePlate,
+        waybill.driver?.name,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLocaleLowerCase('es');
+      return text.includes(needle);
+    });
     if (!sort) {
-      return waybills;
+      return filtered;
     }
     const sign = sort.dir === 'asc' ? 1 : -1;
-    return [...waybills].sort((left, right) => {
+    return [...filtered].sort((left, right) => {
       const byKey = sort.key === 'date'
         ? left.tripDate.localeCompare(right.tripDate)
         : statusRank(left.status) - statusRank(right.status);
       return byKey * sign || right.tripDate.localeCompare(left.tripDate) || left.id - right.id;
     });
-  }, [waybills, sort]);
+  }, [waybills, sort, query, status]);
+
+  const visible = slicePage(rows, page);
 
   function toggleSort(key: SortKey) {
     setSort((current) => {
@@ -112,6 +144,36 @@ export function WaybillListScreen({
       )}
       {queryError && <p className="error">{queryError}</p>}
       {error && <p className="error">{error}</p>}
+      <div className="list-tools">
+        <label>
+          Buscar
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setPage(0);
+            }}
+          />
+        </label>
+        <label>
+          Estado
+          <select
+            value={status}
+            onChange={(event) => {
+              setStatus(event.target.value as '' | WaybillStatus);
+              setPage(0);
+            }}
+          >
+            <option value="">Todos</option>
+            {STATUS_ORDER.map((item) => (
+              <option key={item} value={item}>
+                {waybillStatusLabel(item)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
       <table className="waybills">
         <thead>
           <tr>
@@ -145,7 +207,12 @@ export function WaybillListScreen({
               <td colSpan={9}>No hay guías. Creá una con Nueva guía.</td>
             </tr>
           )}
-          {rows.map((waybill) => (
+          {!loading && waybills.length > 0 && rows.length === 0 && (
+            <tr>
+              <td colSpan={9}>Ninguna guía coincide con la búsqueda.</td>
+            </tr>
+          )}
+          {visible.map((waybill) => (
             <tr key={waybill.id}>
               <td>{waybill.id}</td>
               <td>{waybill.tripDate}</td>
@@ -170,6 +237,7 @@ export function WaybillListScreen({
           ))}
         </tbody>
       </table>
+      <Pager page={page} total={rows.length} onPage={setPage} />
     </>
   );
 }

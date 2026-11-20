@@ -91,7 +91,7 @@ export function AssignWaybillScreen({
       <p>
         <a href="#/guias">Volver al listado</a>
       </p>
-      <h2>Asignar guía (flujo A1)</h2>
+      <h2>Asignar guía</h2>
       <p>
         Viaje: <strong>{waybill.tripDate}</strong> — {waybill.origin}
         {waybill.originAddress ? ` (${waybill.originAddress})` : ''} → {waybill.destination}
