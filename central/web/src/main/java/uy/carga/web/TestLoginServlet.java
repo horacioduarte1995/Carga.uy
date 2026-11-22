@@ -77,6 +77,9 @@ public class TestLoginServlet extends HttpServlet {
             if ("DRIVER".equals(usuario.getRole())) {
                 cuerpo.add("token", sessionToken);
             }
+            if (usuario.getName() != null && !usuario.getName().isBlank()) {
+                cuerpo.add("nombre", usuario.getName());
+            }
             if (usuario.getCompanyId() == null) {
                 cuerpo.addNull("empresaId");
             } else {

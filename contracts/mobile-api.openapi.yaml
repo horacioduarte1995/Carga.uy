@@ -236,9 +236,18 @@ components:
         cargoVolume:
           type: number
           exclusiveMinimum: 0
-          description: Volumen de la carga declarado en la guía.
+          description: Volumen de la carga declarado en la guía, en kilos. La app lo muestra en toneladas.
         vehicle:
           $ref: '#/components/schemas/Vehicle'
+        driverName:
+          type: string
+          description: Nombre del chofer asignado. La app lo usa para las iniciales del perfil.
+        originAddress:
+          type: string
+          description: Dirección del origen, si la guía la tiene.
+        destinationAddress:
+          type: string
+          description: Dirección del destino, si la guía la tiene.
       examples:
         - tripId: 42
           version: 3
@@ -250,14 +259,22 @@ components:
           clientIndustry: Agroindustria
           cargoType: Granos
           cargoVolume: 28.5
+          driverName: Martín Silva
+          originAddress: Ruta 5 km 390
+          destinationAddress: Puerto
           vehicle:
             licensePlate: SBA1234
+            loadCapacityKg: 30000
     Vehicle:
       type: object
       required: [licensePlate]
       properties:
         licensePlate:
           $ref: './position-event.schema.json#/properties/licensePlate'
+        loadCapacityKg:
+          type: number
+          exclusiveMinimum: 0
+          description: Capacidad de carga del camión, en kilogramos. Ausente si no está cargada.
     TripEventBatch:
       type: object
       required: [events]

@@ -11,13 +11,19 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "uy.carga.chofer",
       "usesCleartextTraffic": true,
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
-      }
+      },
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -28,9 +34,24 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Carga.UY usa tu ubicación para registrar el evento del viaje."
+          "locationWhenInUsePermission": "Carga.UY informa la ubicación del viaje cada 60 segundos."
+        }
+      ],
+      "expo-sqlite",
+      "./plugins/sqlite-from-source.js",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": false
+          }
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "850cce1f-f5c2-4090-8426-23d28478bd2f"
+      }
+    }
   }
 }

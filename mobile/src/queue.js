@@ -26,7 +26,7 @@ export function applyLocalTrip(trips, event) {
       return [{ ...trip, status: 'IN_PROGRESS' }];
     }
     if (event.type === 'TRIP_FINISHED') {
-      return [];
+      return [{ ...trip, status: 'FINISHED' }];
     }
     return [trip];
   });

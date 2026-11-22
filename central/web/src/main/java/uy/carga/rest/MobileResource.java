@@ -19,6 +19,8 @@ import java.time.OffsetDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
+import org.locationtech.jts.geom.Coordinate;
+import org.locationtech.jts.geom.LineString;
 import uy.carga.business.DriverAccessServiceLocal;
 import uy.carga.business.TripEventOutcome;
 import uy.carga.business.TripEventServiceLocal;
@@ -153,7 +155,42 @@ public class MobileResource {
                 waybill.getIndustry().getName(),
                 waybill.getCargoType().getName(),
                 waybill.getVolume().doubleValue(),
-                new VehicleBody(waybill.getVehicle() == null ? null : waybill.getVehicle().getLicensePlate()));
+                vehicleBody(waybill),
+                plannedRouteGeoJson(waybill.getPlannedRoute()),
+                blankToNull(waybill.getDriver().getName()),
+                blankToNull(waybill.getOriginAddress()),
+                blankToNull(waybill.getDestinationAddress()));
+    }
+
+    /** La misma línea que ve el funcionario. Null si GraphHopper todavía no la calculó. */
+    static String plannedRouteGeoJson(LineString line) {
+        if (line == null || line.getNumPoints() < 2) {
+            return null;
+        }
+        StringBuilder json = new StringBuilder("{\"type\":\"LineString\",\"coordinates\":[");
+        Coordinate[] coordinates = line.getCoordinates();
+        for (int i = 0; i < coordinates.length; i++) {
+            if (i > 0) {
+                json.append(',');
+            }
+            json.append('[').append(coordinates[i].getX()).append(',').append(coordinates[i].getY()).append(']');
+        }
+        return json.append("]}").toString();
+    }
+
+    private static VehicleBody vehicleBody(Waybill waybill) {
+        if (waybill.getVehicle() == null) {
+            return new VehicleBody(null, null);
+        }
+        Double capacity = waybill.getVehicle().getLoadCapacityKg();
+        if (capacity != null && capacity <= 0) {
+            capacity = null;
+        }
+        return new VehicleBody(waybill.getVehicle().getLicensePlate(), capacity);
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value;
     }
 
     private static WebApplicationException error(int status, String message) {
@@ -192,10 +229,14 @@ public class MobileResource {
             String clientIndustry,
             String cargoType,
             double cargoVolume,
-            VehicleBody vehicle) {
+            VehicleBody vehicle,
+            String plannedRoute,
+            String driverName,
+            String originAddress,
+            String destinationAddress) {
     }
 
-    public record VehicleBody(String licensePlate) {
+    public record VehicleBody(String licensePlate, Double loadCapacityKg) {
     }
 
     public record TripEventBatchResultBody(List<TripEventResultBody> results) {

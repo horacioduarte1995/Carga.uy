@@ -1,16 +1,14 @@
 import { File } from 'expo-file-system';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
-import { Platform } from 'react-native';
+import { API_ROOT } from './config';
 import { toPayload } from './queue';
+import { traceHeaders } from './trace';
+
+export { API_ROOT };
 
 WebBrowser.maybeCompleteAuthSession();
 
-const host = Platform.OS === 'android' ? '10.0.2.2' : 'localhost';
-
-export const API_ROOT = `http://${host}:8080`;
-
-// El central arma el redirect con este mismo host. En Android es 10.0.2.2, que Keycloak tiene registrado.
 const LOGIN_ROOT = API_ROOT;
 
 export class ApiError extends Error {
@@ -33,9 +31,9 @@ export async function loginWithKeycloak() {
   }
   const token = queryValue(result.url, 'token');
   if (!token) {
-    throw new Error('Keycloak no devolvió el token.');
+    throw new Error('El ingreso no devolvió el token.');
   }
-  return token;
+  return { token, name: queryValue(result.url, 'nombre') || '' };
 }
 
 // gub.uy rechaza el cliente de prueba (invalid_client). Se vuelve a conectar si ID Uruguay lo acepta.
@@ -64,12 +62,12 @@ export async function loginWithMock() {
   if (!response.ok || !body.token) {
     throw new ApiError(body.mensaje || 'No se pudo ingresar con el chofer de prueba.', response.status);
   }
-  return body.token;
+  return { token: body.token, name: body.nombre || '' };
 }
 
 export async function listAssignedTrips(token) {
   const response = await fetch(`${API_ROOT}/api/v1/mobile/trips/assigned`, {
-    headers: { Authorization: `Bearer ${token}` },
+    headers: { Authorization: `Bearer ${token}`, ...traceHeaders() },
   });
   const body = await readJson(response);
   if (!response.ok) {
@@ -84,6 +82,7 @@ export async function sendTripEvents(token, events) {
     headers: {
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
+      ...traceHeaders(),
     },
     body: JSON.stringify({ events: toPayload(events) }),
   });
@@ -100,6 +99,7 @@ export async function uploadIncidentPhoto(token, eventId, uri) {
     headers: {
       Authorization: `Bearer ${token}`,
       'Content-Type': 'image/jpeg',
+      ...traceHeaders(),
     },
     body: new File(uri),
   });

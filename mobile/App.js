@@ -1,29 +1,15 @@
 import { StatusBar } from 'expo-status-bar';
-import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
-import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
-import { addNetworkStateListener } from 'expo-network';
+import { addNetworkStateListener, getNetworkStateAsync } from 'expo-network';
 import { useCallback, useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  FlatList,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { loginWithKeycloak, listAssignedTrips } from './src/api';
+import { flushPositions, REPORT_INTERVAL_MS, reportCurrentPosition } from './src/positions';
 import { applyLocalTrip, createEvent } from './src/queue';
-import { loadQueue, loadToken, loadTrips, remember, saveQueue, saveToken, saveTrips } from './src/store';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { clearDriverName, loadDriverName, loadLog, loadQueue, loadToken, loadTrips, remember, saveDriverName, saveQueue, saveToken, saveTrips, syncLog } from './src/store';
 import { synchronize } from './src/sync';
-
-const STATUS = {
-  ASSIGNED: 'Asignado',
-  IN_PROGRESS: 'En curso',
-};
+import { IncidentScreen, LoginScreen, TripCourseScreen, TripDetailScreen, TripListScreen } from './src/ui';
 
 const RESULT = {
   APPLIED: 'Aplicado',
@@ -43,7 +29,15 @@ export default function App() {
   const [loggingIn, setLoggingIn] = useState(false);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
-  const [eventTripId, setEventTripId] = useState(null);
+  const [positionNotice, setPositionNotice] = useState(null);
+  const [log, setLog] = useState([]);
+  const [online, setOnline] = useState(true);
+  const [syncedAt, setSyncedAt] = useState(null);
+  const [screen, setScreen] = useState('list');
+  const [tripId, setTripId] = useState(null);
+  const [driverName, setDriverName] = useState('');
+  const reportingPlate = trips.find((trip) => trip.status === 'IN_PROGRESS' && trip.vehicle?.licensePlate)
+    ?.vehicle.licensePlate ?? null;
 
   const runSync = useCallback(async (currentToken) => {
     const queue = await loadQueue();
@@ -54,6 +48,10 @@ export default function App() {
     const outcome = await synchronize(currentToken, queue);
     await saveQueue(outcome.queue);
     setQueueCount(outcome.queue.length);
+    setLog(await syncLog(outcome.notices, outcome.queue));
+    if (!outcome.error && !outcome.unauthorized) {
+      setSyncedAt(new Date());
+    }
     if (outcome.unauthorized) {
       await saveToken(null);
       setToken(null);
@@ -65,7 +63,7 @@ export default function App() {
       return outcome;
     }
     const last = outcome.notices.at(-1);
-    if (last) {
+    if (last && (last.result === 'CONFLICT' || last.result === 'REJECTED')) {
       const label = RESULT[last.result] || last.result;
       setNotice(last.reason ? `${label}. ${last.reason}` : label);
     }
@@ -81,11 +79,20 @@ export default function App() {
     }
     const local = await loadTrips();
     setTrips(local);
+    setLog(await loadLog());
     setQueueCount((await loadQueue()).length);
     try {
       const remote = await listAssignedTrips(currentToken);
-      await saveTrips(remote);
-      setTrips(remote);
+      const finished = local.filter((trip) => trip.status === 'FINISHED'
+        && !remote.some((item) => String(item.tripId) === String(trip.tripId)));
+      const merged = [...remote, ...finished];
+      await saveTrips(merged);
+      setTrips(merged);
+      const name = merged.find((trip) => trip.driverName)?.driverName;
+      if (name) {
+        await saveDriverName(name);
+        setDriverName(name);
+      }
       setError(null);
       await runSync(currentToken);
     } catch (err) {
@@ -106,8 +113,11 @@ export default function App() {
   }, [runSync]);
 
   useEffect(() => {
-    loadToken()
-      .then((saved) => setToken(saved))
+    Promise.all([loadToken(), loadDriverName()])
+      .then(([saved, name]) => {
+        setToken(saved);
+        setDriverName(name || '');
+      })
       .finally(() => setReady(true));
   }, []);
 
@@ -117,13 +127,39 @@ export default function App() {
     }
     setLoading(true);
     refresh(token);
+    getNetworkStateAsync().then((state) => setOnline(Boolean(state.isConnected))).catch(() => {});
     const subscription = addNetworkStateListener((state) => {
+      setOnline(Boolean(state.isConnected));
       if (state.isConnected) {
         refresh(token, { quiet: true });
+        flushPositions().then((result) => {
+          if (result.message !== 'Sin posiciones pendientes.') {
+            setPositionNotice(result.message);
+          }
+        });
       }
     });
     return () => subscription.remove();
   }, [token, refresh]);
+
+  useEffect(() => {
+    if (!reportingPlate) {
+      return undefined;
+    }
+    let stopped = false;
+    const tick = async () => {
+      const result = await reportCurrentPosition(reportingPlate);
+      if (!stopped) {
+        setPositionNotice(result.message);
+      }
+    };
+    tick();
+    const timer = setInterval(tick, REPORT_INTERVAL_MS);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }, [reportingPlate]);
 
   async function enter() {
     setLoggingIn(true);
@@ -131,8 +167,12 @@ export default function App() {
     try {
       const next = await loginWithKeycloak();
       // Login de prueba, sin OAuth: const next = await loginWithMock();
-      await saveToken(next);
-      setToken(next);
+      await saveToken(next.token);
+      if (next.name) {
+        await saveDriverName(next.name);
+        setDriverName(next.name);
+      }
+      setToken(next.token);
     } catch (err) {
       setError(err.message || 'No se pudo ingresar.');
     } finally {
@@ -157,6 +197,7 @@ export default function App() {
       await saveTrips(nextTrips);
       setTrips(nextTrips);
       setQueueCount((await loadQueue()).length);
+      setLog(await loadLog());
       const outcome = await runSync(token);
       return outcome.notices?.find((item) => item.eventId === event.id) || { result: 'QUEUED' };
     } catch (err) {
@@ -167,229 +208,131 @@ export default function App() {
     }
   }
 
-  const eventTrip = trips.find((trip) => String(trip.tripId) === String(eventTripId)) ?? null;
+  const trip = trips.find((item) => String(item.tripId) === String(tripId)) ?? null;
+  const tripEvents = log
+    .filter((event) => String(event.tripId) === String(tripId))
+    .sort((a, b) => String(a.occurredAt).localeCompare(String(b.occurredAt)));
 
-  function openEvent(trip) {
+  function openTrip(item) {
     setError(null);
     setNotice(null);
-    setEventTripId(trip.tripId);
+    setTripId(item.tripId);
+    setScreen(item.status === 'IN_PROGRESS' ? 'course' : 'detail');
   }
 
-  async function registerFromScreen(trip, type, description, photoUri) {
-    const result = await register(trip, type, description, photoUri);
+  function backToList() {
+    setError(null);
+    setNotice(null);
+    setScreen('list');
+  }
+
+  async function startTrip() {
+    const result = await register(trip, 'TRIP_STARTED');
     if (result?.result && result.result !== 'REJECTED') {
-      setEventTripId(null);
+      setScreen('course');
     }
-    return result;
+  }
+
+  async function registerPartial(type) {
+    await register(trip, type);
+  }
+
+  async function saveIncident(type, detail, photoUri) {
+    const text = [type, detail.trim()].filter(Boolean).join('. ');
+    const result = await register(trip, 'INCIDENT', text, photoUri);
+    if (result?.result && result.result !== 'REJECTED') {
+      setScreen('course');
+    }
+  }
+
+  async function finishTrip() {
+    const result = await register(trip, 'TRIP_FINISHED');
+    if (result?.result && result.result !== 'REJECTED') {
+      setScreen('list');
+    }
   }
 
   if (!ready) {
     return (
-      <View style={styles.screen}>
-        <ActivityIndicator color="#0f6e56" style={styles.loader} />
+      <View style={boot.screen}>
+        <ActivityIndicator color="#163E63" />
       </View>
     );
   }
 
-  let content = <Login busy={loggingIn} error={error} notice={notice} onLogin={enter} />;
-  if (token && eventTrip) {
+  const pendingCount = log.filter((event) => !event.synced).length;
+  const listNotice = [notice, positionProblem(positionNotice)].filter(Boolean).join(' ');
+  let content = <LoginScreen busy={loggingIn} error={error} notice={notice} onLogin={enter} />;
+  if (token && trip && screen === 'incident') {
     content = (
-      <AddEventScreen
-        trip={eventTrip}
+      <IncidentScreen
+        sending={sending}
+        error={error}
+        onBack={() => setScreen('course')}
+        onSave={saveIncident}
+      />
+    );
+  } else if (token && trip && screen === 'course') {
+    content = (
+      <TripCourseScreen
+        trip={trip}
+        events={tripEvents}
+        online={online}
         sending={sending}
         error={error}
         notice={notice}
-        onBack={() => setEventTripId(null)}
-        onRegister={registerFromScreen}
+        onBack={backToList}
+        onPartial={registerPartial}
+        onIncident={() => { setError(null); setNotice(null); setScreen('incident'); }}
+        onFinish={finishTrip}
+      />
+    );
+  } else if (token && trip && screen === 'detail') {
+    content = (
+      <TripDetailScreen
+        trip={trip}
+        sending={sending}
+        error={error}
+        notice={notice}
+        onBack={backToList}
+        onStart={startTrip}
       />
     );
   } else if (token) {
     content = (
-      <TripList
+      <TripListScreen
         trips={trips}
-        queueCount={queueCount}
+        driverName={driverName}
+        pendingCount={pendingCount}
+        syncedAt={syncedAt}
+        online={online}
         loading={loading}
         refreshing={refreshing}
-        sending={sending}
         error={error}
-        notice={notice}
+        notice={listNotice}
         onRefresh={() => refresh(token)}
-        onAddEvent={openEvent}
+        onOpen={openTrip}
+        onLogout={logout}
       />
     );
   }
 
-  return (
-    <View style={styles.screen}>
-      <StatusBar style="dark" />
-      {content}
-    </View>
-  );
-}
-
-function Login({ busy, error, notice, onLogin }) {
-  return (
-    <View style={styles.login}>
-      <Text style={styles.brand}>Carga.UY</Text>
-      <Text style={styles.title}>Ingreso del chofer</Text>
-      <Text style={styles.lead}>
-        Ingresá con Keycloak como juan.perez (contraseña juan.perez), chofer del STP 4521. Si se corta la señal, los eventos quedan en el teléfono hasta poder enviarlos.
-      </Text>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      {notice ? <Text style={styles.notice}>{notice}</Text> : null}
-      {/* gub.uy queda afuera: el ambiente de prueba responde invalid_client.
-      <Pressable style={styles.button} disabled={busy} onPress={onLogin}>
-        <Text style={styles.buttonText}>{busy ? 'Esperando a gub.uy…' : 'Ingresar con gub.uy'}</Text>
-      </Pressable>
-      */}
-      <Pressable style={styles.button} disabled={busy} onPress={onLogin}>
-        <Text style={styles.buttonText}>{busy ? 'Esperando a Keycloak…' : 'Ingresar con Keycloak'}</Text>
-      </Pressable>
-    </View>
-  );
-}
-
-function TripList({ trips, queueCount, loading, refreshing, sending, error, notice, onRefresh, onAddEvent }) {
-  const pending = queueCount === 1 ? '1 evento pendiente de enviar' : `${queueCount} eventos pendientes de enviar`;
-  return (
-    <View style={styles.listScreen}>
-      <View style={styles.header}>
-        <View>
-          <Text style={styles.brandSmall}>Carga.UY</Text>
-          <Text style={styles.title}>Viajes asignados</Text>
-          <Text style={styles.meta}>{queueCount > 0 ? pending : 'Guardados en este teléfono'}</Text>
-        </View>
-      </View>
-      {error ? <Text style={[styles.error, styles.errorInset]}>{error}</Text> : null}
-      {notice ? <Text style={[styles.notice, styles.errorInset]}>{notice}</Text> : null}
-      {loading ? (
-        <ActivityIndicator color="#0f6e56" style={styles.loader} />
-      ) : (
-        <FlatList
-          data={trips}
-          keyExtractor={(trip) => String(trip.tripId)}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-          contentContainerStyle={trips.length === 0 ? styles.emptyWrap : styles.list}
-          ListEmptyComponent={<Text style={styles.empty}>No tenés viajes asignados ni en curso.</Text>}
-          renderItem={({ item }) => <TripCard trip={item} sending={sending} onAddEvent={onAddEvent} />}
-        />
-      )}
-    </View>
-  );
-}
-
-function TripCard({ trip, sending, onAddEvent }) {
-  return (
-    <View style={styles.card}>
-      <Text style={styles.route}>
-        {trip.origin} → {trip.destination}
-      </Text>
-      <Text style={styles.status}>{STATUS[trip.status] || trip.status}</Text>
-      <Text style={styles.meta}>Fecha {trip.scheduledDate}</Text>
-      <Text style={styles.meta}>
-        {trip.cargoType} · {trip.cargoVolume} · {trip.clientIndustry}
-      </Text>
-      <Text style={styles.meta}>
-        Vehículo {trip.vehicle?.licensePlate || 'sin matrícula'} · versión {trip.version}
-      </Text>
-      <Pressable style={styles.button} disabled={sending} onPress={() => onAddEvent(trip)}>
-        <Text style={styles.buttonText}>Agregar evento</Text>
-      </Pressable>
-    </View>
-  );
-}
-
-function AddEventScreen({ trip, sending, error, notice, onBack, onRegister }) {
-  const [incident, setIncident] = useState('');
-  const [photoUri, setPhotoUri] = useState(null);
-  const [incidentMessage, setIncidentMessage] = useState(null);
-  const assigned = trip.status === 'ASSIGNED';
-  const inProgress = trip.status === 'IN_PROGRESS';
-
-  async function choosePhoto() {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      setIncidentMessage('Hace falta permiso para elegir una foto.');
-      return;
-    }
-    const picked = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      quality: 0.7,
-    });
-    if (picked.canceled || !picked.assets?.[0]) {
-      return;
-    }
-    const jpeg = await manipulateAsync(picked.assets[0].uri, [], {
-      compress: 0.7,
-      format: SaveFormat.JPEG,
-    });
-    setPhotoUri(jpeg.uri);
-    setIncidentMessage(null);
-  }
-
-  async function registerIncident() {
-    setIncidentMessage(null);
-    const text = incident.trim() || 'Incidente en ruta';
-    await onRegister(trip, 'INCIDENT', text, photoUri);
+  async function logout() {
+    await saveToken(null);
+    await clearDriverName();
+    setToken(null);
+    setDriverName('');
+    setScreen('list');
+    setTripId(null);
   }
 
   return (
-    <View style={styles.listScreen}>
-      <View style={styles.header}>
-        <View style={styles.headerText}>
-          <Pressable onPress={onBack} disabled={sending} hitSlop={8}>
-            <Text style={styles.back}>Volver</Text>
-          </Pressable>
-          <Text style={styles.title}>Agregar evento</Text>
-          <Text style={styles.route}>
-            {trip.origin} → {trip.destination}
-          </Text>
-          <Text style={styles.status}>{STATUS[trip.status] || trip.status}</Text>
-        </View>
+    <SafeAreaProvider>
+      <View style={boot.screen}>
+        <StatusBar style="light" />
+        {content}
       </View>
-      {error ? <Text style={[styles.error, styles.errorInset]}>{error}</Text> : null}
-      {notice ? <Text style={[styles.notice, styles.errorInset]}>{notice}</Text> : null}
-      <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
-        {assigned ? (
-          <Pressable style={styles.button} disabled={sending} onPress={() => onRegister(trip, 'TRIP_STARTED')}>
-            <Text style={styles.buttonText}>{sending ? 'Guardando…' : 'Iniciar viaje'}</Text>
-          </Pressable>
-        ) : null}
-        {inProgress ? (
-          <View>
-            <Pressable style={styles.button} disabled={sending} onPress={() => onRegister(trip, 'PARTIAL_LOAD')}>
-              <Text style={styles.buttonText}>Carga parcial</Text>
-            </Pressable>
-            <Pressable style={styles.button} disabled={sending} onPress={() => onRegister(trip, 'PARTIAL_UNLOAD')}>
-              <Text style={styles.buttonText}>Descarga parcial</Text>
-            </Pressable>
-            <Text style={styles.section}>Incidente</Text>
-            <TextInput
-              style={styles.input}
-              value={incident}
-              onChangeText={setIncident}
-              placeholder="Qué pasó"
-              placeholderTextColor="#8a8378"
-              editable={!sending}
-            />
-            <Pressable style={styles.button} disabled={sending} onPress={choosePhoto}>
-              <Text style={styles.buttonText}>{photoUri ? 'Cambiar foto' : 'Elegir foto'}</Text>
-            </Pressable>
-            {photoUri ? <Text style={styles.meta}>Foto lista para enviar</Text> : null}
-            <Pressable style={styles.button} disabled={sending} onPress={registerIncident}>
-              <Text style={styles.buttonText}>Registrar incidente</Text>
-            </Pressable>
-            {incidentMessage ? <Text style={styles.incidentMessage}>{incidentMessage}</Text> : null}
-            <Pressable style={styles.button} disabled={sending} onPress={() => onRegister(trip, 'TRIP_FINISHED')}>
-              <Text style={styles.buttonText}>Finalizar viaje</Text>
-            </Pressable>
-          </View>
-        ) : null}
-        {!assigned && !inProgress ? (
-          <Text style={styles.empty}>Este viaje no admite eventos.</Text>
-        ) : null}
-      </ScrollView>
-    </View>
+    </SafeAreaProvider>
   );
 }
 
@@ -412,141 +355,17 @@ async function currentPosition() {
   }
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: '#f4f1ea',
-  },
-  login: {
-    flex: 1,
-    justifyContent: 'center',
-    paddingHorizontal: 28,
-    paddingTop: 48,
-  },
-  listScreen: {
-    flex: 1,
-    paddingTop: 52,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-end',
-    paddingHorizontal: 20,
-    paddingBottom: 12,
-  },
-  headerText: {
-    flex: 1,
-  },
-  back: {
-    color: '#0f6e56',
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  section: {
-    color: '#1c1915',
-    fontSize: 16,
-    fontWeight: '700',
-    marginTop: 16,
-  },
-  brand: {
-    color: '#0f6e56',
-    fontSize: 15,
-    fontWeight: '700',
-    letterSpacing: 0.4,
-  },
-  brandSmall: {
-    color: '#0f6e56',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  title: {
-    color: '#1c1915',
-    fontSize: 32,
-    fontWeight: '700',
-    marginTop: 4,
-  },
-  lead: {
-    color: '#4a453d',
-    fontSize: 16,
-    lineHeight: 22,
-    marginTop: 12,
-    marginBottom: 24,
-  },
-  button: {
-    backgroundColor: '#0f6e56',
-    minHeight: 44,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 8,
-  },
-  buttonText: {
-    color: '#f7f4ee',
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  error: {
-    color: '#8d2a1f',
-    marginBottom: 12,
-  },
-  errorInset: {
-    marginHorizontal: 20,
-  },
-  notice: {
-    color: '#0f6e56',
-    marginBottom: 12,
-  },
-  incidentMessage: {
-    color: '#0f6e56',
-    fontWeight: '700',
-    marginTop: 8,
-  },
-  loader: {
-    marginTop: 32,
-  },
-  actions: {
-    marginTop: 8,
-  },
-  input: {
-    backgroundColor: '#f4f1ea',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginTop: 8,
-    color: '#1c1915',
-  },
-  list: {
-    paddingHorizontal: 20,
-    paddingBottom: 24,
-  },
-  emptyWrap: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    paddingHorizontal: 28,
-  },
-  empty: {
-    color: '#4a453d',
-    fontSize: 16,
-    textAlign: 'center',
-  },
-  card: {
-    backgroundColor: '#fffdf8',
-    borderRadius: 10,
-    padding: 16,
-    marginBottom: 12,
-  },
-  route: {
-    color: '#1c1915',
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  status: {
-    color: '#0f6e56',
-    marginTop: 6,
-    fontWeight: '700',
-  },
-  meta: {
-    color: '#4a453d',
-    marginTop: 4,
-  },
-});
+
+function positionProblem(message) {
+  if (!message || message === 'Ubicación publicada.' || message === 'Sin posiciones pendientes.') {
+    return null;
+  }
+  if (message.endsWith('ubicaciones publicadas.')) {
+    return null;
+  }
+  return message;
+}
+
+const boot = {
+  screen: { flex: 1, backgroundColor: '#10263B' },
+};

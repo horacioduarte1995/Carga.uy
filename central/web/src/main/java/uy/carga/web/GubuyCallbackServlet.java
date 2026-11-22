@@ -103,7 +103,11 @@ public class GubuyCallbackServlet extends HttpServlet {
                     resp.sendRedirect(WebSession.mobileRedirect(mobileReturn, "error", "Keycloak no devolvio la cedula."));
                     return;
                 }
-                resp.sendRedirect(WebSession.mobileRedirect(mobileReturn, "token", sessionToken));
+                String back = WebSession.mobileRedirect(mobileReturn, "token", sessionToken);
+                if (user.getName() != null && !user.getName().isBlank()) {
+                    back = WebSession.mobileRedirect(back, "nombre", user.getName());
+                }
+                resp.sendRedirect(back);
                 return;
             }
             resp.sendRedirect(GubuyConfig.frontReturn(user.getHome()));
