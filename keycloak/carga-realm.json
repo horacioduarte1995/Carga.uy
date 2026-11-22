@@ -137,6 +137,66 @@
       }
     },
     {
+      "username": "ciudadano.demo",
+      "enabled": true,
+      "email": "ciudadano.demo@carga.test",
+      "emailVerified": true,
+      "firstName": "Usuario",
+      "lastName": "Ciudadano",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "carga",
+          "temporary": false
+        }
+      ],
+      "attributes": {
+        "numero_documento": [
+          "88888888"
+        ]
+      }
+    },
+    {
+      "username": "funcionario.demo",
+      "enabled": true,
+      "email": "funcionario.demo@carga.test",
+      "emailVerified": true,
+      "firstName": "Usuario",
+      "lastName": "Funcionario",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "carga",
+          "temporary": false
+        }
+      ],
+      "attributes": {
+        "numero_documento": [
+          "77777777"
+        ]
+      }
+    },
+    {
+      "username": "chofer.demo",
+      "enabled": true,
+      "email": "chofer.demo@carga.test",
+      "emailVerified": true,
+      "firstName": "Usuario",
+      "lastName": "Chofer",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "carga",
+          "temporary": false
+        }
+      ],
+      "attributes": {
+        "numero_documento": [
+          "66666666"
+        ]
+      }
+    },
+    {
       "username": "mateo.silva",
       "enabled": true,
       "email": "mateo.silva@carga.test",
