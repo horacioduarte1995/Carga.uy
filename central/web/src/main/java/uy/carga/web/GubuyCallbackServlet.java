@@ -79,6 +79,9 @@ public class GubuyCallbackServlet extends HttpServlet {
 
             CitizenProfile profile = auth.findByUid(identity.getUid());
             if (profile == null) {
+                profile = auth.relinkByNationalId(identity.getUid(), identity.getNationalId());
+            }
+            if (profile == null) {
                 profile = auth.createProfile(identity.getUid(), identity.getName(), identity.getEmail(), identity.getNationalId());
             } else if (profile.isPdiPending()) {
                 profile = auth.refreshPending(identity.getUid());

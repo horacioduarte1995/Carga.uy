@@ -8,6 +8,9 @@ public interface AuthServiceLocal {
 
     CitizenProfile findByUid(String uid);
 
+    /** El perfil que ya existe para esa cédula, ahora con este uid. Null si no hay. */
+    CitizenProfile relinkByNationalId(String uid, String nationalId);
+
     CitizenProfile createProfile(String uid, String name, String email, String nationalId);
 
     /** Vuelve a preguntar a la DNIC si este perfil quedó pendiente. */

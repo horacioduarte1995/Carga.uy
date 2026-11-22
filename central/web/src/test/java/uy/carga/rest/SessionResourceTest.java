@@ -131,6 +131,11 @@ class SessionResourceTest {
         }
 
         @Override
+        public CitizenProfile relinkByNationalId(String uid, String nationalId) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public CitizenProfile createProfile(String uid, String name, String email, String nationalId) {
             throw new UnsupportedOperationException();
         }

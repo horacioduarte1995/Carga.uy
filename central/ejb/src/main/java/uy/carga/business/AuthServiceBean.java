@@ -45,6 +45,29 @@ public class AuthServiceBean implements AuthServiceLocal {
     }
 
     @Override
+    public CitizenProfile relinkByNationalId(String uid, String nationalId) {
+        if (nationalId == null || nationalId.isBlank()) {
+            return null;
+        }
+        // Keycloak le da otro sub al usuario cuando se vuelve a importar el realm
+        List<CitizenProfile> profiles = em.createQuery(
+                        "SELECT p FROM CitizenProfile p WHERE p.nationalId = :nationalId ORDER BY p.id",
+                        CitizenProfile.class)
+                .setParameter("nationalId", nationalId)
+                .getResultList();
+        CitizenProfile profile = profiles.stream()
+                .filter(p -> p.getRole() != null)
+                .findFirst()
+                .orElse(profiles.isEmpty() ? null : profiles.get(0));
+        if (profile == null) {
+            return null;
+        }
+        LOG.info("profile " + profile.getId() + " relinked from uid " + profile.getUid() + " to " + uid);
+        profile.setUid(uid);
+        return assignments.applyPending(profile);
+    }
+
+    @Override
     public CitizenProfile createProfile(String uid, String name, String email, String nationalId) {
         CitizenProfile profile = new CitizenProfile();
         profile.setUid(uid);
