@@ -1,0 +1,10 @@
+*
+!frontoffice/
+!frontoffice/**
+!backoffice/
+!backoffice/**
+!docker/
+!docker/front/
+!docker/front/**
+**/node_modules
+**/dist
