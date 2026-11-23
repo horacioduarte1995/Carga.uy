@@ -42,7 +42,7 @@ import uy.carga.persistence.WaybillDaoLocal;
 public class TripMonitorServiceBean implements TripMonitorServiceLocal {
 
     static final int DEFAULT_PAGE_SIZE = 20;
-    static final int MAX_PAGE_SIZE = 50;
+    static final int MAX_PAGE_SIZE = 20;
     private static final int WEIGHINGS_ON_A_TRIP = 100;
     private static final ZoneId URUGUAY = ZoneId.of("America/Montevideo");
 

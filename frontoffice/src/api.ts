@@ -175,11 +175,13 @@ export interface TripQuery {
   pagina: number;
 }
 
+export const LIST_PAGE_SIZE = 20;
+
 export function listOfficialTrips(query: TripQuery) {
   const params = new URLSearchParams({
     status: query.status,
     pagina: String(query.pagina),
-    tamano: '20',
+    tamano: String(LIST_PAGE_SIZE),
   });
   if (query.desde) {
     params.set('desde', query.desde);
@@ -210,7 +212,7 @@ export interface WeighingQuery {
 export function listOfficialWeighings(query: WeighingQuery) {
   const params = new URLSearchParams({
     pagina: String(query.pagina),
-    tamano: '20',
+    tamano: String(LIST_PAGE_SIZE),
   });
   if (query.desde) {
     params.set('desde', query.desde);

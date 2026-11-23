@@ -343,9 +343,6 @@ export function App() {
               <a href="#/casos" aria-current={citizenSection === 'casos' ? 'page' : undefined}>
                 Casos
               </a>
-              <a href="#/avisos" aria-current={citizenSection === 'avisos' ? 'page' : undefined}>
-                Avisos
-              </a>
             </>
           )}
         </nav>
@@ -376,6 +373,9 @@ export function App() {
                 Perfil
               </a>
             </>
+          )}
+          {session?.rol === 'OFFICIAL' && session.nombre && (
+            <span className="session-name">{session.nombre}</span>
           )}
           {session ? (
             <button type="button" className="pill" onClick={() => void signOut()}>
@@ -470,7 +470,11 @@ export function App() {
           <OfficialPermitsScreen onSignedOut={signedOut} />
         )}
         {!publicView && session?.rol === 'OFFICIAL' && official.name === 'empresa' && (
-          <OfficialCompanyScreen companyId={official.id} onSignedOut={signedOut} />
+          <OfficialCompanyScreen
+            companyId={official.id}
+            focusPermits={official.focus === 'permisos'}
+            onSignedOut={signedOut}
+          />
         )}
         {!publicView && session?.rol === 'OFFICIAL' && official.name === 'caso' && (
           <OfficialCaseScreen caseId={official.id} onSignedOut={signedOut} />

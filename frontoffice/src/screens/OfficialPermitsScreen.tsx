@@ -121,7 +121,7 @@ export function OfficialPermitsScreen({ onSignedOut }: { onSignedOut: (message?:
               {overview.companies.map((company) => (
                 <tr key={company.companyId}>
                   <td>
-                    <a href={`#/empresas/${company.companyId}`}>{company.name}</a>
+                    <a href={`#/empresas/${company.companyId}?seccion=permisos`}>{company.name}</a>
                   </td>
                   <td>{company.rut}</td>
                   <td>{company.counts.vehicles}</td>

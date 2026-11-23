@@ -8,7 +8,7 @@ export type OfficialView =
   | { name: 'bandeja' }
   | { name: 'caso'; id: number }
   | { name: 'empresas' }
-  | { name: 'empresa'; id: number }
+  | { name: 'empresa'; id: number; focus?: 'permisos' }
   | { name: 'permisos' };
 
 export type CitizenView =
@@ -85,7 +85,12 @@ export function readOfficialView(): OfficialView {
     return { name: 'caso', id: Number(parts[1]) };
   }
   if (parts[0] === 'empresas' && parts[1] && ID.test(parts[1])) {
-    return { name: 'empresa', id: Number(parts[1]) };
+    const focus = new URLSearchParams(query).get('seccion');
+    return {
+      name: 'empresa',
+      id: Number(parts[1]),
+      focus: focus === 'permisos' ? 'permisos' : undefined,
+    };
   }
   if (parts[0] === 'empresas') {
     return { name: 'empresas' };

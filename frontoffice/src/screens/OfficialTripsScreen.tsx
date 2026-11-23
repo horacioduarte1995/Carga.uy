@@ -97,7 +97,11 @@ export function OfficialTripsScreen({ onSignedOut }: { onSignedOut: (message?: s
   }
 
   const trips = page?.viajes ?? [];
-  const lastPage = page ? Math.max(1, Math.ceil(page.total / page.tamano)) : 1;
+  const pageSize = Math.max(1, page?.tamano ?? 20);
+  const total = page?.total ?? 0;
+  const lastPage = Math.max(1, Math.ceil(total / pageSize));
+  const from = total === 0 ? 0 : (query.pagina - 1) * pageSize + 1;
+  const to = Math.min(query.pagina * pageSize, total);
 
   return (
     <>
@@ -186,26 +190,26 @@ export function OfficialTripsScreen({ onSignedOut }: { onSignedOut: (message?: s
           </tbody>
         </table>
       )}
-      {page && page.total > page.tamano && (
-        <p className="pager">
+      {page && total > 0 && (
+        <div className="pager">
           <button
             type="button"
-            disabled={query.pagina <= 1}
+            disabled={loading || query.pagina <= 1}
             onClick={() => setQuery({ ...query, pagina: query.pagina - 1 })}
           >
             Anterior
           </button>
           <span>
-            Página {page.pagina} de {lastPage}
+            Viajes {from} a {to} de {total}
           </span>
           <button
             type="button"
-            disabled={query.pagina >= lastPage}
+            disabled={loading || query.pagina >= lastPage}
             onClick={() => setQuery({ ...query, pagina: query.pagina + 1 })}
           >
             Siguiente
           </button>
-        </p>
+        </div>
       )}
     </>
   );

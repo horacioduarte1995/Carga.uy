@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { assignCompanyUser, getOfficialCompany, messageOf, RequestError } from '../api';
 import { caseStatusLabel, caseTypeLabel, roleLabel } from '../labels';
 import type { CompanyDetail } from '../types';
@@ -12,9 +12,11 @@ function whenInUruguay(iso: string): string {
 // la vigencia y el estado del PNC y la ITV (RF-08), y sus casos de fiscalización
 export function OfficialCompanyScreen({
   companyId,
+  focusPermits,
   onSignedOut,
 }: {
   companyId: number;
+  focusPermits?: boolean;
   onSignedOut: (message?: string) => void;
 }) {
   const [detail, setDetail] = useState<CompanyDetail | null>(null);
@@ -25,6 +27,7 @@ export function OfficialCompanyScreen({
   const [notice, setNotice] = useState<string | null>(null);
   const [assignError, setAssignError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const permitsRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -49,6 +52,13 @@ export function OfficialCompanyScreen({
       active = false;
     };
   }, [companyId, onSignedOut, version]);
+
+  useEffect(() => {
+    if (!focusPermits || !detail) {
+      return;
+    }
+    permitsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [focusPermits, detail]);
 
   async function assign(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -78,7 +88,9 @@ export function OfficialCompanyScreen({
   return (
     <>
       <p>
-        <a href="#/empresas">Volver a las empresas</a>
+        <a href={focusPermits ? '#/permisos' : '#/empresas'}>
+          {focusPermits ? 'Volver a los permisos' : 'Volver a las empresas'}
+        </a>
       </p>
       {error && <p className="error">{error}</p>}
       {!detail && !error && <p>Cargando…</p>}
@@ -174,7 +186,9 @@ export function OfficialCompanyScreen({
             </tbody>
           </table>
 
-          <h3>Vehículos y permisos</h3>
+          <h3 id="vehiculos-y-permisos" ref={permitsRef}>
+            Vehículos y permisos
+          </h3>
           <table>
             <thead>
               <tr>
