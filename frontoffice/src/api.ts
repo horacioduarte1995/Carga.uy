@@ -53,6 +53,7 @@ export class RequestError extends Error {
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, {
     ...init,
+    cache: 'no-store',
     headers: {
       Accept: 'application/json',
       ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
@@ -425,7 +426,18 @@ export function listDrivers() {
 }
 
 export function loadCompanies() {
-  return request<CompanyOption[]>('/api/official/companies');
+  return request<Array<CompanyOption & { publicName?: string | null }>>('/api/official/companies').then((items) => {
+    const list = Array.isArray(items) ? items : [];
+    return list
+      .flatMap((company) => {
+        if (company == null || company.id == null) {
+          return [];
+        }
+        const name = (company.name ?? company.publicName ?? '').trim();
+        return name ? [{ id: company.id, name }] : [];
+      })
+      .sort((left, right) => left.name.localeCompare(right.name, 'es'));
+  });
 }
 
 export async function linkCompany(companyId: number, role: Role) {

@@ -26,6 +26,7 @@ export function OfficialTripsScreen({ onSignedOut }: { onSignedOut: (message?: s
   const [query, setQuery] = useState<TripQuery>(EMPTY);
   const [page, setPage] = useState<TripPage | null>(null);
   const [companies, setCompanies] = useState<CompanyOption[]>([]);
+  const [companiesError, setCompaniesError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -35,11 +36,13 @@ export function OfficialTripsScreen({ onSignedOut }: { onSignedOut: (message?: s
       .then((items) => {
         if (active) {
           setCompanies(items);
+          setCompaniesError(null);
         }
       })
-      .catch(() => {
+      .catch((err: unknown) => {
         if (active) {
           setCompanies([]);
+          setCompaniesError(messageOf(err, 'No se pudieron cargar las empresas.'));
         }
       });
     return () => {
@@ -133,6 +136,7 @@ export function OfficialTripsScreen({ onSignedOut }: { onSignedOut: (message?: s
               </option>
             ))}
           </select>
+          {companiesError && <span className="error">{companiesError}</span>}
         </label>
         <label>
           Matrícula

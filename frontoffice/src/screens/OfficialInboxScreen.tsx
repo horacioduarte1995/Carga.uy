@@ -128,7 +128,7 @@ export function OfficialInboxScreen({ onSignedOut }: { onSignedOut: (message?: s
     loadCompanies()
       .then((options) => {
         if (active) {
-          setCompanies([...options].sort((a, b) => a.name.localeCompare(b.name, 'es')));
+          setCompanies(options);
           setOptionsError(null);
         }
       })
