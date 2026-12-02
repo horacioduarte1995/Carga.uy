@@ -12,9 +12,8 @@ import uy.carga.integration.route.PlannedRouteClient;
 import uy.carga.persistence.WaybillDaoLocal;
 
 /**
- * Geocodifica al crear la Guía y calcula la ruta prevista al asignar el vehículo. Nominatim y
- * GraphHopper son externos (RNF-03): si fallan, la Guía queda guardada y el aviso explica que la
- * ruta se calcula después.
+ * Geocodifica al crear la Guía. La ruta prevista la pide el reintento, no la confirmación de la
+ * asignación: GraphHopper es externo (RNF-03) y esa llamada no puede trabar al usuario.
  */
 @Stateless
 public class WaybillRouteBean {
@@ -113,12 +112,17 @@ public class WaybillRouteBean {
             return;
         }
         double weightKg = weightKg(waybill.getVehicle(), waybill);
-        routes.route(waybill.getOriginLatitude(), waybill.getOriginLongitude(),
-                        waybill.getDestinationLatitude(), waybill.getDestinationLongitude(), weightKg)
-                .ifPresentOrElse(line -> {
-                    waybill.setPlannedRoute(line);
-                    waybill.setRouteNotice(null);
-                }, () -> waybill.setRouteNotice(ROUTE_DOWN));
+        try {
+            routes.route(waybill.getOriginLatitude(), waybill.getOriginLongitude(),
+                            waybill.getDestinationLatitude(), waybill.getDestinationLongitude(), weightKg)
+                    .ifPresentOrElse(line -> {
+                        waybill.setPlannedRoute(line);
+                        waybill.setRouteNotice(null);
+                    }, () -> waybill.setRouteNotice(ROUTE_DOWN));
+        } catch (RuntimeException ex) {
+            LOG.warning("ruta prevista: " + ex.getMessage());
+            waybill.setRouteNotice(ROUTE_DOWN);
+        }
     }
 
     /** Tara más la carga de la Guía, ambas guardadas en kilos. La pantalla las pide en toneladas. */
@@ -130,14 +134,22 @@ public class WaybillRouteBean {
 
     public void retryPending() {
         for (Waybill waybill : waybillDao.pendingGeocodes()) {
+            retryOne(waybill);
+        }
+        for (Waybill waybill : waybillDao.pendingRoutes()) {
+            retryOne(waybill);
+        }
+        LOG.fine("reintento de geocodificación y ruta prevista");
+    }
+
+    /** Una Guía que falla no frena a las demás ni revierte las que ya se guardaron. */
+    private void retryOne(Waybill waybill) {
+        try {
             geocode(waybill);
             plan(waybill);
             waybillDao.update(waybill);
+        } catch (RuntimeException ex) {
+            LOG.warning("reintento de guía " + waybill.getId() + ": " + ex.getMessage());
         }
-        for (Waybill waybill : waybillDao.pendingRoutes()) {
-            plan(waybill);
-            waybillDao.update(waybill);
-        }
-        LOG.fine("reintento de geocodificación y ruta prevista");
     }
 }

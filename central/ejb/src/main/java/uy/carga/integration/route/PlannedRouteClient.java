@@ -1,5 +1,7 @@
 package uy.carga.integration.route;
 
+import jakarta.ejb.Lock;
+import jakarta.ejb.LockType;
 import jakarta.ejb.Singleton;
 import jakarta.json.Json;
 import jakarta.json.JsonArray;
@@ -32,8 +34,10 @@ import java.util.logging.Logger;
  * OSM está en toneladas.
  *
  * Si GraphHopper no responde, no hay ruta: quien llama guarda la Guía igual (RNF-03).
+ * El lock es de lectura: varias rutas pueden calcularse a la vez y ninguna espera el tope de 5 s.
  */
 @Singleton
+@Lock(LockType.READ)
 public class PlannedRouteClient {
 
     static final String URL_ENV = "GRAPHHOPPER_URL";

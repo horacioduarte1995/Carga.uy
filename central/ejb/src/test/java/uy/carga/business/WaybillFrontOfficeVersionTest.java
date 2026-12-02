@@ -1,13 +1,16 @@
 package uy.carga.business;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.lang.reflect.Field;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import org.locationtech.jts.geom.LineString;
 import uy.carga.business.dto.CreateWaybillRequest;
 import uy.carga.business.exception.BusinessException;
 import uy.carga.domain.UserRole;
@@ -69,6 +72,34 @@ class WaybillFrontOfficeVersionTest {
 
         assertEquals(WaybillStatus.ASSIGNED, updated.getStatus());
         assertEquals(1, updated.getVersion());
+    }
+
+    @Test
+    void assigningLeavesTheRouteForLater() throws Exception {
+        Waybill waybill = new Waybill();
+        waybill.setStatus(WaybillStatus.PENDING_ASSIGNMENT);
+        waybill.setCompany(company());
+        waybill.setTripDate(LocalDate.now().plusDays(1));
+        waybill.setOriginLatitude(-34.9);
+        waybill.setOriginLongitude(-56.2);
+        waybill.setDestinationLatitude(-32.3);
+        waybill.setDestinationLongitude(-58.1);
+
+        WaybillServiceBean service = service(waybill);
+        WaybillRouteBean routes = new WaybillRouteBean();
+        set(routes, "routes", new PlannedRouteClient() {
+            @Override
+            public Optional<LineString> route(double originLat, double originLon, double destinationLat,
+                                               double destinationLon, double weightKg) {
+                throw new AssertionError("la asignación no calcula la ruta");
+            }
+        });
+        set(service, "routes", routes);
+
+        Waybill updated = service.assignVehicleAndDriver(citizen(), 10L, 20L, 30L);
+
+        assertEquals(WaybillStatus.ASSIGNED, updated.getStatus());
+        assertNull(updated.getPlannedRoute());
     }
 
     @Test

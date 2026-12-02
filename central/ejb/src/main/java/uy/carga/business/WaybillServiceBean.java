@@ -123,9 +123,8 @@ public class WaybillServiceBean implements WaybillServiceLocal, WaybillServiceRe
         waybill.setDriver(driver);
         waybill.setStatus(WaybillStatus.ASSIGNED);
         waybill.changedFromFrontOffice();
-        // La ruta por peso recién se puede calcular con el vehículo asignado. Si GraphHopper
-        // falla, la asignación queda hecha y el aviso queda en la Guía.
-        routes.plan(waybill);
+        // La ruta queda para RouteRetryBean. GraphHopper no se llama acá: si tarda, la
+        // confirmación no espera ni se revierte por el lock del singleton.
 
         // Mock: en el futuro aqui se notifica al componente movil del chofer.
         return waybillDao.update(waybill);
