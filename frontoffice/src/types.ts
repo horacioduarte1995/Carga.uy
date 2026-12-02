@@ -199,7 +199,7 @@ export interface Session {
   cedula?: string | null;
   /** Todavía no eligió empresa. El funcionario no tiene empresa y no entra acá. */
   needsCompany?: boolean;
-  /** La PDI no respondió, o la cédula no está en la DNIC. El login igual quedó hecho. */
+  /** Aviso de la sesión. El de la DNIC no se muestra. */
   aviso?: string | null;
 }
 

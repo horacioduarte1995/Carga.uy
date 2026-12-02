@@ -12,6 +12,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.BiFunction;
 import org.junit.jupiter.api.Test;
+import uy.carga.business.AuthServiceBean;
 import uy.carga.business.AuthServiceLocal;
 import uy.carga.domain.CitizenProfile;
 import uy.carga.mock.SessionUser;
@@ -65,16 +66,28 @@ class SessionResourceTest {
     }
 
     @Test
-    void citizenSessionStillReadsThePdiNotice() {
-        auth.notice = "La PDI no respondió.";
+    void citizenSessionHidesTheDnicNotice() {
+        auth.notice = "La PDI no respondió. Los datos de la DNIC se completan cuando vuelva a estar disponible.";
         attributes.put(
                 SessionUser.SESSION_KEY,
                 new SessionUser(9L, "dev-ana", "Ana", null, "12345678", "CITIZEN", 3L, "Acme"));
 
         SessionBody body = (SessionBody) resource.session(request(session())).getEntity();
 
-        assertEquals("La PDI no respondió.", body.aviso);
+        assertNull(body.aviso);
         assertEquals(1, auth.finds);
+    }
+
+    @Test
+    void citizenSessionKeepsTheMinorNotice() {
+        auth.notice = AuthServiceBean.MINOR;
+        attributes.put(
+                SessionUser.SESSION_KEY,
+                new SessionUser(9L, "dev-ana", "Ana", null, "12345678", "CITIZEN", 3L, "Acme"));
+
+        SessionBody body = (SessionBody) resource.session(request(session())).getEntity();
+
+        assertEquals(AuthServiceBean.MINOR, body.aviso);
     }
 
     private static SessionUser user(Long companyId) {

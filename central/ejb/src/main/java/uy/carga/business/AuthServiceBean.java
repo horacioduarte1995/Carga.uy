@@ -29,10 +29,7 @@ public class AuthServiceBean implements AuthServiceLocal {
     @EJB
     private UserAssignmentServiceLocal assignments;
 
-    public static final String PDI_LATER = "La PDI no respondió. Los datos de la DNIC se completan cuando vuelva a estar disponible.";
     public static final String MINOR = "La persona es menor de edad.";
-    public static final String UNKNOWN_ID = "La DNIC no registra esa cédula. El perfil quedó con los datos de Keycloak.";
-    // gub.uy: "La DNIC no registra esa cédula. El perfil quedó con los datos de gub.uy."
     private static final ZoneId MONTEVIDEO = ZoneId.of("America/Montevideo");
 
     @Override
@@ -119,10 +116,10 @@ public class AuthServiceBean implements AuthServiceLocal {
             profile.setPdiNotice(found.ofAge(LocalDate.now(MONTEVIDEO)) ? null : MINOR);
         } else if (lookup instanceof PdiLookup.NotFound) {
             profile.setPdiPending(false);
-            profile.setPdiNotice(UNKNOWN_ID);
+            profile.setPdiNotice(null);
         } else if (lookup instanceof PdiLookup.Unavailable) {
             profile.setPdiPending(true);
-            profile.setPdiNotice(PDI_LATER);
+            profile.setPdiNotice(null);
         }
     }
 

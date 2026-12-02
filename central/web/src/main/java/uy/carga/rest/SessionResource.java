@@ -12,6 +12,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import java.util.HashMap;
 import java.util.Map;
+import uy.carga.business.AuthServiceBean;
 import uy.carga.business.AuthServiceLocal;
 import uy.carga.domain.CitizenProfile;
 import uy.carga.domain.UserRole;
@@ -53,8 +54,13 @@ public class SessionResource {
             return body;
         }
         CitizenProfile profile = auth.findByUid(user.getUid());
-        body.aviso = profile == null ? null : profile.getPdiNotice();
+        body.aviso = visibleNotice(profile == null ? null : profile.getPdiNotice());
         return body;
+    }
+
+    /** El aviso de la DNIC no se muestra. El de menor de edad sí, si llegara a haber sesión. */
+    private static String visibleNotice(String notice) {
+        return AuthServiceBean.MINOR.equals(notice) ? notice : null;
     }
 
     private static boolean esBackoffice(SessionUser user) {
