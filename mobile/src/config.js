@@ -12,6 +12,6 @@ function origin(value, fallback) {
 export const API_ROOT = origin(process.env.EXPO_PUBLIC_API_ROOT, CENTRAL);
 
 // El nodo de tracking no está detrás del central. EXPO_PUBLIC_TRACKING_URL lo pisa.
-const TRACKING = 'https://carga-uy.onrender.com';
+const TRACKING = 'https://nodo-tracking.onrender.com';
 
 export const TRACKING_URL = origin(process.env.EXPO_PUBLIC_TRACKING_URL, TRACKING);
