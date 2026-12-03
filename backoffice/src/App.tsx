@@ -189,9 +189,14 @@ export function BackofficeApp() {
         </nav>
         )}
         {session && (
-          <button type="button" className="pill" onClick={() => void signOut()}>
-            Cerrar sesión
-          </button>
+          <div className="session-slot">
+            {(session.nombre?.trim() || session.usuarioId) && (
+              <span className="session-name">{session.nombre?.trim() || session.usuarioId}</span>
+            )}
+            <button type="button" className="pill" onClick={() => void signOut()}>
+              Cerrar sesión
+            </button>
+          </div>
         )}
         </div>
       </header>
