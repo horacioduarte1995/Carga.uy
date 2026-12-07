@@ -74,8 +74,8 @@ class WeighingGatewayTest {
         WeighingLookup.Unavailable unavailable = assertInstanceOf(WeighingLookup.Unavailable.class, lookup());
 
         assertEquals("el nodo respondió 503", unavailable.reason());
-        // El intento y los dos reintentos
-        assertEquals(3, node.requests());
+        // El intento y los tres reintentos
+        assertEquals(4, node.requests());
     }
 
     @Test
@@ -109,15 +109,15 @@ class WeighingGatewayTest {
         Duration elapsed = Duration.ofNanos(System.nanoTime() - start);
 
         assertEquals("el nodo no respondió a tiempo", unavailable.reason());
-        // Tres intentos de 300 ms, en vez de quedarse esperando 5 s en cada uno
-        assertEquals(3, node.requests());
+        // Cuatro intentos de 300 ms, en vez de quedarse esperando 5 s en cada uno
+        assertEquals(4, node.requests());
         assertTrue(elapsed.compareTo(Duration.ofSeconds(3)) < 0, elapsed.toString());
     }
 
     @Test
     void sustainedFailuresOpenTheCircuitAndTheNodeIsLeftAlone() {
         node.answer(503, UNAVAILABLE);
-        // 3 pedidos fallidos; en la segunda consulta el cuarto completa la ventana y abre el circuito
+        // Los cuatro intentos del primer pedido completan la ventana y abren el circuito
         lookup();
         lookup();
         assertEquals(4, node.requests());

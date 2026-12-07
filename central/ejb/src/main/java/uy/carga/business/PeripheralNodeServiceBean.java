@@ -20,7 +20,7 @@ import uy.carga.persistence.PeripheralNodeDaoLocal;
 public class PeripheralNodeServiceBean implements PeripheralNodeServiceLocal {
 
     private static final Logger LOG = Logger.getLogger(PeripheralNodeServiceBean.class.getName());
-    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(5);
+    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(35);
 
     @EJB
     private PeripheralNodeDaoLocal dao;

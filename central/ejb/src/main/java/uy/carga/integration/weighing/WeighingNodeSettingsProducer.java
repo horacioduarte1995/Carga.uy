@@ -18,7 +18,7 @@ public class WeighingNodeSettingsProducer {
     // Nombre del servicio en el compose; fuera del compose se cambia con WEIGHING_NODE_URL
     private static final String DEFAULT_URL = "http://weighing-node:8080";
 
-    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(5);
+    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(35);
 
     @Produces
     public WeighingNodeSettings fromEnvironment() {

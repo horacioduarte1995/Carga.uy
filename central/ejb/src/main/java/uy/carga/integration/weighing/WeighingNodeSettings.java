@@ -8,7 +8,7 @@ import java.time.Duration;
  * nodos, se usa la balanza habilitada; si no hay ninguna, valen las variables de entorno.
  *
  * requestTimeout es un tope del cliente HTTP por si acaso: el timeout que manda es el de
- * WeighingGateway, que es más corto.
+ * WeighingGateway (30 s). Este tiene que ser más largo, si no el cliente corta antes.
  */
 public record WeighingNodeSettings(URI baseUrl, String apiKey, Duration requestTimeout) {
 
