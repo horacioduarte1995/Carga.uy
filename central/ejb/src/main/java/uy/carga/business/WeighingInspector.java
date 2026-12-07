@@ -23,11 +23,11 @@ import java.util.List;
 
 /**
  * Pide los pesajes de un viaje y los evalúa con las reglas (CUC-02, exceso de carga).
- * La consulta de las reglas se hace cuando el viaje termina. Cada respuesta se guarda para
- * el listado del funcionario. Los viajes en curso los pide {@link WeighingPollerBean}.
- * Si Balanzas no responde, queda pendiente y se vuelve a pedir después. Un camión sin Guía
- * que pasa por una balanza no aparece por acá:
- * ese caso lo detecta el tracking (viaje sin Guía).
+ * La consulta se hace cuando el viaje termina. Cada respuesta se guarda para el listado del
+ * funcionario. Si Balanzas no responde, queda pendiente y se vuelve a pedir después.
+ * Un camión sin Guía que pasa por una balanza no aparece por acá: ese caso lo detecta el
+ * tracking (viaje sin Guía). El pesaje se evalúa como de la guía que se acaba de cerrar,
+ * así no se abre "viaje sin guía" solo porque esa guía ya está finalizada.
  * La clave de cada caso evita duplicar el mismo pesaje si se vuelve a pedir.
  */
 @ApplicationScoped
@@ -44,9 +44,6 @@ public class WeighingInspector {
 
     @Inject
     private RecordedWeighingDaoLocal recorded;
-
-    /** Por dónde va el lote de viajes en curso. El poller no le pide los pesajes a todos a la vez. */
-    private int pollCursor;
 
     // Null en las pruebas que arman el inspector a mano
     @Inject
@@ -69,7 +66,8 @@ public class WeighingInspector {
             try {
                 if (lookup(trip.licensePlate(), day, trip.waybillId()) instanceof WeighingLookup.Found found) {
                     remember(trip.waybillId(), found.weighings());
-                    found.weighings().forEach(weighing -> detections.addAll(detector.inspect(weighing)));
+                    found.weighings().forEach(weighing -> detections.addAll(
+                            detector.inspect(weighing, trip.waybillId())));
                 }
             } catch (RuntimeException e) {
                 // Un viaje con problemas no deja sin revisar a los demás
@@ -90,7 +88,7 @@ public class WeighingInspector {
         try {
             if (lookup(licensePlate, day, waybillId) instanceof WeighingLookup.Found found) {
                 remember(waybillId, found.weighings());
-                found.weighings().forEach(weighing -> detector.inspect(weighing));
+                found.weighings().forEach(weighing -> detector.inspect(weighing, waybillId));
                 return false;
             }
             return true;
@@ -115,53 +113,6 @@ public class WeighingInspector {
                 waybills.update(waybill);
             }
         }
-    }
-
-    /**
-     * Pide los pesajes de un lote de viajes en curso y los guarda. Si Balanzas no responde,
-     * deja los que ya estaban y marca el viaje para que la pantalla avise.
-     */
-    public void pollInProgress() {
-        if (waybills == null) {
-            return;
-        }
-        List<Waybill> trips = waybills.inProgressForWeighing(100);
-        if (trips.isEmpty()) {
-            pollCursor = 0;
-            return;
-        }
-        int batch = Math.min(20, trips.size());
-        int start = Math.floorMod(pollCursor, trips.size());
-        for (int i = 0; i < batch; i++) {
-            pollOne(trips.get((start + i) % trips.size()));
-        }
-        pollCursor = start + batch;
-    }
-
-    private void pollOne(Waybill waybill) {
-        Vehicle vehicle = waybill.getVehicle();
-        if (vehicle == null || vehicle.getLicensePlate() == null || vehicle.getLicensePlate().isBlank()) {
-            return;
-        }
-        try {
-            if (lookup(vehicle.getLicensePlate(), waybill.getTripDate(), waybill.getId()) instanceof WeighingLookup.Found found) {
-                remember(waybill.getId(), found.weighings());
-                markStale(waybill, false);
-                return;
-            }
-            markStale(waybill, true);
-        } catch (RuntimeException e) {
-            LOG.errorf(e, "could not poll the weighings of waybill %d", waybill.getId());
-            markStale(waybill, true);
-        }
-    }
-
-    private void markStale(Waybill waybill, boolean stale) {
-        if (waybills == null || waybill.isWeighingStale() == stale) {
-            return;
-        }
-        waybill.setWeighingStale(stale);
-        waybills.update(waybill);
     }
 
     private void remember(Long waybillId, List<Fact.Weighing> weighings) {

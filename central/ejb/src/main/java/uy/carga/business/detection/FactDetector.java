@@ -19,9 +19,10 @@ import java.util.Optional;
  * Los hechos son las posiciones que llegan del nodo de tracking y los pesajes que el central le
  * pide al nodo de balanzas (WeighingInspector).
  *
- * "Viaje asignado y en curso" es una Guía de ese día en estado asignada o en curso. Las
- * tolerancias se leen de la base en cada hecho (RF-14): un cambio del administrador vale desde el
- * hecho siguiente.
+ * "Viaje asignado y en curso" es una Guía de ese día en estado asignada o en curso. Un pesaje
+ * pedido para una guía concreta cuenta igual, aunque esa guía ya esté finalizada: el viaje
+ * existía cuando se lo pesó. Las tolerancias se leen de la base en cada hecho (RF-14): un cambio
+ * del administrador vale desde el hecho siguiente.
  */
 @ApplicationScoped
 public class FactDetector {
@@ -48,6 +49,14 @@ public class FactDetector {
     }
 
     public List<Detection> inspect(Fact fact) {
+        return inspect(fact, null);
+    }
+
+    /**
+     * @param waybillId guía para la que se pidió este pesaje. Si viene, el hecho no es un viaje
+     *                  sin guía, aunque esa guía ya esté finalizada cuando corren las reglas.
+     */
+    public List<Detection> inspect(Fact fact, Long waybillId) {
         Optional<Vehicle> vehicle = finder.findVehicle(fact.licensePlate());
         if (vehicle.isEmpty()) {
             // Sin vehículo registrado no hay empresa a la que notificar el caso
@@ -55,8 +64,9 @@ public class FactDetector {
             return List.of();
         }
         LocalDate day = DetectionFormats.dayInUruguay(fact.measuredAt());
+        boolean hasActiveWaybill = waybillId != null || finder.hasWaybillOn(fact.licensePlate(), day);
         DetectionContext context = new DetectionContext(snapshot(vehicle.get()),
-                finder.hasWaybillOn(fact.licensePlate(), day),
+                hasActiveWaybill,
                 DetectionThresholds.of(finder.inspectionParameter().orElse(null)), route(fact, day));
 
         List<Detection> detections = engine.detect(fact, context);

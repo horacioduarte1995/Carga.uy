@@ -10,7 +10,6 @@ import uy.carga.domain.InspectionParameter;
 import uy.carga.domain.RecordedWeighing;
 import uy.carga.domain.Vehicle;
 import uy.carga.domain.Waybill;
-import uy.carga.domain.WaybillStatus;
 import uy.carga.integration.weighing.WeighingGateway;
 import uy.carga.integration.weighing.WeighingLookup;
 import uy.carga.persistence.DetectionFinder;
@@ -64,6 +63,7 @@ class WeighingInspectorTest {
         List<Detection> detections = inspector.check(OCT_15);
 
         assertEquals(List.of("w1", "w2"), detector.inspected);
+        assertEquals(List.of(1L, 1L), detector.waybillIds);
         assertEquals(2, detections.size());
     }
 
@@ -110,6 +110,7 @@ class WeighingInspectorTest {
 
         assertFalse(inspector.checkFinished(1L, "STP 4521", OCT_15));
         assertEquals(List.of("w1"), detector.inspected);
+        assertEquals(List.of(1L), detector.waybillIds);
     }
 
     @Test
@@ -161,40 +162,6 @@ class WeighingInspectorTest {
 
         assertTrue(inspector.checkFinished(1L, "STP 4521", OCT_15));
         assertTrue(stored.rows.isEmpty());
-    }
-
-    @Test
-    void anInProgressTripIsMarkedStaleWhenBalanzasIsDown() throws Exception {
-        Waybill waybill = pendingWaybill("STP 4521");
-        waybill.setWeighingPending(false);
-        waybill.setStatus(WaybillStatus.IN_PROGRESS);
-        PollWaybills stored = new PollWaybills(waybill);
-        set(inspector, "waybills", stored);
-        gateway.unavailable("STP 4521");
-
-        inspector.pollInProgress();
-
-        assertTrue(waybill.isWeighingStale());
-        assertEquals(List.of(waybill), stored.updated);
-    }
-
-    @Test
-    void anInProgressTripStoresTheWeighingWhenBalanzasAnswers() throws Exception {
-        Waybill waybill = pendingWaybill("STP 4521");
-        waybill.setWeighingPending(false);
-        waybill.setWeighingStale(true);
-        waybill.setStatus(WaybillStatus.IN_PROGRESS);
-        PollWaybills trips = new PollWaybills(waybill);
-        MemoryRecorded stored = new MemoryRecorded();
-        set(inspector, "waybills", trips);
-        set(inspector, "recorded", stored);
-        gateway.found("STP 4521", weighing("w1", "STP 4521"));
-
-        inspector.pollInProgress();
-
-        assertFalse(waybill.isWeighingStale());
-        assertEquals("w1", stored.rows.get("w1").getId());
-        assertTrue(detector.inspected.isEmpty());
     }
 
     private static Waybill pendingWaybill(String plate) {
@@ -277,6 +244,7 @@ class WeighingInspectorTest {
     private static final class RecordingDetector extends FactDetector {
 
         private final List<String> inspected = new ArrayList<>();
+        private final List<Long> waybillIds = new ArrayList<>();
         private final Set<String> failing = new HashSet<>();
 
         void failOn(String factId) {
@@ -284,11 +252,12 @@ class WeighingInspectorTest {
         }
 
         @Override
-        public List<Detection> inspect(Fact fact) {
+        public List<Detection> inspect(Fact fact, Long waybillId) {
             if (failing.contains(fact.id())) {
                 throw new IllegalStateException("the database is not available");
             }
             inspected.add(fact.id());
+            waybillIds.add(waybillId);
             return List.of(new Detection("EXCESS_WEIGHT", DetectionKey.perFact("EXCESS_WEIGHT", fact.id()), ""));
         }
     }
@@ -300,10 +269,6 @@ class WeighingInspectorTest {
 
         MemoryWaybills(Waybill waybill) {
             pending = List.of(waybill);
-        }
-
-        List<Waybill> trips() {
-            return pending;
         }
 
         @Override
@@ -345,18 +310,6 @@ class WeighingInspectorTest {
         @Override
         public List<Waybill> pendingRoutes() {
             throw new UnsupportedOperationException();
-        }
-    }
-
-    private static final class PollWaybills extends MemoryWaybills {
-
-        private PollWaybills(Waybill waybill) {
-            super(waybill);
-        }
-
-        @Override
-        public List<Waybill> inProgressForWeighing(int limit) {
-            return trips();
         }
     }
 

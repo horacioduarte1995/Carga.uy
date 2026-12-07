@@ -48,9 +48,4 @@ public interface WaybillDaoLocal {
     default List<TripRow> findTrips(Collection<Long> ids) {
         return List.of();
     }
-
-    /** Viajes en curso con vehículo, para pedirles los pesajes. Como máximo {@code limit}. */
-    default List<Waybill> inProgressForWeighing(int limit) {
-        return List.of();
-    }
 }

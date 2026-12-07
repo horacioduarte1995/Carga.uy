@@ -145,20 +145,6 @@ public class WaybillDaoBean implements WaybillDaoLocal {
                 .getResultList();
     }
 
-    @Override
-    public List<Waybill> inProgressForWeighing(int limit) {
-        int size = limit <= 0 ? 1 : Math.min(limit, 100);
-        return em.createQuery("""
-                        SELECT w FROM Waybill w
-                        JOIN FETCH w.vehicle
-                        WHERE w.status = :status AND w.vehicle IS NOT NULL
-                        ORDER BY w.id
-                        """, Waybill.class)
-                .setParameter("status", WaybillStatus.IN_PROGRESS)
-                .setMaxResults(size)
-                .getResultList();
-    }
-
     private static String tripWhere(LocalDate from, LocalDate to, Long companyId, String platePattern) {
         StringBuilder where = new StringBuilder(" WHERE w.status = :status");
         if (from != null) {

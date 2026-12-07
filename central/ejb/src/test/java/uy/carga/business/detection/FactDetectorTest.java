@@ -120,6 +120,18 @@ class FactDetectorTest {
         assertEquals(List.of("EXCESS_WEIGHT|w1"), opener.keys());
     }
 
+    @Test
+    void aWeighingOfAKnownTripIsNotAMissingWaybill() {
+        // La guía ya está finalizada, así que hasWaybillOn da falso. Igual se pidió para esa guía.
+        finder.vehicle(PLATE, VALID, VALID).declaredWeights(PLATE, 15_000, 25_000);
+
+        List<Detection> detections = detector.inspect(
+                new Fact.Weighing("w1", PLATE, OCT_15_AFTERNOON, "Peaje Mercedes", 44_800), 7L);
+
+        assertEquals(List.of("EXCESS_WEIGHT"), rules(detections));
+        assertTrue(finder.waybillQueries.isEmpty());
+    }
+
     // RF-14: con el 20 % que fijó el administrador el tope es 48.000, y 44.800 kg no es exceso
     @Test
     void theToleranceIsTheOneTheAdministratorSet() {
