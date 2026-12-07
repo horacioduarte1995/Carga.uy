@@ -17,6 +17,15 @@
     "time": "11:15",
     "grossWeightKg": 44800
   },
+    {
+    "id": "3f7a18b6-31ea-4c32-a6b2-dcae712c1005",
+    "licensePlate": "STP 1005",
+    "tollStationId": "PEAJE-CENTENARIO",
+    "tollStationName": "Peaje Centenario (Ruta Durazno-Trinidad)",
+    "daysAgo": 0,
+    "time": "12:00",
+    "grossWeightKg": 200000
+  },
   {
     "id": "7c3a9e1f-2b4d-4c6e-8a0f-3d5b7c9e1a2b",
     "licensePlate": "STP 4521",
